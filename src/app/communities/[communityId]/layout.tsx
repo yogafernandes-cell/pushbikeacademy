@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { CommunityBottomNav } from "@/components/community-bottom-nav";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,6 +25,7 @@ async function CommunityBottomNavLoader({
 }: {
   params: Promise<{ communityId: string }>;
 }) {
+  await connection();
   const { communityId } = await params;
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getClaims();
