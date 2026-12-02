@@ -2,6 +2,7 @@ import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ArrowLeft } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -281,7 +282,8 @@ async function ProgressContent({ params, searchParams }: PageProps) {
               <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}/schedule${selectedStudent ? `?student=${selectedStudent.id}` : ""}`}>
                 Jadwal dan kehadiran
               </Link>
-              <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>
+              <Link className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground transition hover:bg-muted" href={`/communities/${communityId}`}>
+                <ArrowLeft aria-hidden="true" size={15} />
                 Kembali ke komunitas
               </Link>
             </div>
