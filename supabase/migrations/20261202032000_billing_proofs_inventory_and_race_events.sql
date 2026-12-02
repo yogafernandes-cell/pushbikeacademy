@@ -90,10 +90,12 @@ create table if not exists public.community_inventory (
 
 alter table public.community_inventory enable row level security;
 
+drop policy if exists "community_inventory_select_staff" on public.community_inventory;
 create policy "community_inventory_select_staff"
   on public.community_inventory for select to authenticated
   using (private.has_role(community_id, 'admin') or private.has_role(community_id, 'coach'));
 
+drop policy if exists "community_inventory_write_staff" on public.community_inventory;
 create policy "community_inventory_write_staff"
   on public.community_inventory for all to authenticated
   using ((private.has_role(community_id, 'admin') or private.has_role(community_id, 'coach')) and private.community_writable(community_id))
@@ -115,10 +117,12 @@ create table if not exists public.inventory_loans (
 
 alter table public.inventory_loans enable row level security;
 
+drop policy if exists "inventory_loans_select_staff" on public.inventory_loans;
 create policy "inventory_loans_select_staff"
   on public.inventory_loans for select to authenticated
   using (private.has_role(community_id, 'admin') or private.has_role(community_id, 'coach'));
 
+drop policy if exists "inventory_loans_write_staff" on public.inventory_loans;
 create policy "inventory_loans_write_staff"
   on public.inventory_loans for all to authenticated
   using ((private.has_role(community_id, 'admin') or private.has_role(community_id, 'coach')) and private.community_writable(community_id))
@@ -140,10 +144,12 @@ create table if not exists public.race_events (
 
 alter table public.race_events enable row level security;
 
+drop policy if exists "race_events_select_member" on public.race_events;
 create policy "race_events_select_member"
   on public.race_events for select to authenticated
   using (private.is_member(community_id));
 
+drop policy if exists "race_events_write_staff" on public.race_events;
 create policy "race_events_write_staff"
   on public.race_events for all to authenticated
   using ((private.has_role(community_id, 'admin') or private.has_role(community_id, 'coach')) and private.community_writable(community_id))
