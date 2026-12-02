@@ -39,7 +39,7 @@ async function ClassesContent({
   ] = await Promise.all([
     supabase
       .from("classes")
-      .select("id, name, schedule, location, capacity, coach_user_id")
+      .select("id, name, schedule, location, capacity, coach_user_id, is_active")
       .eq("community_id", communityId)
       .order("name"),
     supabase
@@ -107,6 +107,10 @@ async function ClassesContent({
           </p>
         ) : (
           <section className="mt-8 space-y-6">
+            <div className="rounded-xl border border-[#dce7db] bg-[#edf5eb] px-4 py-3 text-sm leading-6 text-[#355f39] dark:border-[#2c4430] dark:bg-[#1a291e] dark:text-[#b7dab6]">
+              <p className="font-semibold">Kelas menyimpan kelompok dan daftar Rider tetap.</p>
+              <p className="mt-1">Nonaktifkan kelompok yang sudah tidak dipakai; Rider dan riwayatnya tetap tersimpan. Untuk latihan pada tanggal tertentu dengan RSVP wali dan riwayat otomatis, buka <Link className="font-semibold underline underline-offset-2" href={`/communities/${communityId}/training`}>Latihan komunitas</Link>.</p>
+            </div>
             {canWrite && (
               <CommunityMemberLinkForm canWrite={canWrite} communityId={communityId} role="coach" />
             )}

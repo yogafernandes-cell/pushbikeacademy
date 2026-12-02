@@ -1,5 +1,6 @@
 import { ProgressAutoRefresh } from "@/components/progress-auto-refresh";
 import { ProgressReportButton } from "@/components/progress-report-button";
+import { Heart } from "lucide-react";
 
 export type ProgressResult = {
   id: string;
@@ -82,6 +83,7 @@ export type ProgressRaceEvent = {
 
 type ProgressViewProps = {
   communityId: string;
+  communityName: string;
   students: ProgressStudent[];
   selectedStudent: ProgressStudent | null;
   levels: ProgressLevel[];
@@ -184,11 +186,28 @@ function formatDate(value: string) {
   });
 }
 
-export function ProgressView({ communityId, students, selectedStudent, levels, results, notes, recommendations, races = [], raceEvents = [], startDate, endDate, dateRangeError }: ProgressViewProps) {
+export function ProgressView({ communityId, communityName, students, selectedStudent, levels, results, notes, recommendations, races = [], raceEvents = [], startDate, endDate, dateRangeError }: ProgressViewProps) {
   const isDateFiltered = !dateRangeError && Boolean(startDate || endDate);
   const currentLevel = levels.find((level) => level.id === selectedStudent?.currentLevelId) ?? null;
   const currentLevelIndicators = currentLevel?.skills.flatMap((skill) => skill.indicators).filter((indicator) => !indicator.isArchived) ?? [];
   const currentLevelArchivedCount = currentLevel?.skills.flatMap((skill) => skill.indicators).filter((indicator) => indicator.isArchived).length ?? 0;
+  const skillProgress = currentLevel?.skills.map((skill) => {
+    const activeIndicators = skill.indicators.filter((indicator) => !indicator.isArchived);
+    const archivedCount = skill.indicators.filter((indicator) => indicator.isArchived).length;
+    const assessedCount = activeIndicators.filter((indicator) => indicatorResults(indicator, results).length > 0).length;
+    const achievedCount = activeIndicators.filter((indicator) =>
+      statusFor(indicator, latestResult(indicatorResults(indicator, results))) === "achieved",
+    ).length;
+    return {
+      id: skill.id,
+      name: skill.name,
+      totalCount: activeIndicators.length,
+      archivedCount,
+      assessedCount,
+      achievedCount,
+      percent: activeIndicators.length > 0 ? Math.round((achievedCount / activeIndicators.length) * 100) : null,
+    };
+  }) ?? [];
   const achievedCount = currentLevelIndicators.filter((indicator) =>
     statusFor(indicator, latestResult(indicatorResults(indicator, results))) === "achieved",
   ).length;
@@ -244,7 +263,17 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
       <p className="text-xs text-muted-foreground">Periode rapor: {dateRangeError ? "rentang tidak diterapkan" : formatDateRange(startDate, endDate)}.{!isDateFiltered ? " Progres diperbarui otomatis secara berkala setelah penilaian baru masuk." : " Status dan riwayat dihitung dari periode ini."}</p>
       <ProgressReportButton />
 
-      <section aria-labelledby="level-progress-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+      <section aria-labelledby="level-progress-heading" className="rounded-[2rem] border border-[#dce7db] bg-[#e8efe6] p-2 shadow-sm dark:border-[#28352e] dark:bg-[#1c2822] dark:shadow-none">
+        <div className="rounded-[1.5rem] bg-card p-4 sm:p-6">
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+          <div className="min-w-0">
+            <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-muted-foreground">Komunitas Anda</p>
+            <p className="mt-1 truncate text-sm font-extrabold">{communityName}</p>
+          </div>
+          <span className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold ${selectedStudent.isActive ? "bg-[#e8f3e7] text-[#3d7042] dark:bg-[#1f3423] dark:text-[#8fd18b]" : "bg-muted text-muted-foreground"}`}>
+            {selectedStudent.isActive ? "Rider aktif" : "Riwayat Rider"}
+          </span>
+        </header>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-primary">Ringkasan progres</p>
@@ -263,7 +292,38 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
             <div aria-label={`Progres level ${currentLevelProgress}%`} className="mt-2 h-3 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemax={100} aria-valuemin={0} aria-valuenow={currentLevelProgress}>
               <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${currentLevelProgress}%` }} />
             </div>
-            {currentLevelIndicators.length === 0 && <p className="mt-3 text-sm text-muted-foreground">{currentLevelArchivedCount > 0 ? "Semua indikator level ini sudah diarsipkan." : "Level ini belum memiliki indikator."}</p>}
+            {currentLevelIndicators.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">{currentLevelArchivedCount > 0 ? "Semua indikator level ini sudah diarsipkan." : "Level ini belum memiliki indikator."}</p>
+            ) : (
+              <div className="mt-5 rounded-2xl border border-border p-3 sm:p-5">
+                <div className="flex min-w-0 items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-extrabold">Capaian indikator</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Persentase indikator tercapai per skill</p>
+                  </div>
+                  <span className="shrink-0 rounded-xl bg-muted px-2.5 py-2 text-[11px] font-bold text-muted-foreground sm:px-3 sm:text-xs">
+                    {achievedCount}/{currentLevelIndicators.length} tercapai
+                  </span>
+                </div>
+                {skillProgress.length > 0 ? (
+                  <div aria-label="Capaian indikator per skill" className="mt-4 flex min-h-36 items-end gap-3 overflow-x-auto border-b border-border px-1 pb-2" role="list">
+                    {skillProgress.map((skill) => (
+                      <div className="flex w-14 shrink-0 flex-col items-center justify-end gap-1.5" key={skill.id} role="listitem" title={`${skill.name}: ${skill.percent === null ? "belum ada indikator aktif" : `${skill.percent}% indikator tercapai`}`}>
+                        <span className="text-[10px] font-semibold tabular-nums text-muted-foreground">{skill.percent === null ? "—" : `${skill.percent}%`}</span>
+                        <div className="flex h-20 w-full items-end rounded-t-md bg-muted/40">
+                          {skill.percent !== null && <div className="w-full rounded-t-md bg-[#6d9864] transition-[height]" style={{ height: `${skill.percent === 0 ? 3 : skill.percent}%` }} />}
+                        </div>
+                        <span className="w-full truncate text-center text-[10px] font-medium text-muted-foreground">{skill.name}</span>
+                        <span className="text-[9px] text-muted-foreground">{skill.assessedCount}/{skill.totalCount} dinilai</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">Level ini belum memiliki skill.</p>
+                )}
+                <p className="mt-2 text-[10px] text-muted-foreground">Persentase menunjukkan indikator yang tercapai dari tiap skill, bukan nilai latihan gabungan.</p>
+              </div>
+            )}
 
             {meetsPassRule && nextLevel && (
               <p className="mt-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">
@@ -277,17 +337,12 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
             )}
 
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {currentLevel.skills.map((skill) => {
-                const activeIndicators = skill.indicators.filter((indicator) => !indicator.isArchived);
-                const skillAchieved = activeIndicators.filter((indicator) =>
-                  statusFor(indicator, latestResult(indicatorResults(indicator, results))) === "achieved",
-                ).length;
-                const skillHasResults = activeIndicators.some((indicator) => indicatorResults(indicator, results).length > 0);
-                const skillLabel = activeIndicators.length === 0
-                  ? skill.indicators.length > 0 ? "Riwayat diarsipkan" : "Belum ada indikator"
-                  : skillAchieved === activeIndicators.length
+              {skillProgress.map((skill) => {
+                const skillLabel = skill.totalCount === 0
+                  ? skill.archivedCount > 0 ? "Riwayat diarsipkan" : "Belum ada indikator"
+                  : skill.achievedCount === skill.totalCount
                     ? "Tuntas"
-                    : skillHasResults
+                    : skill.assessedCount > 0
                       ? "Berproses"
                       : "Belum dinilai";
                 return (
@@ -296,7 +351,7 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
                       <p className="font-medium">{skill.name}</p>
                       <span className="shrink-0 text-xs text-muted-foreground">{skillLabel}</span>
                     </div>
-                    <p className="mt-1 text-sm text-muted-foreground">{skillAchieved} dari {activeIndicators.length} indikator aktif tercapai</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{skill.achievedCount} dari {skill.totalCount} indikator aktif tercapai</p>
                   </div>
                 );
               })}
@@ -305,6 +360,11 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
         ) : (
           <p className="mt-5 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Level Rider belum ditentukan. Hubungi admin komunitas.</p>
         )}
+        <div className="mt-4 flex min-w-0 items-center gap-3 rounded-2xl bg-[#f8f7f1] p-3 dark:bg-[#1b2420] sm:p-4">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#f1dfb9] text-[#806632] dark:bg-[#3a301c] dark:text-[#f4c66f]"><Heart aria-hidden="true" size={18} /></div>
+          <div className="min-w-0"><p className="text-xs font-extrabold">Orang tua bisa ikut memantau</p><p className="mt-1 text-[11px] text-muted-foreground">Nilai dan progres mengikuti penilaian coach di komunitas.</p></div>
+        </div>
+        </div>
       </section>
 
       <section aria-labelledby="history-heading">

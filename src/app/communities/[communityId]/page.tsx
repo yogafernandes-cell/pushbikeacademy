@@ -162,6 +162,7 @@ async function CommunityContent({
   if (isStaff) {
     // Urutan: kerjaan harian (Latihan, Anggota/Pendaftaran, Komunikasi) di atas
     const latihanItems: MenuItem[] = [
+      { href: `${route}/training`, title: "Latihan komunitas", icon: CalendarDays, iconStyle: "bg-[#eaf4e9] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
       { href: `${route}/attendance`, title: "Absensi", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
       { href: `${route}/assessments`, title: "Penilaian", icon: ClipboardCheck, iconStyle: "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" },
       { href: `${route}/coaching`, title: "Catatan dan latihan", icon: NotebookPen, iconStyle: "bg-[#faedf0] text-[#bf6376] dark:bg-[#331d22] dark:text-[#e88a9d]" },
@@ -248,6 +249,7 @@ async function CommunityContent({
   const parentItems: MenuItem[] = [];
   if (isParent) {
     parentItems.push(
+      { href: `${route}/training`, title: "Latihan komunitas", icon: CalendarDays, iconStyle: "bg-[#eaf4e9] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
       { href: `${route}/progress`, title: "Progres Rider", icon: Heart, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
       { href: `${route}/schedule`, title: "Jadwal dan kehadiran", icon: Clock, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
       { href: `${route}/billing`, title: "Iuran", icon: WalletCards, iconStyle: "bg-[#fbf4df] text-[#a78333] dark:bg-[#332a17] dark:text-[#ebc367]" },

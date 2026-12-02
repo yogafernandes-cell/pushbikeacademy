@@ -22,6 +22,7 @@ export type ClassRecord = {
   location: string | null;
   capacity: number | null;
   coach_user_id: string | null;
+  is_active: boolean;
 };
 
 export type EnrollmentRecord = {
@@ -281,12 +282,31 @@ export function ClassManager({
   canWrite,
 }: ClassManagerProps) {
   const router = useRouter();
+  const [showInactive, setShowInactive] = useState(false);
+  const [classActionId, setClassActionId] = useState<string | null>(null);
+  const [classActionError, setClassActionError] = useState<string | null>(null);
   const coachNames = new Map(coaches.map((coach) => [coach.id, coach.name]));
+  const activeClasses = classes.filter((classRecord) => classRecord.is_active);
+  const inactiveClasses = classes.filter((classRecord) => !classRecord.is_active);
+  const visibleClasses = showInactive ? [...activeClasses, ...inactiveClasses] : activeClasses;
   const enrollmentByClass = new Map<string, string[]>();
   for (const enrollment of enrollments) {
     const studentIds = enrollmentByClass.get(enrollment.class_id) ?? [];
     studentIds.push(enrollment.student_id);
     enrollmentByClass.set(enrollment.class_id, studentIds);
+  }
+
+  async function setClassActive(classRecord: ClassRecord, isActive: boolean) {
+    if (!isActive && !window.confirm(`Nonaktifkan kelompok “${classRecord.name}”? Rider dan riwayat kelas tetap tersimpan.`)) return;
+    setClassActionError(null);
+    setClassActionId(classRecord.id);
+    const { error } = await createClient().from("classes")
+      .update({ is_active: isActive })
+      .eq("id", classRecord.id)
+      .eq("community_id", communityId);
+    if (error) setClassActionError("Status kelompok belum berhasil diperbarui. Coba lagi.");
+    setClassActionId(null);
+    router.refresh();
   }
 
   return (
@@ -301,18 +321,29 @@ export function ClassManager({
       )}
 
       <section aria-labelledby="class-list-heading">
-        <div>
-          <h2 className="text-lg font-semibold" id="class-list-heading">Daftar kelas</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{classes.length} kelas</p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold" id="class-list-heading">Kelompok kelas</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{activeClasses.length} kelompok aktif</p>
+          </div>
+          {inactiveClasses.length > 0 && (
+            <button className="min-h-10 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted" onClick={() => setShowInactive((value) => !value)} type="button">
+              {showInactive ? "Sembunyikan kelompok nonaktif" : `Tampilkan kelompok nonaktif (${inactiveClasses.length})`}
+            </button>
+          )}
         </div>
+        {classActionError && <p aria-live="assertive" className="mt-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{classActionError}</p>}
 
-        {classes.length > 0 ? (
+        {visibleClasses.length > 0 ? (
           <div className="mt-4 space-y-3">
-            {classes.map((classRecord) => (
+            {visibleClasses.map((classRecord) => (
               <article className="rounded-2xl border border-border bg-card p-5 sm:p-6" key={classRecord.id}>
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                   <div>
-                    <h3 className="font-semibold">{classRecord.name}</h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold">{classRecord.name}</h3>
+                      {!classRecord.is_active && <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">Nonaktif · riwayat tersimpan</span>}
+                    </div>
                     <p className="mt-2 text-sm text-muted-foreground">
                       coach: {classRecord.coach_user_id ? coachNames.get(classRecord.coach_user_id) ?? "Akun tertaut" : "Belum ditautkan"}
                     </p>
@@ -322,9 +353,19 @@ export function ClassManager({
                       {classRecord.capacity && <span>Kapasitas {classRecord.capacity}</span>}
                     </div>
                   </div>
+                  {canWrite && (
+                    <button
+                      className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted disabled:opacity-50"
+                      disabled={classActionId === classRecord.id}
+                      onClick={() => void setClassActive(classRecord, !classRecord.is_active)}
+                      type="button"
+                    >
+                      {classActionId === classRecord.id ? "Menyimpan…" : classRecord.is_active ? "Nonaktifkan" : "Aktifkan kembali"}
+                    </button>
+                  )}
                 </div>
                 <ClassRoster
-                  canWrite={canWrite}
+                  canWrite={canWrite && classRecord.is_active}
                   classId={classRecord.id}
                   communityId={communityId}
                   enrolledStudentIds={enrollmentByClass.get(classRecord.id) ?? []}
@@ -336,8 +377,8 @@ export function ClassManager({
           </div>
         ) : (
           <div className="mt-4 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
-            <p className="font-medium">Belum ada kelas</p>
-            <p className="mt-1 text-sm text-muted-foreground">Tautkan coach, lalu buat kelas pertama.</p>
+            <p className="font-medium">{classes.length === 0 ? "Belum ada kelompok kelas" : "Belum ada kelompok aktif"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{classes.length === 0 ? "Tautkan coach, lalu buat kelompok kelas pertama." : "Tampilkan kelompok nonaktif untuk mengaktifkan kembali kelompok lama."}</p>
           </div>
         )}
       </section>

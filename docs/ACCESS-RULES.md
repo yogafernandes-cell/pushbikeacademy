@@ -44,6 +44,8 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 | `enrollments` | R C U D | R C U D | R (kelasnya) | R (anaknya) |
 | `sessions` | R C U D | R C U D | R C U (kelasnya) | R (kelas anaknya) |
 | `attendances` | R C U D | R C U D | R C U (kelasnya) | R (anaknya) |
+| `community_trainings` | R | R C U | R C U | R |
+| `community_training_participants` | R | R U (komunitasnya) | R U (komunitasnya) | R C U (Rider sendiri; hanya RSVP) |
 | `community_inventory`, `inventory_loans`, `community_borrowed_items` | â€“ | R C U D | R C U D | â€“ |
 | `race_events` | â€“ | R C U D | R C U D | R |
 | `invoices` | R C U D | R C U D | – | R (anaknya) |
@@ -55,6 +57,7 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 ## Aturan khusus
 - Menu sidebar dan navigasi HP hanya membantu menemukan halaman sesuai peran; aturan route, server action, dan RLS tetap menjadi pembatas akses sebenarnya.
 - **Orang tua** tidak pernah melihat data anak lain, daftar Rider komunitas, tagihan anak lain, atau catatan dengan `visible_to_parent = false`.
+- Orang tua dapat melihat semua undangan latihan komunitas, tetapi hanya melihat dan mengubah RSVP Rider yang tertaut ke akunnya. Admin/coach dapat melihat daftar peserta dan mengatur kategori lapangan serta kehadiran; nama peserta untuk roster coach hanya dibuka melalui fungsi database yang memeriksa peran dan komunitas.
 - Data Rider tidak dihapus permanen. Admin dan Super Admin menonaktifkan Rider dengan `is_active = false`.
 - **Orang tua tidak boleh mengubah** apa pun selain profilnya sendiri (MVP).
 - `students.parent_user_id` hanya boleh menunjuk akun dengan peran `parent` pada komunitas yang sama.

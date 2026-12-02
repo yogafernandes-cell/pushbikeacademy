@@ -70,6 +70,14 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 1. Pelatih membuat/membuka pertemuan (`sessions`) untuk kelasnya pada suatu tanggal, lalu menandai tiap anak: `present`, `excused`, `sick`, `absent`.
 2. Anak yang belum ditandai dianggap **belum dicatat**, bukan alpa.
 3. **Persentase kehadiran** = `present` ÷ (semua pertemuan yang tercatat untuk anak itu). Izin dan sakit tidak dihitung hadir. **(asumsi: izin/sakit tetap dihitung sebagai pertemuan)**
+4. Kelompok kelas yang tidak dipakai dapat dinonaktifkan dengan `classes.is_active = false`. Ini menyembunyikan kelompok dari daftar aktif; data Rider, enrollment, dan riwayat tidak dihapus. Kelompok dapat diaktifkan kembali.
+
+### Latihan komunitas
+1. Admin atau coach membuat latihan satu kali dengan tanggal/waktu WIB, lokasi, dan informasi untuk wali. Latihan terbuka untuk wali dan Rider dalam komunitas tersebut, tanpa bergantung pada enrollment kelas tetap.
+2. Wali dapat menjawab `Ikut` atau `Tidak ikut` untuk Rider yang ditautkan ke akunnya. Jawaban dapat diubah sampai waktu mulai; Rider nonaktif tidak dapat mendaftar.
+3. Admin/coach mengelompokkan Rider yang ikut dengan label kategori lapangan bebas per sesi dan mencatat kehadiran (`present`, `excused`, `sick`, `absent`). Wali tidak dapat mengubah kategori atau kehadiran.
+4. Setelah waktu mulai lewat, sesi berpindah dari daftar mendatang ke riwayat secara otomatis. Detail sesi lampau tidak dapat diubah atau dihapus; admin/coach tetap dapat melengkapi kategori dan kehadiran. Sesi mendatang dapat dibatalkan dengan mempertahankan RSVP.
+5. Undangan dapat dibagikan secara manual ke WhatsApp. Tidak ada pesan WhatsApp otomatis.
 
 ## 7. Iuran
 1. Admin membuat tagihan per anak (judul, jumlah dalam rupiah, jatuh tempo).

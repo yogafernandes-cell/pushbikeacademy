@@ -154,7 +154,7 @@ export default function Home() {
             <span className="text-[#e76245]">tanpa ribet rekap manual.</span>
           </h1>
           <p className="mt-6 max-w-xl text-base leading-7 text-[#64716b] dark:text-[#9aa89e] sm:text-lg sm:leading-8">
-            Tinggalkan catatan absen dan iuran yang tercecer di grup WhatsApp. Kelola pendaftaran trial, jadwal kelas, evaluasi skill Rider, serta pantau grafik perkembangan Rider yang diperbarui otomatis.
+            Kelola pendaftaran trial, jadwal kelas, evaluasi skill Rider, serta pantau grafik perkembangan Rider yang update otomatis.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link href="/register" className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#e76245] px-6 text-sm font-bold text-white shadow-[0_10px_24px_-12px_#bd4934] transition hover:-translate-y-0.5 hover:bg-[#d65337]">

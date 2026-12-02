@@ -9,6 +9,7 @@ Paket langganan, permintaan paket, dan arsip komunitas ditambahkan di `supabase/
 Bucket logo komunitas dan policy Storage ditambahkan di `supabase/migrations/20261129140000_community_logo_storage.sql`.
 Harga paket langganan (`monthly_price_idr` dan `regular_monthly_price_idr`) ditambahkan di `supabase/migrations/20261130031000_subscription_plan_pricing.sql`.
 Paket harga publik untuk landing dibaca melalui `get_public_subscription_plans()`; trial tanpa biaya di kelas dan promosi waitlist ditangani oleh `supabase/migrations/20261203090000_align_trial_and_public_plan_pricing.sql`.
+Latihan komunitas per tanggal, RSVP per Rider, kategori lapangan, dan kehadiran ditambahkan di `supabase/migrations/20261203130000_community_training_events.sql`.
 Jatah satu trial komunitas per akun dan pencatatan pemakaiannya di `community_trial_claims` ditambahkan di `supabase/migrations/20261203110000_limit_trial_community_to_one_per_account.sql`.
 Kolom profil tambahan Rider dan bucket foto privat `student-photos` ditambahkan di `supabase/migrations/20261130033000_student_profile_fields_and_photos.sql`.
 Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
@@ -47,10 +48,12 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | Tabel | Isi |
 |---|---|
 | `students` | Rider (anak): `name`, `birth_date`, `gender`, `photo_path`, `emergency_contact_name`, `emergency_contact_phone`, `medical_notes`, `plate_number`, `parent_user_id`, `current_level_id`, `racepushbike_rider_id`, `is_active` |
-| `classes` | Kelas: `coach_user_id`, `name`, `schedule`, `location`, `capacity` |
+| `classes` | Kelompok kelas: `coach_user_id`, `name`, `schedule`, `location`, `capacity`, `is_active`; nonaktif menyembunyikan kelompok dari daftar aktif tanpa menghapus riwayat |
 | `enrollments` | Rider terdaftar di kelas (unik per anak dan kelas) |
 | `sessions` | Pertemuan kelas pada tanggal tertentu (unik per kelas dan tanggal) |
 | `attendances` | Absensi per pertemuan per anak (unik per pertemuan dan anak) |
+| `community_trainings` | Latihan komunitas satu kali dengan waktu, lokasi, detail, dan status pembatalan; sesi lampau tetap menjadi riwayat |
+| `community_training_participants` | RSVP per sesi per Rider, kategori lapangan bebas, dan status kehadiran; wali hanya dapat membaca data Rider miliknya |
 
 ### Inventaris dan event
 | Tabel | Isi |

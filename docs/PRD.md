@@ -31,6 +31,7 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 
 **Fase 2: Operasional harian**
 - Data Rider (anak dan orang tua), kelas dan jadwal, pendaftaran ke kelas.
+- Latihan komunitas per tanggal: admin/coach membuat undangan untuk wali dalam satu komunitas; wali mengonfirmasi keikutsertaan Rider; kategori lapangan ditetapkan untuk sesi tersebut.
 - Absensi per pertemuan.
 - Iuran: tagihan, status lunas/belum (konfirmasi manual).
 - Kas komunitas: catat pemasukan/pengeluaran, saldo, ringkasan bulanan, dan bukti transaksi.
@@ -58,6 +59,8 @@ Catatan implementasi MVP:
 - Admin dapat melihat nama, email, peran, dan status akun anggota di halaman Anggota; admin dapat mencabut peran komunitas tanpa menghapus akun atau riwayat. Pencabutan wali melepas tautan Rider; pencabutan pelatih melepas penugasan kelas. Tautan aktivasi baru dapat dikirim untuk akun pelatih atau wali yang belum terverifikasi.
 - Saat menambah atau mengubah Rider, admin dapat menautkan akun wali yang sudah ada atau mengundang wali baru lewat email. Akun baru menjadi anggota peran `parent` dan diarahkan ke progres Rider setelah membuat kata sandi.
 - Orang tua dapat memilih Rider untuk melihat jadwal kelas dan riwayat kehadiran; pertemuan tanpa absensi tampil sebagai belum dicatat.
+- Latihan komunitas dibuat per tanggal, terpisah dari kelas/kelompok tetap. Wali hanya melihat dan mengubah RSVP Rider yang terhubung ke akunnya; admin/coach melihat daftar peserta, menetapkan kategori lapangan, dan mencatat kehadiran. Sesi yang waktunya lewat masuk ke riwayat otomatis; sesi dibatalkan tanpa menghapus RSVP. Undangan dapat dibagikan manual ke WhatsApp.
+- Kelompok kelas yang tidak dipakai dapat dinonaktifkan. Daftar admin menyembunyikannya secara default, tetapi Rider, enrollment, dan riwayat tetap tersimpan dan kelompok dapat diaktifkan kembali.
 - Setelah login, pengguna dengan beberapa konteks akses dapat memilih mode Super Admin, Admin, Coach, atau Orang tua/Wali dan komunitas yang dituju. Akun dengan satu konteks langsung masuk ke halaman awalnya.
 - Setelah masuk ke komunitas, navigasi menampilkan menu samping sesuai peran di desktop. Di HP, navigasi menyediakan pintasan bawah dan menu lengkap; akun dengan beberapa peran melihat gabungan tujuan yang dapat diakses.
 - Rekomendasi dapat memakai pustaka latihan komunitas atau teks bebas. Pustaka dapat membatasi usia Rider.

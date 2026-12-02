@@ -293,7 +293,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
           </p>
         ) : (
           <section className="mt-8">
-            <ProgressView communityId={communityId} dateRangeError={invalidDateRange} endDate={parsedEndDate ?? ""} levels={levels} notes={notes} raceEvents={raceEvents} races={races} recommendations={recommendations} results={results} selectedStudent={selectedStudent} startDate={parsedStartDate ?? ""} students={students} />
+            <ProgressView communityId={communityId} communityName={community.name} dateRangeError={invalidDateRange} endDate={parsedEndDate ?? ""} levels={levels} notes={notes} raceEvents={raceEvents} races={races} recommendations={recommendations} results={results} selectedStudent={selectedStudent} startDate={parsedStartDate ?? ""} students={students} />
           </section>
         )}
       </div>

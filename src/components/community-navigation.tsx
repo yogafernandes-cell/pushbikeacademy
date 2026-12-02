@@ -93,6 +93,7 @@ export function CommunityNavigation({
   }
 
   if (isStaff) {
+    addItem("Operasional", `${base}/training`, "Latihan komunitas", CalendarDays);
     addItem("Operasional", `${base}/attendance`, "Absensi", CalendarCheck2);
     addItem("Operasional", `${base}/assessments`, "Penilaian", ClipboardCheck);
     addItem("Operasional", `${base}/coaching`, "Catatan dan latihan", NotebookPen);
@@ -106,6 +107,7 @@ export function CommunityNavigation({
 
   if (isParent) {
     addItem("Untuk wali", "/children", "Profil anak", UsersRound);
+    addItem("Untuk wali", `${base}/training`, "Latihan komunitas", CalendarDays);
     addItem("Untuk wali", `${base}/progress`, "Progres Rider", Heart);
     addItem("Untuk wali", `${base}/schedule`, "Jadwal dan kehadiran", CalendarDays);
     addItem("Untuk wali", `${base}/billing`, "Iuran", WalletCards);
@@ -124,20 +126,20 @@ export function CommunityNavigation({
     ? [
         allItems.find((item) => item.href === base)!,
         allItems.find((item) => item.href === `${base}/students`)!,
-        allItems.find((item) => item.href === `${base}/attendance`)!,
+        allItems.find((item) => item.href === `${base}/training`)!,
         allItems.find((item) => item.href === `${base}/billing`)!,
       ]
     : isCoach
       ? [
           allItems.find((item) => item.href === base)!,
-          allItems.find((item) => item.href === `${base}/attendance`)!,
+          allItems.find((item) => item.href === `${base}/training`)!,
           allItems.find((item) => item.href === `${base}/assessments`)!,
           allItems.find((item) => item.href === `${base}/coaching`)!,
         ]
       : [
           allItems.find((item) => item.href === base)!,
           allItems.find((item) => item.href === `${base}/progress`)!,
-          allItems.find((item) => item.href === `${base}/schedule`)!,
+          allItems.find((item) => item.href === `${base}/training`)!,
           allItems.find((item) => item.href === `${base}/billing`)!,
         ];
 
