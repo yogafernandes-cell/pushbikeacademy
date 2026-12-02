@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/back-link";
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -57,9 +58,7 @@ async function CurriculumContent({
               <p className="text-sm font-semibold text-primary">Pengaturan komunitas</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Kurikulum</h1>
             </div>
-            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>
-              Kembali ke komunitas
-            </Link>
+            <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
           </div>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
             Susun kurikulum komunitas dalam urutan level, skill, dan indikator penilaian.

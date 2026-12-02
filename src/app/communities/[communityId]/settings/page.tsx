@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/back-link";
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -40,7 +41,7 @@ async function CommunitySettingsContent({ params }: { params: Promise<{ communit
           </div>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
             <div><p className="text-sm font-semibold text-primary">Admin komunitas</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Pengaturan</h1></div>
-            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>Kembali ke komunitas</Link>
+            <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
           </div>
         </header>
         {!canWrite && <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">Komunitas dalam mode baca saja. Pengaturan hanya dapat dilihat.</p>}

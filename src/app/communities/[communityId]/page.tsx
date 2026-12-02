@@ -28,7 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
-import { CommunityHeaderMenu } from "@/components/community-header-menu";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { createClient } from "@/lib/supabase/server";
 import { isCommunityOwner } from "@/lib/communities/owner";
 import { getTrialState, type CommunityStatus } from "@/lib/trial";
@@ -277,10 +277,10 @@ async function CommunityContent({
     <main className="community-theme min-h-screen bg-background px-4 py-3 text-foreground sm:px-8 sm:py-5">
       <div className="mx-auto max-w-7xl">
         <header className="flex items-center justify-between gap-3 py-1">
-          <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold tracking-tight" href="/dashboard">
+          <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold tracking-tight sm:hidden" href="/dashboard">
             <BrandLogo size="sm" />
           </Link>
-          <CommunityHeaderMenu />
+          <ThemeToggle />
         </header>
 
         <section className="pb-10 pt-3 sm:pb-14 sm:pt-5">

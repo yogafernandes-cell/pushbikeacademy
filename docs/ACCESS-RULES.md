@@ -53,6 +53,7 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 | `exercise_recommendations` | R C U D | R C U D | R C U D (anak di kelasnya; U dan D hanya miliknya) | R (anaknya) |
 
 ## Aturan khusus
+- Menu sidebar dan navigasi HP hanya membantu menemukan halaman sesuai peran; aturan route, server action, dan RLS tetap menjadi pembatas akses sebenarnya.
 - **Orang tua** tidak pernah melihat data anak lain, daftar Rider komunitas, tagihan anak lain, atau catatan dengan `visible_to_parent = false`.
 - Data Rider tidak dihapus permanen. Admin dan Super Admin menonaktifkan Rider dengan `is_active = false`.
 - **Orang tua tidak boleh mengubah** apa pun selain profilnya sendiri (MVP).

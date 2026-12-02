@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/back-link";
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -90,7 +91,7 @@ async function SubscriptionContent({ params }: { params: Promise<{ communityId: 
           </div>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
             <div><p className="text-sm font-semibold text-primary">Langganan komunitas</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Paket</h1></div>
-            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>Kembali ke komunitas</Link>
+            <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
           </div>
         </header>
         <p className="mt-5 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Paket saat ini: <strong className="text-foreground">{currentPlanName}</strong>. Permintaan diproses manual setelah Super Admin menghubungi komunitas.</p>

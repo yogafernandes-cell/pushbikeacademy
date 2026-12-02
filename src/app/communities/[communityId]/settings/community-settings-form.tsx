@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { compressImage } from "@/lib/images/compress-image";
@@ -164,7 +165,7 @@ export function CommunitySettingsForm({
           <button className="inline-flex min-h-11 items-center justify-center rounded-xl border border-destructive/40 px-4 text-sm font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-60" disabled={isArchiving} type="submit">{isArchiving ? "Mengarsipkan…" : "Arsipkan komunitas"}</button>
         </form>
         {archiveState.message && <p aria-live="polite" className={`mt-4 rounded-xl px-4 py-3 text-sm ${archiveState.ok ? "bg-emerald-50 text-emerald-900" : "bg-destructive/10 text-destructive"}`}>{archiveState.message}</p>}
-        {archiveState.ok && <button className="mt-3 text-sm font-semibold text-primary underline" onClick={() => router.push("/dashboard")} type="button">Kembali ke komunitas</button>}
+        {archiveState.ok && <button className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-sm font-semibold text-foreground shadow-sm transition hover:border-primary/40 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => router.push("/dashboard")} type="button"><ArrowLeft aria-hidden="true" size={16} />Kembali ke dashboard</button>}
       </section>
     </div>
   );

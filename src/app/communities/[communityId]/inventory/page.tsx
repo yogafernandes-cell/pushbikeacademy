@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -96,9 +97,7 @@ async function InventoryContent({
               <p className="text-sm font-semibold text-primary">Operasional lapangan</p>
               <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Inventaris &amp; Pinjaman</h1>
             </div>
-            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}`}>
-              Kembali ke komunitas
-            </Link>
+            <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
           </div>
         </header>
 

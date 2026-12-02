@@ -59,6 +59,7 @@ Catatan implementasi MVP:
 - Saat menambah atau mengubah Rider, admin dapat menautkan akun wali yang sudah ada atau mengundang wali baru lewat email. Akun baru menjadi anggota peran `parent` dan diarahkan ke progres Rider setelah membuat kata sandi.
 - Orang tua dapat memilih Rider untuk melihat jadwal kelas dan riwayat kehadiran; pertemuan tanpa absensi tampil sebagai belum dicatat.
 - Setelah login, pengguna dengan beberapa konteks akses dapat memilih mode Super Admin, Admin, Coach, atau Orang tua/Wali dan komunitas yang dituju. Akun dengan satu konteks langsung masuk ke halaman awalnya.
+- Setelah masuk ke komunitas, navigasi menampilkan menu samping sesuai peran di desktop. Di HP, navigasi menyediakan pintasan bawah dan menu lengkap; akun dengan beberapa peran melihat gabungan tujuan yang dapat diakses.
 - Rekomendasi dapat memakai pustaka latihan komunitas atau teks bebas. Pustaka dapat membatasi usia Rider.
 - Rapor dapat memfilter penilaian, catatan, dan rekomendasi berdasarkan rentang tanggal. Pengguna memilih “Simpan sebagai PDF” pada dialog cetak browser.
 - Indikator berpenilaian dapat diarsipkan; riwayat tetap tampil dan indikator tidak menerima penilaian baru.

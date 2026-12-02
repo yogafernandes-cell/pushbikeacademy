@@ -1,6 +1,6 @@
+import { BackLink } from "@/components/back-link";
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
@@ -89,12 +89,7 @@ async function CommunityRegisterContent({
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <Link
-              href="/children"
-              className="text-xs font-medium text-[#748078] hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:text-[#edf2ee]"
-            >
-              ← Kembali ke Profil Anak & Pendaftaran
-            </Link>
+            <BackLink href="/children">Kembali ke Profil Anak & Pendaftaran</BackLink>
             <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">
               Daftar Kelas / Free Trial — {community.name}
             </h1>

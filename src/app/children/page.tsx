@@ -1,6 +1,6 @@
 import { PageLoader } from "@/components/page-loader";
+import { BackLink } from "@/components/back-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
@@ -84,12 +84,7 @@ async function ChildrenContent() {
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <Link
-              href="/dashboard"
-              className="text-xs font-medium text-[#748078] hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:text-[#edf2ee]"
-            >
-              ← Kembali ke Dashboard
-            </Link>
+            <BackLink href="/dashboard">Kembali ke dashboard</BackLink>
             <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">
               Profil Anak & Pendaftaran
             </h1>

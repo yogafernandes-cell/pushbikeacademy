@@ -1,6 +1,6 @@
+import { BackLink } from "@/components/back-link";
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
@@ -83,12 +83,7 @@ async function CommunityAnnouncementsContent({
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <Link
-              href={`/communities/${communityId}`}
-              className="text-xs font-medium text-[#748078] hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:text-[#edf2ee]"
-            >
-              ← Kembali ke {community.name}
-            </Link>
+            <BackLink href={`/communities/${communityId}`}>Kembali ke {community.name}</BackLink>
             <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">Pengumuman Komunitas</h1>
             <p className="text-sm text-[#748078] dark:text-[#9aa89e]">
               Informasi resmi dari admin dan coach untuk seluruh anggota atau kelas tertentu.
