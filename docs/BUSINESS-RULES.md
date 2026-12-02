@@ -22,6 +22,7 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 9. Admin komunitas mengajukan perubahan paket. Super Admin mengonfirmasi pembayaran manual sebelum permintaan disetujui dan paket menjadi aktif. Tidak ada pembayaran otomatis.
 10. Paket dengan batas lebih rendah hanya dapat diaktifkan jika jumlah Rider aktif dan pelatih tidak melewati batasnya.
 11. Komunitas yang diarsipkan tidak dapat diakses anggotanya, tetapi semua data disimpan. Super Admin dapat memulihkan komunitas.
+12. Setiap akun hanya mendapat satu kali trial gratis untuk membuat satu komunitas. Jatah tetap terpakai setelah trial berakhir, komunitas diarsipkan, atau paketnya ditingkatkan.
 
 ## 2. Peran dan keanggotaan
 1. Satu akun boleh punya peran berbeda di komunitas berbeda, dan lebih dari satu peran di satu komunitas (misal coach sekaligus parent).

@@ -14,6 +14,7 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 
 ## Model bisnis
 - Komunitas baru mendapat **trial gratis 30 hari**, lalu berlangganan.
+- Setiap akun hanya dapat memakai trial gratis untuk **satu komunitas**; jatah tidak kembali setelah trial berakhir atau komunitas pindah ke paket berbayar.
 - Setelah trial habis: mode baca-saja (data tidak dihapus).
 - MVP: pembayaran langganan dikonfirmasi manual oleh Super Admin.
 

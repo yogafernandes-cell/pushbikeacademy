@@ -53,7 +53,7 @@ async function DashboardContent({
 
   if (!userId) redirect("/login");
 
-  const [{ data: memberships, error }, { data: platformAdmin }] = await Promise.all([
+  const [{ data: memberships, error }, { data: platformAdmin }, { data: canCreateTrial }] = await Promise.all([
     supabase
       .from("memberships")
       .select("community_id, role")
@@ -63,7 +63,9 @@ async function DashboardContent({
       .select("user_id")
       .eq("user_id", userId)
       .maybeSingle(),
+    supabase.rpc("can_create_trial_community"),
   ]);
+  const canCreateCommunity = canCreateTrial !== false;
 
   const communityIds = [...new Set(memberships?.map((membership) => membership.community_id) ?? [])];
   const { data: communities } = communityIds.length > 0
@@ -342,12 +344,18 @@ async function DashboardContent({
                 <h2 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">Komunitas Anda</h2>
                 <p className="mt-1 text-sm text-muted-foreground">Pilih komunitas untuk membuka menu operasional.</p>
               </div>
-              <Link
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground transition hover:bg-muted"
-                href="/communities/new"
-              >
-                <Plus size={16} /> Buat komunitas
-              </Link>
+              {canCreateCommunity ? (
+                <Link
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground transition hover:bg-muted"
+                  href="/communities/new"
+                >
+                  <Plus size={16} /> Buat komunitas
+                </Link>
+              ) : (
+                <p className="max-w-sm text-right text-xs leading-5 text-muted-foreground">
+                  Jatah trial gratis satu komunitas per akun sudah digunakan.
+                </p>
+              )}
             </div>
 
             {error ? (
@@ -403,14 +411,18 @@ async function DashboardContent({
               <div className="mt-6 rounded-2xl border border-dashed border-border bg-card p-6 text-center sm:p-10">
                 <h3 className="text-base font-extrabold">Belum ada komunitas</h3>
                 <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-                  Buat komunitas pertama. Akun Anda akan menjadi admin dan mendapat trial gratis 30 hari.
+                  {canCreateCommunity
+                    ? "Buat komunitas pertama. Akun Anda akan menjadi admin dan mendapat satu trial gratis 30 hari."
+                    : "Akun ini sudah menggunakan trial gratisnya. Hubungi Super Admin untuk opsi membuat komunitas berbayar."}
                 </p>
-                <Link
-                  className="mt-5 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-4 text-sm font-semibold transition hover:bg-muted"
-                  href="/communities/new"
-                >
-                  <Plus size={16} /> Buat komunitas
-                </Link>
+                {canCreateCommunity && (
+                  <Link
+                    className="mt-5 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-4 text-sm font-semibold transition hover:bg-muted"
+                    href="/communities/new"
+                  >
+                    <Plus size={16} /> Buat komunitas
+                  </Link>
+                )}
               </div>
             )}
           </div>

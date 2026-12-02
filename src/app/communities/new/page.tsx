@@ -24,17 +24,20 @@ async function NewCommunityContent() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims.sub) redirect("/login");
+  const { data: canCreateTrial } = await supabase.rpc("can_create_trial_community");
 
   return (
     <AccountPageShell
       backHref="/dashboard"
       backLabel="← Kembali ke komunitas"
-      description="Isi nama dan alamat komunitas. Trial gratis 30 hari dimulai setelah dibuat."
+      description={canCreateTrial === false
+        ? "Akun ini sudah menggunakan trial gratisnya."
+        : "Setiap akun mendapat satu trial gratis selama 30 hari untuk satu komunitas."}
       eyebrow="Komunitas baru"
       title="Mulai akademi Anda"
       width="wide"
     >
-        <CommunityCreateForm />
+        <CommunityCreateForm canCreateTrial={canCreateTrial !== false} />
     </AccountPageShell>
   );
 }

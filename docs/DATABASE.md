@@ -9,6 +9,7 @@ Paket langganan, permintaan paket, dan arsip komunitas ditambahkan di `supabase/
 Bucket logo komunitas dan policy Storage ditambahkan di `supabase/migrations/20261129140000_community_logo_storage.sql`.
 Harga paket langganan (`monthly_price_idr` dan `regular_monthly_price_idr`) ditambahkan di `supabase/migrations/20261130031000_subscription_plan_pricing.sql`.
 Paket harga publik untuk landing dibaca melalui `get_public_subscription_plans()`; trial tanpa biaya di kelas dan promosi waitlist ditangani oleh `supabase/migrations/20261203090000_align_trial_and_public_plan_pricing.sql`.
+Jatah satu trial komunitas per akun dan pencatatan pemakaiannya di `community_trial_claims` ditambahkan di `supabase/migrations/20261203110000_limit_trial_community_to_one_per_account.sql`.
 Kolom profil tambahan Rider dan bucket foto privat `student-photos` ditambahkan di `supabase/migrations/20261130033000_student_profile_fields_and_photos.sql`.
 Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
 
@@ -29,6 +30,7 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | `profiles` | Profil pengguna (`id` = `auth.users.id`), `full_name`, `phone` | Dibuat otomatis saat pengguna mendaftar |
 | `platform_admins` | Daftar Super Admin platform | Diisi manual oleh pemilik platform |
 | `communities` | Komunitas: `name`, `slug`, `status`, `plan`, `trial_started_at`, `trial_ends_at`, `settings`, `archived_at` | `slug` unik; arsip mempertahankan data |
+| `community_trial_claims` | Catatan satu kali pemakaian trial per akun | Satu baris per akun; klaim tetap berlaku setelah komunitas trial diarsipkan atau menjadi berbayar. RLS aktif; akses hanya melalui fungsi database. |
 | `memberships` | Keanggotaan: `user_id`, `community_id`, `role` | Satu pengguna bisa banyak komunitas, dan boleh punya lebih dari satu peran |
 | `subscription_plans` | Katalog paket, batas Rider/pelatih, `monthly_price_idr`, `regular_monthly_price_idr` | Landing membaca paket aktif melalui `get_public_subscription_plans()`; katalog dan harga dikelola di database |
 | `subscription_plan_requests` | Permintaan perubahan paket dan keputusan manual | Admin komunitas membuat; Super Admin menyetujui/menolak |

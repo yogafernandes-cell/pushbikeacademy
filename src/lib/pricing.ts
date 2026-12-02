@@ -39,6 +39,7 @@ const PLAN_MARKETING_COPY: Record<
   trial: {
     badge: "Mulai di sini",
     features: [
+      "Satu komunitas trial per akun",
       "Pendaftaran kelas melalui akun orang tua & Free Trial",
       "Jadwal kelas, absensi HP, & rekap coach",
       "Kurikulum fleksibel & rapor progres PDF",

@@ -15,7 +15,7 @@ function slugify(value: string) {
     .replace(/-+$/g, "");
 }
 
-export function CommunityCreateForm() {
+export function CommunityCreateForm({ canCreateTrial = true }: { canCreateTrial?: boolean }) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -41,9 +41,11 @@ export function CommunityCreateForm() {
       });
 
       if (error || !data) {
-        setErrorMessage(error?.code === "23505"
-          ? "Alamat komunitas sudah dipakai. Coba alamat lain."
-          : "Komunitas belum berhasil dibuat. Periksa nama dan alamat komunitas.");
+        setErrorMessage(error?.code === "23514" && error.message.includes("satu kali trial")
+          ? "Akun ini sudah menggunakan satu kali trial komunitas. Hubungi Super Admin untuk opsi membuat komunitas berbayar."
+          : error?.code === "23505"
+            ? "Alamat komunitas sudah dipakai. Coba alamat lain."
+            : "Komunitas belum berhasil dibuat. Periksa nama dan alamat komunitas.");
         return;
       }
 
@@ -54,6 +56,15 @@ export function CommunityCreateForm() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  if (!canCreateTrial) {
+    return (
+      <div className="mt-7 rounded-2xl border border-[#e9ede6] bg-[#f6f7f1] p-5 text-sm leading-6 text-[#34413b] dark:border-[#28352e] dark:bg-[#1b2420] dark:text-[#d3dfd6]">
+        <h2 className="font-bold">Trial gratis sudah digunakan</h2>
+        <p className="mt-2">Satu akun mendapat satu trial gratis untuk satu komunitas. Hubungi Super Admin untuk opsi membuat komunitas berbayar.</p>
+      </div>
+    );
   }
 
   return (
@@ -97,7 +108,7 @@ export function CommunityCreateForm() {
       </label>
 
       <p className="rounded-xl border border-[#e9ede6] bg-[#f6f7f1] px-4 py-3 text-sm leading-6 text-[#64716b] dark:border-[#28352e] dark:bg-[#1b2420] dark:text-[#9aa89e]">
-        Akun Anda menjadi admin komunitas. Trial gratis 30 hari dimulai saat komunitas dibuat.
+        Akun Anda mendapat satu trial gratis 30 hari untuk satu komunitas dan menjadi admin komunitas tersebut.
       </p>
 
       {errorMessage && (
