@@ -8,6 +8,7 @@ Paket kurikulum komunitas ditambahkan di `supabase/migrations/20261129090000_cre
 Paket langganan, permintaan paket, dan arsip komunitas ditambahkan di `supabase/migrations/20261129120000_community_settings_subscriptions_archive.sql`.
 Bucket logo komunitas dan policy Storage ditambahkan di `supabase/migrations/20261129140000_community_logo_storage.sql`.
 Harga paket langganan (`monthly_price_idr` dan `regular_monthly_price_idr`) ditambahkan di `supabase/migrations/20261130031000_subscription_plan_pricing.sql`.
+Paket harga publik untuk landing dibaca melalui `get_public_subscription_plans()`; trial tanpa biaya di kelas dan promosi waitlist ditangani oleh `supabase/migrations/20261203090000_align_trial_and_public_plan_pricing.sql`.
 Kolom profil tambahan Rider dan bucket foto privat `student-photos` ditambahkan di `supabase/migrations/20261130033000_student_profile_fields_and_photos.sql`.
 Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
 
@@ -29,7 +30,7 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | `platform_admins` | Daftar Super Admin platform | Diisi manual oleh pemilik platform |
 | `communities` | Komunitas: `name`, `slug`, `status`, `plan`, `trial_started_at`, `trial_ends_at`, `settings`, `archived_at` | `slug` unik; arsip mempertahankan data |
 | `memberships` | Keanggotaan: `user_id`, `community_id`, `role` | Satu pengguna bisa banyak komunitas, dan boleh punya lebih dari satu peran |
-| `subscription_plans` | Katalog paket, batas Rider/pelatih, `monthly_price_idr`, `regular_monthly_price_idr` | Dibaca pengguna login; katalog awal dan harga diisi migrasi |
+| `subscription_plans` | Katalog paket, batas Rider/pelatih, `monthly_price_idr`, `regular_monthly_price_idr` | Landing membaca paket aktif melalui `get_public_subscription_plans()`; katalog dan harga dikelola di database |
 | `subscription_plan_requests` | Permintaan perubahan paket dan keputusan manual | Admin komunitas membuat; Super Admin menyetujui/menolak |
 
 ### Kurikulum
@@ -48,6 +49,15 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | `enrollments` | Rider terdaftar di kelas (unik per anak dan kelas) |
 | `sessions` | Pertemuan kelas pada tanggal tertentu (unik per kelas dan tanggal) |
 | `attendances` | Absensi per pertemuan per anak (unik per pertemuan dan anak) |
+
+### Inventaris dan event
+| Tabel | Isi |
+|---|---|
+| `community_inventory` | Stok alat komunitas dan kondisinya |
+| `inventory_loans` | Peminjaman alat inventaris kepada Rider atau peminjam lain, termasuk tanggal pinjam dan kembali |
+| `community_borrowed_items` | Barang yang dipinjam atau disewa komunitas, termasuk nama, jumlah, tanggal pinjam/kembali, acara atau sumber, dan catatan |
+| `race_events` | Agenda event/lomba komunitas |
+| `cash_transactions` | Pemasukan dan pengeluaran komunitas, termasuk kategori, nominal, tanggal, bukti transaksi, dan kaitan ke tagihan |
 
 Catatan: `memberships` mengatur keanggotaan akun dan perannya di komunitas (`admin`, `coach`, atau `parent`). Skema saat ini belum punya status member/non-member untuk Rider. `students.is_active` hanya menandai Rider aktif atau nonaktif.
 `communities.archived_at` menyimpan waktu arsip. Baris komunitas dan seluruh data turunannya tidak dihapus; anggota kehilangan akses sampai Super Admin memulihkan komunitas.

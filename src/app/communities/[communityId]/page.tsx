@@ -169,6 +169,7 @@ async function CommunityContent({
       { href: `${route}/progress`, title: "Progres Rider", icon: Heart, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
       { href: `${route}/races`, title: "Riwayat Lomba", icon: Trophy, iconStyle: "bg-[#fff4e5] text-[#9a5b13] dark:bg-[#332717] dark:text-[#f4b860]" },
       { href: `${route}/inventory`, title: "Inventaris", icon: Package, iconStyle: "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" },
+      { href: `${route}/inventory?tab=community-borrowed`, title: "Dipinjam komunitas", icon: Package, iconStyle: "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" },
     ];
     if (!isAdmin) {
       staffGroups.push({

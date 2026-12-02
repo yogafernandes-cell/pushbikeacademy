@@ -23,7 +23,7 @@ export function SiteFooter() {
             </a>
           </p>
         </div>
-        <p className="text-xs text-[#68736b] dark:text-[#9aa89e]">Untuk pengurus, coach, dan orang tua Rider.</p>
+        <p className="text-xs text-[#68736b] dark:text-[#9aa89e]">Untuk admin, coach, dan orang tua Rider.</p>
         <nav aria-label="Tautan footer" className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-[#64716b] dark:text-[#9aa89e]">
           <Link href="/login" className="hover:text-[#e76245]">
             Masuk

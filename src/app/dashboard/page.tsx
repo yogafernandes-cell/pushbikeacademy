@@ -16,6 +16,14 @@ export const metadata: Metadata = {
   title: "Komunitas | Pushbike Academy Indonesia",
 };
 
+type WorkspaceChoice = {
+  id: string;
+  role: string;
+  title: string;
+  description: string;
+  href: string;
+};
+
 function getSevenDaysFromNowIso() {
   return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 }
@@ -66,13 +74,107 @@ async function DashboardContent({
       .order("name")
     : { data: [] };
 
-  if (memberships?.length === 1 && memberships[0].role === "parent" && communities?.length === 1) {
-    redirect(`/communities/${memberships[0].community_id}/progress`);
+  const rolesByCommunity = new Map<string, string[]>();
+  for (const membership of memberships ?? []) {
+    const existing = rolesByCommunity.get(membership.community_id) ?? [];
+    if (!existing.includes(membership.role)) existing.push(membership.role);
+    rolesByCommunity.set(membership.community_id, existing);
   }
 
-  // Super Admin murni tanpa komunitas langsung diarahkan ke Panel Super Admin
-  if (platformAdmin && stay !== "1" && (!communities || communities.length === 0)) {
-    redirect("/platform/communities");
+  const isParentOnly = Boolean(memberships?.length && memberships.every((m) => m.role === "parent"));
+  const workspaceChoices: WorkspaceChoice[] = [];
+
+  if (platformAdmin) {
+    workspaceChoices.push({
+      id: "platform-admin",
+      role: "Super Admin",
+      title: "Panel platform",
+      description: "Kelola komunitas, paket langganan, dan fitur platform.",
+      href: "/platform/communities",
+    });
+  }
+
+  for (const community of communities ?? []) {
+    const roles = rolesByCommunity.get(community.id) ?? [];
+    if (roles.includes("admin")) {
+      workspaceChoices.push({
+        id: `admin-${community.id}`,
+        role: "Admin komunitas",
+        title: community.name,
+        description: "Kelola Rider, kelas, pendaftaran, iuran, dan pengaturan komunitas.",
+        href: `/communities/${community.id}`,
+      });
+    }
+    if (roles.includes("coach")) {
+      workspaceChoices.push({
+        id: `coach-${community.id}`,
+        role: "Coach",
+        title: community.name,
+        description: "Buka jadwal, absensi, penilaian, dan catatan latihan.",
+        href: `/communities/${community.id}/schedule`,
+      });
+    }
+    if (roles.includes("parent")) {
+      workspaceChoices.push({
+        id: `parent-${community.id}`,
+        role: "Orang tua / Wali",
+        title: community.name,
+        description: "Lihat progres Rider, jadwal, kehadiran, dan tagihan.",
+        href: `/communities/${community.id}/progress`,
+      });
+    }
+  }
+
+  if (stay !== "1" && workspaceChoices.length === 1) {
+    redirect(workspaceChoices[0].href);
+  }
+
+  if (stay !== "1" && workspaceChoices.length > 1) {
+    return (
+      <main className="community-theme min-h-screen bg-background px-4 py-3 text-foreground sm:px-8 sm:py-5">
+        <div className="mx-auto max-w-4xl pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+          <header className="flex items-center justify-between gap-3 py-1">
+            <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold tracking-tight" href="/dashboard">
+              <BrandLogo size="sm" />
+            </Link>
+            <DashboardHeaderMenu
+              isParentOnly={isParentOnly}
+              isPlatformAdmin={Boolean(platformAdmin)}
+              pendingPlanRequestsCount={0}
+            />
+          </header>
+
+          <section className="mx-auto max-w-3xl pt-10 sm:pt-16">
+            <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-primary">Ruang kerja</p>
+            <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Masuk sebagai apa?</h1>
+            <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+              Akun Anda punya beberapa akses. Pilih halaman yang ingin dibuka.
+            </p>
+
+            <div className="mt-7 grid gap-3 sm:grid-cols-2">
+              {workspaceChoices.map((choice) => (
+                <Link
+                  className="group flex min-h-36 flex-col justify-between rounded-2xl border border-border bg-card p-5 transition hover:border-primary/50 hover:bg-muted/40"
+                  href={choice.href}
+                  key={choice.id}
+                >
+                  <div>
+                    <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                      {choice.role}
+                    </span>
+                    <h2 className="mt-3 text-lg font-extrabold tracking-tight">{choice.title}</h2>
+                    <p className="mt-1 text-sm leading-5 text-muted-foreground">{choice.description}</p>
+                  </div>
+                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-primary">
+                    Masuk <ArrowRight className="transition group-hover:translate-x-1" size={16} />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        </div>
+      </main>
+    );
   }
 
   // Efficient count-only queries for Super Admin KPIs
@@ -126,14 +228,6 @@ async function DashboardContent({
       };
     });
   }
-  const rolesByCommunity = new Map<string, string[]>();
-  for (const membership of memberships ?? []) {
-    const existing = rolesByCommunity.get(membership.community_id) ?? [];
-    if (!existing.includes(membership.role)) existing.push(membership.role);
-    rolesByCommunity.set(membership.community_id, existing);
-  }
-  const isParentOnly = Boolean(memberships?.length && memberships.every((m) => m.role === "parent"));
-
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-3 text-foreground sm:px-8 sm:py-5">
       <div className="mx-auto max-w-5xl pb-[calc(1.5rem+env(safe-area-inset-bottom))]">

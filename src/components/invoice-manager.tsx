@@ -566,8 +566,8 @@ function BulkInvoiceForm({
   const targetStudentIds: string[] = bulkTarget === "all"
     ? students.map((s) => s.id)
     : (classes.find((c) => c.id === bulkTarget)?.studentIds ?? []).filter((id) =>
-        students.some((s) => s.id === id)
-      );
+      students.some((s) => s.id === id)
+    );
 
   async function handleBulkSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

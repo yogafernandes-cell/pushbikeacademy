@@ -44,6 +44,8 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 | `enrollments` | R C U D | R C U D | R (kelasnya) | R (anaknya) |
 | `sessions` | R C U D | R C U D | R C U (kelasnya) | R (kelas anaknya) |
 | `attendances` | R C U D | R C U D | R C U (kelasnya) | R (anaknya) |
+| `community_inventory`, `inventory_loans`, `community_borrowed_items` | â€“ | R C U D | R C U D | â€“ |
+| `race_events` | â€“ | R C U D | R C U D | R |
 | `invoices` | R C U D | R C U D | – | R (anaknya) |
 | `assessment_results` | R C U D | R C U D | R C U D (anak di kelasnya; D hanya miliknya) | R (anaknya) |
 | `coach_notes` | R C U D | R C U D | R C U D (anak di kelasnya; U dan D hanya miliknya) | R (anaknya, **hanya** `visible_to_parent = true`) |
@@ -57,6 +59,7 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 - `students.parent_user_id` hanya boleh menunjuk akun dengan peran `parent` pada komunitas yang sama.
 - **Coach** hanya mengakses anak yang terdaftar di kelas yang dia ampu. (Asumsi, lihat bagian konfirmasi.)
 - **Pendaftar komunitas baru:** pengguna yang membuat komunitas otomatis jadi `admin` komunitas itu, lewat fungsi database khusus (bukan insert langsung ke `memberships`).
+- Pengunjung publik hanya membaca kolom tampilan paket aktif melalui `get_public_subscription_plans()`; tabel `subscription_plans` tetap tidak dapat dibaca langsung oleh `anon`.
 - **Pelatih dan wali:** admin dapat menautkan akun yang sudah ada. Untuk akun baru, server mengirim undangan setelah memastikan pemanggil adalah admin komunitas dan komunitas masih bisa ditulis; peran pelatih ditambahkan di halaman Kelas, sedangkan peran wali ditambahkan sekaligus dengan hubungan ke Rider di formulir Rider. Pengguna membuat kata sandi sendiri dari tautan undangan.
 - **Pengelolaan anggota:** admin dapat membaca anggota komunitas dan mencabut satu peran keanggotaannya. Pencabutan parent melepas tautan Rider; pencabutan coach melepas penugasan kelas. Pencabutan tidak menghapus akun Auth atau riwayat. Admin tidak dapat mencabut akses sendiri atau menghapus admin terakhir. Tautan aktivasi baru hanya dikirim untuk anggota coach/parent yang belum terverifikasi.
 - **Tautan RacePushbike (nanti):** `students.racepushbike_rider_id` hanya boleh diisi atas persetujuan orang tua.

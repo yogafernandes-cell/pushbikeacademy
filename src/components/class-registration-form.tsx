@@ -74,6 +74,7 @@ export function ClassRegistrationForm({
         p_class_id: selectedClassId,
         p_child_id: selectedChildId,
         p_consents: CONSENT_ITEMS,
+        p_registration_type: isTrial ? "trial" : "regular",
       }
     );
 
@@ -81,18 +82,6 @@ export function ClassRegistrationForm({
       setError(submitErr?.message ?? "Gagal mengirim pendaftaran.");
       setSubmitting(false);
       return;
-    }
-
-    if (isTrial) {
-      const { error: trialErr } = await supabase.rpc("set_registration_trial", {
-        p_registration_id: registrationId,
-        p_is_trial: true,
-      });
-      if (trialErr) {
-        setError(trialErr.message);
-        setSubmitting(false);
-        return;
-      }
     }
 
     router.push("/children");
@@ -185,10 +174,10 @@ export function ClassRegistrationForm({
                 : "Semua usia"}
             </p>
             <p>
-              Biaya pendaftaran reguler:{" "}
-              {selectedClass.registration_fee > 0
+              {isTrial ? "Biaya sesi Free Trial: Gratis" : "Biaya pendaftaran reguler: "}
+              {!isTrial && (selectedClass.registration_fee > 0
                 ? `Rp ${selectedClass.registration_fee.toLocaleString("id-ID")}`
-                : "Gratis"}
+                : "Gratis")}
             </p>
           </div>
         )}

@@ -13,6 +13,16 @@ export type PublicPlanInfo = {
   highlighted?: boolean;
 };
 
+export type PublicPlanRow = {
+  code: string;
+  name: string;
+  description: string;
+  max_riders: number | null;
+  max_coaches: number | null;
+  monthly_price_idr: number | null;
+  regular_monthly_price_idr: number | null;
+};
+
 export const FALLBACK_PLAN_PRICES: Record<
   string,
   { monthlyPriceIdr: number; regularMonthlyPriceIdr: number | null }
@@ -22,51 +32,33 @@ export const FALLBACK_PLAN_PRICES: Record<
   akademi: { monthlyPriceIdr: 249_000, regularMonthlyPriceIdr: 349_000 },
 };
 
-export const PUBLIC_PRICING_PLANS: readonly PublicPlanInfo[] = [
-  {
-    code: "trial",
-    name: "Trial 30 Hari",
+const PLAN_MARKETING_COPY: Record<
+  Exclude<PublicPlanInfo["code"], "custom">,
+  Pick<PublicPlanInfo, "badge" | "features" | "ctaLabel" | "ctaHref" | "highlighted">
+> = {
+  trial: {
     badge: "Mulai di sini",
-    description: "Coba seluruh fitur manajemen akademi tanpa biaya dan tanpa batas awal.",
-    monthlyPriceIdr: 0,
-    regularMonthlyPriceIdr: null,
-    maxRidersLabel: "Tanpa batas Rider",
-    maxCoachesLabel: "Tanpa batas coach",
     features: [
-      "Pendaftaran online & Free Trial",
+      "Pendaftaran kelas melalui akun orang tua & Free Trial",
       "Jadwal kelas, absensi HP, & rekap coach",
       "Kurikulum fleksibel & rapor progres PDF",
     ],
     ctaLabel: "Mulai Gratis 30 Hari",
     ctaHref: "/register",
   },
-  {
-    code: "komunitas",
-    name: "Komunitas",
+  komunitas: {
     badge: "Harga Perintis",
-    description: "Pas untuk komunitas pushbike yang sedang merapikan latihan & iuran rutin.",
-    monthlyPriceIdr: 99_000,
-    regularMonthlyPriceIdr: 149_000,
-    maxRidersLabel: "Maks. 50 Rider aktif",
-    maxCoachesLabel: "Maks. 5 coach",
     features: [
       "Harga flat per komunitas (bukan per anak)",
       "Tagihan iuran & pengingat WhatsApp",
-      "Akses pantau progres real-time orang tua",
+      "Grafik progres yang diperbarui otomatis",
     ],
     ctaLabel: "Coba Gratis Dulu",
     ctaHref: "/register",
     highlighted: true,
   },
-  {
-    code: "akademi",
-    name: "Akademi",
+  akademi: {
     badge: "Skala Besar",
-    description: "Untuk akademi berkembang dengan banyak kelas, coach, dan ratusan Rider.",
-    monthlyPriceIdr: 249_000,
-    regularMonthlyPriceIdr: 349_000,
-    maxRidersLabel: "Maks. 200 Rider aktif",
-    maxCoachesLabel: "Maks. 20 coach",
     features: [
       "Harga flat per komunitas (bukan per anak)",
       "Semua fitur pendaftaran, lomba, & pengumuman",
@@ -75,7 +67,26 @@ export const PUBLIC_PRICING_PLANS: readonly PublicPlanInfo[] = [
     ctaLabel: "Coba Gratis Dulu",
     ctaHref: "/register",
   },
-];
+};
+
+export function buildPublicPricingPlans(rows: readonly PublicPlanRow[]): PublicPlanInfo[] {
+  return rows.flatMap((row) => {
+    if (!(row.code in PLAN_MARKETING_COPY)) return [];
+    const code = row.code as Exclude<PublicPlanInfo["code"], "custom">;
+    const marketing = PLAN_MARKETING_COPY[code];
+
+    return [{
+      code,
+      name: row.name,
+      description: row.description,
+      monthlyPriceIdr: row.monthly_price_idr === null ? null : Number(row.monthly_price_idr),
+      regularMonthlyPriceIdr: row.regular_monthly_price_idr === null ? null : Number(row.regular_monthly_price_idr),
+      maxRidersLabel: row.max_riders === null ? "Tanpa batas Rider" : `Maks. ${row.max_riders} Rider aktif`,
+      maxCoachesLabel: row.max_coaches === null ? "Tanpa batas coach" : `Maks. ${row.max_coaches} coach`,
+      ...marketing,
+    }];
+  });
+}
 
 export function formatIdr(amount: number): string {
   return `Rp ${new Intl.NumberFormat("id-ID").format(amount)}`;

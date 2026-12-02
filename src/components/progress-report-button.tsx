@@ -19,9 +19,9 @@ export function ProgressReportButton() {
   return (
     <div className="print-hidden flex flex-wrap items-center gap-3">
       <button className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted" onClick={printReport} type="button">
-        Unduh rapor PDF
+        Cetak / Simpan PDF
       </button>
-      <span className="text-xs text-muted-foreground">Pilih “Simpan sebagai PDF” pada dialog cetak.</span>
+      <span className="text-xs text-muted-foreground">Dialog cetak browser terbuka. Pilih “Simpan sebagai PDF” untuk mengunduh.</span>
     </div>
   );
 }

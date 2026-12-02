@@ -18,6 +18,7 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
    - Harga promo berlaku saat ini; harga normal berlaku setelah promo berakhir.
    - Kolom database: `subscription_plans.monthly_price_idr` (harga aktif/promo) dan `subscription_plans.regular_monthly_price_idr` (harga normal, dicoret di UI).
    - Konfirmasi pembayaran manual oleh Super Admin. Tidak ada pembayaran otomatis di MVP.
+   - Landing membaca harga dan batas paket aktif dari `subscription_plans`; harga tidak disalin sebagai angka tetap di kode landing.
 9. Admin komunitas mengajukan perubahan paket. Super Admin mengonfirmasi pembayaran manual sebelum permintaan disetujui dan paket menjadi aktif. Tidak ada pembayaran otomatis.
 10. Paket dengan batas lebih rendah hanya dapat diaktifkan jika jumlah Rider aktif dan pelatih tidak melewati batasnya.
 11. Komunitas yang diarsipkan tidak dapat diakses anggotanya, tetapi semua data disimpan. Super Admin dapat memulihkan komunitas.
@@ -28,6 +29,13 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 3. Anak tidak punya akun login; semua akses lewat akun orang tua.
 4. Admin dapat menautkan akun wali yang sudah ada atau mengundang akun baru saat membuat Rider. Admin dapat menautkan atau mengundang pelatih dari halaman Kelas. Tautan undangan yang kedaluwarsa dapat dikirim ulang sebagai magic link untuk akun yang belum terverifikasi.
 5. Admin dapat mencabut peran anggota di komunitas. Pencabutan wali melepas tautan ke Rider; pencabutan pelatih melepas penugasan kelas. Akun Auth dan riwayat tetap tersimpan. Admin tidak dapat mencabut perannya sendiri atau menghapus admin terakhir komunitas.
+6. Orang tua perlu akun terverifikasi dan nomor WhatsApp sebelum mendaftar. Mereka hanya dapat memilih kelas yang dibuka komunitas; pendaftaran tetap memerlukan persetujuan admin.
+7. Setelah login, akun dengan beberapa konteks akses memilih Super Admin, Admin, Coach, atau Orang tua/Wali beserta komunitasnya. Akun dengan satu konteks langsung diarahkan ke halaman awal konteks tersebut. Pilihan ini tidak mengubah role atau hak akses.
+
+### Pendaftaran kelas dan Free Trial
+1. Jenis pendaftaran (`regular` atau `trial`) disimpan saat permintaan dibuat.
+2. Pendaftaran `trial` tidak meminta pembayaran, meskipun kelas reguler memiliki biaya.
+3. Trial yang mendapat kapasitas masuk ke verifikasi admin; trial saat kelas penuh masuk daftar tunggu. Saat dipromosikan, trial tetap tidak meminta pembayaran.
 
 ## 3. Kurikulum
 1. Struktur: Level → Skill → Indikator. Semua diatur admin komunitas.
@@ -76,7 +84,7 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 5. Di bagian rekomendasi, selalu tampilkan catatan keamanan tetap: latihan sebaiknya didampingi orang tua dan disesuaikan dengan kondisi anak.
 
 ## 9. Tampilan progres orang tua
-1. Real-time: nilai yang baru dimasukkan langsung terlihat.
+1. Grafik dan nilai diperbarui otomatis setelah data penilaian tersimpan.
 2. Urutan: status level, daftar skill (status mini), grafik tren per indikator dengan garis target, rekor dan riwayat.
 3. Grafik menyesuaikan tipe: garis untuk angka (`score`, `measured`), tahapan untuk `rubric`, centang untuk `checklist`.
 4. **Rapor PDF** dibuat dari semua data atau rentang tanggal pilihan, tanpa alur persetujuan.
@@ -85,6 +93,11 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 1. Hanya simpan data yang diperlukan. Jangan menulis data pribadi ke log aplikasi.
 2. Tautan ke sistem lain (RacePushbike) hanya atas persetujuan orang tua.
 3. Data Rider tidak dihapus permanen oleh admin di MVP; gunakan `is_active = false`.
+
+## 11. Inventaris dan barang pinjaman komunitas
+1. Admin komunitas dan coach dapat mencatat stok alat serta peminjaman alat kepada Rider atau peminjam lain.
+2. Admin komunitas dan coach dapat mencatat barang yang dipinjam atau disewa atas nama komunitas, misalnya untuk event, dengan nama barang, jumlah, tanggal pinjam, acara/sumber, dan catatan opsional.
+3. Pengembalian menutup catatan pinjaman dengan tanggal kembali; riwayat tetap tersimpan.
 
 ## Asumsi yang perlu dikonfirmasi (ringkasan)
 - Cara orang tua menautkan akun ke anak (undangan/kode dari admin).

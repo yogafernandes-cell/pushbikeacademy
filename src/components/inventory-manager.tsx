@@ -24,27 +24,41 @@ export type InventoryLoanRecord = {
   notes: string;
 };
 
+export type CommunityBorrowedItemRecord = {
+  id: string;
+  itemName: string;
+  qty: number;
+  borrowedDate: string;
+  returnedDate: string | null;
+  eventOrSource: string;
+  notes: string;
+};
+
 const CATEGORIES = ["Sepeda Pushbike", "Helm", "Protector", "Cone / Alat Latihan", "Lainnya"];
 
 export function InventoryManager({
   communityId,
   items,
   loans,
+  borrowedItems,
   students,
   canWrite,
   today,
   userId,
+  initialTab,
 }: {
   communityId: string;
   items: InventoryItemRecord[];
   loans: InventoryLoanRecord[];
+  borrowedItems: CommunityBorrowedItemRecord[];
   students: Array<{ id: string; name: string }>;
   canWrite: boolean;
   today: string;
   userId: string;
+  initialTab: "items" | "loans" | "community-borrowed";
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"items" | "loans">("items");
+  const [tab, setTab] = useState<"items" | "loans" | "community-borrowed">(initialTab);
   const [name, setName] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [totalQty, setTotalQty] = useState("1");
@@ -55,6 +69,12 @@ export function InventoryManager({
   const [borrowerName, setBorrowerName] = useState("");
   const [loanQty, setLoanQty] = useState("1");
   const [loanNotes, setLoanNotes] = useState("");
+
+  const [borrowedItemName, setBorrowedItemName] = useState("");
+  const [borrowedItemQty, setBorrowedItemQty] = useState("1");
+  const [borrowedDate, setBorrowedDate] = useState(today);
+  const [eventOrSource, setEventOrSource] = useState("");
+  const [borrowedItemNotes, setBorrowedItemNotes] = useState("");
 
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -157,6 +177,67 @@ export function InventoryManager({
     router.refresh();
   }
 
+  async function handleAddCommunityBorrowedItem(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+    const qty = Number(borrowedItemQty);
+    if (!borrowedItemName.trim() || !Number.isSafeInteger(qty) || qty < 1 || !borrowedDate) {
+      setError("Isi nama barang, jumlah, dan tanggal pinjam dengan benar.");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const { error: insertErr } = await createClient()
+        .from("community_borrowed_items")
+        .insert({
+          community_id: communityId,
+          item_name: borrowedItemName.trim(),
+          qty,
+          borrowed_date: borrowedDate,
+          event_or_source: eventOrSource.trim(),
+          notes: borrowedItemNotes.trim(),
+          created_by: userId,
+        });
+      if (insertErr) {
+        setError("Barang pinjaman komunitas belum berhasil dicatat.");
+        return;
+      }
+      setBorrowedItemName("");
+      setBorrowedItemQty("1");
+      setBorrowedDate(today);
+      setEventOrSource("");
+      setBorrowedItemNotes("");
+      setSuccess("Barang pinjaman komunitas berhasil dicatat.");
+      router.refresh();
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function markCommunityItemReturned(itemId: string) {
+    setError("");
+    setSuccess("");
+    setBusyId(itemId);
+    try {
+      const { error: updateErr } = await createClient()
+        .from("community_borrowed_items")
+        .update({ returned_date: today })
+        .eq("community_id", communityId)
+        .eq("id", itemId);
+      if (updateErr) setError("Status pengembalian barang belum berhasil diperbarui.");
+      else {
+        setSuccess("Barang ditandai sudah dikembalikan.");
+        router.refresh();
+      }
+    } catch {
+      setError("Status pengembalian barang belum berhasil diperbarui.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function deleteItem(item: InventoryItemRecord) {
     if (!window.confirm(`Hapus alat "${item.name}" dari inventaris?`)) return;
     setBusyId(item.id);
@@ -181,6 +262,13 @@ export function InventoryManager({
           type="button"
         >
           Peminjaman ({loans.filter((l) => !l.returnedAt).length} aktif)
+        </button>
+        <button
+          className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${tab === "community-borrowed" ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-muted"}`}
+          onClick={() => setTab("community-borrowed")}
+          type="button"
+        >
+          Dipinjam komunitas ({borrowedItems.filter((item) => !item.returnedDate).length} aktif)
         </button>
       </div>
 
@@ -254,7 +342,7 @@ export function InventoryManager({
             )}
           </div>
         </>
-      ) : (
+      ) : tab === "loans" ? (
         <>
           {canWrite && items.length > 0 && (
             <form className="rounded-2xl border border-border bg-card p-4 sm:p-6" onSubmit={handleAddLoan}>
@@ -321,6 +409,75 @@ export function InventoryManager({
                       type="button"
                     >
                       Tandai kembali
+                    </button>
+                  )}
+                </article>
+              ))
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          {canWrite && (
+            <form className="rounded-2xl border border-border bg-card p-4 sm:p-6" onSubmit={handleAddCommunityBorrowedItem}>
+              <h2 className="font-semibold">Catat barang pinjaman untuk komunitas</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Untuk barang yang dipinjam atau disewa komunitas, misalnya untuk event atau lomba.</p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Nama barang
+                  <input className="h-11 rounded-xl border border-input bg-background px-3" maxLength={120} onChange={(e) => setBorrowedItemName(e.target.value)} placeholder="Misal: tenda panitia" required value={borrowedItemName} />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Jumlah
+                  <input className="h-11 rounded-xl border border-input bg-background px-3" min={1} onChange={(e) => setBorrowedItemQty(e.target.value)} required type="number" value={borrowedItemQty} />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Tanggal dipinjam
+                  <input className="h-11 rounded-xl border border-input bg-background px-3" onChange={(e) => setBorrowedDate(e.target.value)} required type="date" value={borrowedDate} />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">
+                  Acara atau sumber <span className="font-normal text-muted-foreground">(opsional)</span>
+                  <input className="h-11 rounded-xl border border-input bg-background px-3" maxLength={120} onChange={(e) => setEventOrSource(e.target.value)} placeholder="Misal: Race Pushbike Desember" value={eventOrSource} />
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
+                  Catatan <span className="font-normal text-muted-foreground">(opsional)</span>
+                  <input className="h-11 rounded-xl border border-input bg-background px-3" maxLength={200} onChange={(e) => setBorrowedItemNotes(e.target.value)} value={borrowedItemNotes} />
+                </label>
+              </div>
+              <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto" disabled={isSaving} type="submit">
+                {isSaving ? "Menyimpan…" : "Catat barang"}
+              </button>
+            </form>
+          )}
+
+          <div className="space-y-3">
+            {borrowedItems.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                Belum ada barang yang dipinjam atau disewa oleh komunitas.
+              </p>
+            ) : (
+              borrowedItems.map((item) => (
+                <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4" key={item.id}>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${item.returnedDate ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200" : "bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200"}`}>
+                        {item.returnedDate ? "Dikembalikan" : "Dipinjam"}
+                      </span>
+                      <span className="text-xs text-muted-foreground">Tanggal: {item.borrowedDate}</span>
+                    </div>
+                    <h3 className="mt-1.5 font-semibold">{item.itemName} ({item.qty} unit)</h3>
+                    {item.eventOrSource && <p className="text-sm text-muted-foreground">Acara / sumber: {item.eventOrSource}</p>}
+                    {item.returnedDate && <p className="text-xs text-muted-foreground">Dikembalikan: {item.returnedDate}</p>}
+                    {item.notes && <p className="mt-0.5 text-xs text-muted-foreground">{item.notes}</p>}
+                  </div>
+                  {canWrite && !item.returnedDate && (
+                    <button
+                      className="min-h-10 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground disabled:opacity-60"
+                      disabled={busyId === item.id}
+                      onClick={() => markCommunityItemReturned(item.id)}
+                      type="button"
+                    >
+                      Tandai dikembalikan
                     </button>
                   )}
                 </article>

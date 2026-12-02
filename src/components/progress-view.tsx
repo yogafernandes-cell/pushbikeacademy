@@ -241,7 +241,7 @@ export function ProgressView({ communityId, students, selectedStudent, levels, r
         </button>
       </form>
       {dateRangeError && <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">Rentang tanggal tidak valid. Periksa tanggal mulai dan akhir.</p>}
-      <p className="text-xs text-muted-foreground">Periode rapor: {dateRangeError ? "rentang tidak diterapkan" : formatDateRange(startDate, endDate)}.{!isDateFiltered ? " Progres diperbarui otomatis saat penilaian baru masuk." : " Status dan riwayat dihitung dari periode ini."}</p>
+      <p className="text-xs text-muted-foreground">Periode rapor: {dateRangeError ? "rentang tidak diterapkan" : formatDateRange(startDate, endDate)}.{!isDateFiltered ? " Progres diperbarui otomatis secara berkala setelah penilaian baru masuk." : " Status dan riwayat dihitung dari periode ini."}</p>
       <ProgressReportButton />
 
       <section aria-labelledby="level-progress-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
