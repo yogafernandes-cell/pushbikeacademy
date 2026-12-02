@@ -34,7 +34,7 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 7. Setelah login, akun dengan beberapa konteks akses memilih Super Admin, Admin, Coach, atau Orang tua/Wali beserta komunitasnya. Akun dengan satu konteks langsung diarahkan ke halaman awal konteks tersebut. Pilihan ini tidak mengubah role atau hak akses.
 
 ### Pendaftaran kelas dan Free Trial
-1. Jenis pendaftaran (`regular` atau `trial`) disimpan saat permintaan dibuat.
+1. Jenis pendaftaran (`regular` atau `trial`) ditetapkan saat permintaan dibuat dan tidak dapat diubah sesudahnya.
 2. Pendaftaran `trial` tidak meminta pembayaran, meskipun kelas reguler memiliki biaya.
 3. Trial yang mendapat kapasitas masuk ke verifikasi admin; trial saat kelas penuh masuk daftar tunggu. Saat dipromosikan, trial tetap tidak meminta pembayaran.
 

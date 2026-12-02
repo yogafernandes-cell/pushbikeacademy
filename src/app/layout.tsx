@@ -29,6 +29,13 @@ export const metadata: Metadata = {
         type: "image/png",
       },
     ],
+    apple: [
+      {
+        url: "/icon-pwa.png",
+        sizes: "512x512",
+        type: "image/png",
+      },
+    ],
   },
 };
 
@@ -39,6 +46,16 @@ const themeInitScript = `(() => {
     const isDark = stored === "dark" || (stored !== "light" && prefersDark);
     document.documentElement.classList.toggle("dark", isDark);
     document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+    const syncFavicon = () => {
+      const darkMode = document.documentElement.classList.contains("dark");
+      for (const link of document.querySelectorAll('link[rel~="icon"]')) {
+        const href = link.getAttribute("href") || "";
+        if (href.includes("/icon-light.png")) link.media = darkMode ? "not all" : "all";
+        if (href.includes("/icon-dark.png")) link.media = darkMode ? "all" : "not all";
+      }
+    };
+    syncFavicon();
+    window.addEventListener("pushbike-theme-change", syncFavicon);
   } catch {}
 })();`;
 

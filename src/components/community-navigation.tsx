@@ -161,7 +161,7 @@ export function CommunityNavigation({
 
   return (
     <>
-      <aside className="community-theme fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-card text-foreground sm:flex print:hidden">
+      <aside className="community-theme fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-card text-foreground lg:flex print:hidden">
         <div className="border-b border-border px-4 py-4">
           <Link aria-label="Pushbike Academy, kembali ke beranda komunitas" className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" href={base}>
             <BrandLogo size="sm" />
@@ -193,11 +193,11 @@ export function CommunityNavigation({
         </div>
       </aside>
 
-      {menuOpen && <button aria-label="Tutup menu navigasi" className="fixed inset-0 z-40 bg-black/30 sm:hidden" onClick={() => setMenuOpen(false)} type="button" />}
+      {menuOpen && <button aria-label="Tutup menu navigasi" className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setMenuOpen(false)} type="button" />}
       <div
         aria-labelledby="community-mobile-menu-title"
         aria-modal={menuOpen || undefined}
-        className="community-theme fixed inset-x-3 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-50 max-h-[65vh] overflow-y-auto rounded-2xl border border-border bg-card p-4 text-foreground shadow-2xl sm:hidden"
+        className="community-theme fixed inset-x-3 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-50 max-h-[65vh] overflow-y-auto rounded-2xl border border-border bg-card p-4 text-foreground shadow-2xl lg:hidden"
         hidden={!menuOpen}
         id="community-mobile-menu"
         role="dialog"
@@ -231,7 +231,7 @@ export function CommunityNavigation({
         </div>
       </div>
 
-      <nav aria-label="Navigasi utama mobile" className="community-theme fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 sm:hidden print:hidden">
+      <nav aria-label="Navigasi utama mobile" className="community-theme fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 lg:hidden print:hidden">
         <div className="mx-auto grid max-w-md grid-cols-5 pb-[env(safe-area-inset-bottom)]">
           {quickItems.map((item) => {
             const active = isActiveItem(pathname, item);

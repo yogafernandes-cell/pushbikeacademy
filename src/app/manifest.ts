@@ -12,13 +12,13 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "id",
     icons: [
       {
-        src: "/icon-light.png",
+        src: "/icon-pwa.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icon-dark.png",
+        src: "/icon-pwa.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

@@ -12,7 +12,7 @@ export default function CommunityLayout({
   params: Promise<{ communityId: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-background pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:pb-0">{children}</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-background pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</div>}>
       <CommunityWorkspace params={params}>{children}</CommunityWorkspace>
     </Suspense>
   );
@@ -53,7 +53,7 @@ async function CommunityWorkspace({
   const isOwner = isAdmin ? await isCommunityOwner(supabase, communityId, userId) : false;
 
   return (
-    <div className="min-h-screen sm:min-h-0">
+    <div className="min-h-screen lg:min-h-0">
       <CommunityNavigation
         communityId={communityId}
         communityName={community?.name ?? "Komunitas"}
@@ -62,7 +62,7 @@ async function CommunityWorkspace({
         isOwner={isOwner}
         isParent={isParent}
       />
-      <div className="min-w-0 pb-[calc(3.5rem+env(safe-area-inset-bottom))] print:pb-0 sm:ml-64 sm:pb-0 print:sm:ml-0">{children}</div>
+      <div className="min-w-0 pb-[calc(3.5rem+env(safe-area-inset-bottom))] print:pb-0 lg:ml-64 lg:pb-0 print:lg:ml-0">{children}</div>
     </div>
   );
 }
