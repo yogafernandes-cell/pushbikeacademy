@@ -76,7 +76,7 @@ export function CommunitySettingsForm({
 
     if (error) {
       setIsUploading(false);
-      setLogoMessage("Logo belum berhasil diunggah. Coba lagi.");
+      setLogoMessage(getLogoUploadErrorMessage(error));
       return;
     }
 
@@ -169,4 +169,23 @@ export function CommunitySettingsForm({
       </section>
     </div>
   );
+}
+
+function getLogoUploadErrorMessage(error: { message: string; statusCode?: string }) {
+  const detail = error.message.toLowerCase();
+
+  if (detail.includes("row-level security") || detail.includes("permission denied")) {
+    return "Supabase menolak unggahan. Pastikan migrasi storage logo sudah diterapkan, akun Anda admin komunitas ini, dan komunitas masih aktif.";
+  }
+  if (detail.includes("bucket not found") || (error.statusCode === "404" && detail.includes("bucket"))) {
+    return "Bucket penyimpanan logo belum tersedia. Terapkan migrasi community_logo_storage, lalu coba lagi.";
+  }
+  if (detail.includes("payload too large") || detail.includes("maximum allowed size") || detail.includes("entity too large")) {
+    return "Ukuran logo hasil kompresi masih melebihi batas 2 MB. Coba gambar dengan ukuran atau detail yang lebih sederhana.";
+  }
+  if (detail.includes("mime type") || detail.includes("content type") || detail.includes("not allowed")) {
+    return "Penyimpanan logo menolak format WebP. Pastikan konfigurasi bucket community-logos menerima image/webp.";
+  }
+
+  return `Logo gagal diunggah${error.statusCode ? ` (${error.statusCode})` : ""}: ${error.message || "periksa koneksi lalu coba lagi."}`;
 }
