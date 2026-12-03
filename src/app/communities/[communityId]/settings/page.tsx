@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { CommunitySettingsForm } from "./community-settings-form";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
 import { isCommunityOwner } from "@/lib/communities/owner";
+import { getSupabaseConfig } from "@/lib/supabase/config";
 
 export const metadata: Metadata = { title: "Pengaturan komunitas | Pushbike Academy Indonesia" };
 
@@ -21,6 +22,7 @@ export default function CommunitySettingsPage({ params }: { params: Promise<{ co
 async function CommunitySettingsContent({ params }: { params: Promise<{ communityId: string }> }) {
   const { communityId } = await params;
   const { supabase, community, canWrite, userId } = await requireCommunityAdmin(communityId);
+  const serverProjectRef = new URL(getSupabaseConfig().url).hostname.split(".")[0];
   const isOwner = await isCommunityOwner(supabase, communityId, userId);
   if (!isOwner) {
     const { notFound } = await import("next/navigation");
@@ -51,6 +53,8 @@ async function CommunitySettingsContent({ params }: { params: Promise<{ communit
           contactPhone={typeof settings.contact_phone === "string" ? settings.contact_phone : ""}
           logoUrl={data?.logo_url ?? ""}
           name={data?.name ?? community.name}
+          expectedUserId={userId}
+          serverProjectRef={serverProjectRef}
           trainingLocation={typeof settings.training_location === "string" ? settings.training_location : ""}
         />
       </div>

@@ -21,6 +21,8 @@ export function CommunitySettingsForm({
   contactPhone,
   trainingLocation,
   canWrite,
+  expectedUserId,
+  serverProjectRef,
 }: {
   communityId: string;
   name: string;
@@ -28,6 +30,8 @@ export function CommunitySettingsForm({
   contactPhone: string;
   trainingLocation: string;
   canWrite: boolean;
+  expectedUserId: string;
+  serverProjectRef: string;
 }) {
   const [saveState, saveAction, isSaving] = useActionState(saveCommunitySettings, initialState);
   const [archiveState, archiveAction, isArchiving] = useActionState(archiveOwnCommunity, initialState);
@@ -68,6 +72,18 @@ export function CommunitySettingsForm({
     setLogoMessage("Mengunggah logo…");
     const path = `${communityId}/${crypto.randomUUID()}.webp`;
     const supabase = createClient();
+    const clientProjectRef = new URL(getSupabaseConfig().url).hostname.split(".")[0];
+    if (clientProjectRef !== serverProjectRef) {
+      setIsUploading(false);
+      setLogoMessage(`Proyek Supabase browser (${clientProjectRef}) berbeda dari server (${serverProjectRef}). Samakan konfigurasi Supabase lalu muat ulang aplikasi.`);
+      return;
+    }
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || authData.user?.id !== expectedUserId) {
+      setIsUploading(false);
+      setLogoMessage("Sesi login browser tidak cocok dengan akun admin yang membuka halaman. Muat ulang, keluar, lalu masuk kembali.");
+      return;
+    }
     const { error } = await supabase.storage.from("community-logos").upload(path, compressedLogo, {
       cacheControl: "3600",
       contentType: compressedLogo.type,
@@ -76,7 +92,7 @@ export function CommunitySettingsForm({
 
     if (error) {
       setIsUploading(false);
-      setLogoMessage(getLogoUploadErrorMessage(error));
+      setLogoMessage(getLogoUploadErrorMessage(error, clientProjectRef));
       return;
     }
 
@@ -171,11 +187,11 @@ export function CommunitySettingsForm({
   );
 }
 
-function getLogoUploadErrorMessage(error: { message: string; statusCode?: string }) {
+function getLogoUploadErrorMessage(error: { message: string; statusCode?: string }, projectRef: string) {
   const detail = error.message.toLowerCase();
 
   if (detail.includes("row-level security") || detail.includes("permission denied")) {
-    return "Supabase menolak unggahan. Pastikan migrasi storage logo sudah diterapkan, akun Anda admin komunitas ini, dan komunitas masih aktif.";
+    return `Supabase menolak unggahan pada proyek ${projectRef}. Pastikan policy dan keanggotaan admin berlaku di proyek ini.`;
   }
   if (detail.includes("bucket not found") || (error.statusCode === "404" && detail.includes("bucket"))) {
     return "Bucket penyimpanan logo belum tersedia. Terapkan migrasi community_logo_storage, lalu coba lagi.";
