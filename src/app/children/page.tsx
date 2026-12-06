@@ -80,7 +80,7 @@ async function ChildrenContent() {
   });
 
   return (
-    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] dark:bg-[#0f1512] dark:text-[#edf2ee] sm:px-8 sm:py-8">
+    <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex items-start justify-between gap-3">
           <div>

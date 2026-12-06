@@ -53,7 +53,7 @@ async function PlatformAuditLogsContent() {
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
           <div>
             <Link className="text-xs font-semibold uppercase tracking-[0.16em] text-primary" href="/platform/communities">
-              Panel Super Admin
+              Mode Super Admin
             </Link>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Log Audit Aktivitas</h1>
             <p className="mt-1 text-sm text-muted-foreground">100 catatan aksi sensitif terbaru (permanen).</p>

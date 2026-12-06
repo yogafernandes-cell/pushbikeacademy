@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { requireCommunityParent } from "@/lib/communities/parent";
+import { getGuardianStudentIds } from "@/lib/communities/guardians";
 
 export const metadata: Metadata = {
   title: "Jadwal dan Kehadiran | Pushbike Academy Indonesia",
@@ -35,12 +36,15 @@ export default function ParentSchedulePage({ params, searchParams }: PageProps) 
 async function ParentScheduleContent({ params, searchParams }: PageProps) {
   const [{ communityId }, query] = await Promise.all([params, searchParams]);
   const { supabase, community, userId } = await requireCommunityParent(communityId);
-  const { data: students, error: studentsError } = await supabase
-    .from("students")
-    .select("id, name, is_active")
-    .eq("community_id", communityId)
-    .eq("parent_user_id", userId)
-    .order("name");
+  const { studentIds, error: guardianLinksError } = await getGuardianStudentIds(supabase, communityId, userId);
+  const { data: students, error: studentsError } = studentIds.length > 0
+    ? await supabase
+      .from("students")
+      .select("id, name, is_active")
+      .eq("community_id", communityId)
+      .in("id", studentIds)
+      .order("name")
+    : { data: [], error: guardianLinksError };
 
   const selectedStudent = students?.find((student) => student.id === query.student) ?? students?.[0] ?? null;
   let classes: { id: string; name: string; schedule: string | null; location: string | null; is_active: boolean }[] = [];
@@ -110,7 +114,7 @@ async function ParentScheduleContent({ params, searchParams }: PageProps) {
           </div>
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-sm font-semibold text-primary">Untuk orang tua</p>
+              <p className="community-section-label">Untuk orang tua</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Jadwal dan kehadiran</h1>
             </div>
             <Link className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted" href={`/communities/${communityId}/progress${selectedStudent ? `?student=${selectedStudent.id}` : ""}`}>

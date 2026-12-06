@@ -95,6 +95,8 @@ type ProgressViewProps = {
   startDate: string;
   endDate: string;
   dateRangeError: boolean;
+  profileMode?: boolean;
+  lockStudentSelection?: boolean;
 };
 
 type IndicatorStatus = "achieved" | "almost" | "not_yet" | "no_target";
@@ -186,7 +188,7 @@ function formatDate(value: string) {
   });
 }
 
-export function ProgressView({ communityId, communityName, students, selectedStudent, levels, results, notes, recommendations, races = [], raceEvents = [], startDate, endDate, dateRangeError }: ProgressViewProps) {
+export function ProgressView({ communityId, communityName, students, selectedStudent, levels, results, notes, recommendations, races = [], raceEvents = [], startDate, endDate, dateRangeError, profileMode = false, lockStudentSelection = false }: ProgressViewProps) {
   const isDateFiltered = !dateRangeError && Boolean(startDate || endDate);
   const currentLevel = levels.find((level) => level.id === selectedStudent?.currentLevelId) ?? null;
   const currentLevelIndicators = currentLevel?.skills.flatMap((skill) => skill.indicators).filter((indicator) => !indicator.isArchived) ?? [];
@@ -232,21 +234,29 @@ export function ProgressView({ communityId, communityName, students, selectedStu
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       {!isDateFiltered && <ProgressAutoRefresh
         communityId={communityId}
         latestResult={latestStudentResult}
         studentId={selectedStudent.id}
       />}
-      <form action={`/communities/${communityId}/progress`} className="print-hidden flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-5" method="get">
-        <label className="grid min-w-56 flex-1 gap-2 text-sm font-medium">
-          Pilih Rider
-          <select className="h-11 rounded-xl border border-input bg-background px-4" defaultValue={selectedStudent.id} name="student">
-            {students.map((student) => (
-              <option key={student.id} value={student.id}>{student.name}{student.isActive ? "" : " · Nonaktif"}</option>
-            ))}
-          </select>
-        </label>
+      <form action={`/communities/${communityId}/progress`} className="print-hidden flex flex-wrap items-end gap-3 rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card" method="get">
+        {profileMode && <input name="profile" type="hidden" value="1" />}
+        {profileMode || lockStudentSelection ? (
+          <>
+            <input name="student" type="hidden" value={selectedStudent.id} />
+            <p className="min-h-11 flex-1 content-center text-sm font-semibold">Rider: {selectedStudent.name}</p>
+          </>
+        ) : (
+          <label className="grid min-w-56 flex-1 gap-2 text-sm font-medium">
+            Pilih Rider
+            <select className="h-11 rounded-xl border border-input bg-background px-4" defaultValue={selectedStudent.id} name="student">
+              {students.map((student) => (
+                <option key={student.id} value={student.id}>{student.name}{student.isActive ? "" : " · Nonaktif"}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="grid gap-2 text-sm font-medium">
           Dari tanggal
           <input className="h-11 rounded-xl border border-input bg-background px-3" defaultValue={startDate} name="startDate" type="date" />
@@ -263,8 +273,8 @@ export function ProgressView({ communityId, communityName, students, selectedStu
       <p className="text-xs text-muted-foreground">Periode rapor: {dateRangeError ? "rentang tidak diterapkan" : formatDateRange(startDate, endDate)}.{!isDateFiltered ? " Progres diperbarui otomatis secara berkala setelah penilaian baru masuk." : " Status dan riwayat dihitung dari periode ini."}</p>
       <ProgressReportButton />
 
-      <section aria-labelledby="level-progress-heading" className="rounded-[2rem] border border-[#dce7db] bg-[#e8efe6] p-2 shadow-sm dark:border-[#28352e] dark:bg-[#1c2822] dark:shadow-none">
-        <div className="rounded-[1.5rem] bg-card p-4 sm:p-6">
+      <section aria-labelledby="level-progress-heading" className="rounded-2xl border border-[#d6e3d8] bg-[#e9f1e8] p-2 shadow-sm dark:border-[#28352e] dark:bg-[#1c2822] dark:shadow-none">
+        <div className="rounded-xl bg-white p-3 dark:bg-card sm:p-5">
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div className="min-w-0">
             <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-muted-foreground">Komunitas Anda</p>
@@ -306,15 +316,17 @@ export function ProgressView({ communityId, communityName, students, selectedStu
                   </span>
                 </div>
                 {skillProgress.length > 0 ? (
-                  <div aria-label="Capaian indikator per skill" className="mt-4 flex min-h-36 items-end gap-3 overflow-x-auto border-b border-border px-1 pb-2" role="list">
+                  <div aria-label="Capaian indikator per skill" className="mt-3 space-y-2" role="list">
                     {skillProgress.map((skill) => (
-                      <div className="flex w-14 shrink-0 flex-col items-center justify-end gap-1.5" key={skill.id} role="listitem" title={`${skill.name}: ${skill.percent === null ? "belum ada indikator aktif" : `${skill.percent}% indikator tercapai`}`}>
-                        <span className="text-[10px] font-semibold tabular-nums text-muted-foreground">{skill.percent === null ? "—" : `${skill.percent}%`}</span>
-                        <div className="flex h-20 w-full items-end rounded-t-md bg-muted/40">
-                          {skill.percent !== null && <div className="w-full rounded-t-md bg-[#6d9864] transition-[height]" style={{ height: `${skill.percent === 0 ? 3 : skill.percent}%` }} />}
+                      <div className="rounded-xl bg-[#f7f5f0] p-2.5 dark:bg-muted" key={`summary-${skill.id}`} role="listitem" title={`${skill.name}: ${skill.percent === null ? "belum ada indikator aktif" : `${skill.percent}% indikator tercapai`}`}>
+                        <div className="flex items-center justify-between gap-3 text-xs">
+                          <span className="min-w-0 truncate font-bold">{skill.name}</span>
+                          <span className="shrink-0 font-extrabold tabular-nums">{skill.percent === null ? "Belum dinilai" : `${skill.percent}%`}</span>
                         </div>
-                        <span className="w-full truncate text-center text-[10px] font-medium text-muted-foreground">{skill.name}</span>
-                        <span className="text-[9px] text-muted-foreground">{skill.assessedCount}/{skill.totalCount} dinilai</span>
+                        <div aria-label={`${skill.percent ?? 0}% tercapai`} className="mt-2 h-2 overflow-hidden rounded-full bg-white dark:bg-background" role="progressbar" aria-valuemax={100} aria-valuemin={0} aria-valuenow={skill.percent ?? 0}>
+                          {skill.percent !== null && <div className="h-full rounded-full bg-[#6d9864] transition-[width]" style={{ width: `${skill.percent}%` }} />}
+                        </div>
+                        <p className="mt-1 text-[10px] text-muted-foreground">{skill.achievedCount}/{skill.totalCount} indikator tercapai · {skill.assessedCount}/{skill.totalCount} dinilai</p>
                       </div>
                     ))}
                   </div>
@@ -336,7 +348,7 @@ export function ProgressView({ communityId, communityName, students, selectedStu
               </p>
             )}
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {skillProgress.map((skill) => {
                 const skillLabel = skill.totalCount === 0
                   ? skill.archivedCount > 0 ? "Riwayat diarsipkan" : "Belum ada indikator"

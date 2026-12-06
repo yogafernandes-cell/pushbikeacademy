@@ -261,14 +261,14 @@ export function InventoryManager({
           onClick={() => setTab("loans")}
           type="button"
         >
-          Peminjaman ({loans.filter((l) => !l.returnedAt).length} aktif)
+          Pinjaman Rider ({loans.filter((l) => !l.returnedAt).length} aktif)
         </button>
         <button
           className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${tab === "community-borrowed" ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-muted"}`}
           onClick={() => setTab("community-borrowed")}
           type="button"
         >
-          Dipinjam komunitas ({borrowedItems.filter((item) => !item.returnedDate).length} aktif)
+          Peminjaman ({borrowedItems.filter((item) => !item.returnedDate).length} aktif)
         </button>
       </div>
 

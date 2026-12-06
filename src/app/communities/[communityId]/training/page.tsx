@@ -5,8 +5,9 @@ import { PageLoader } from "@/components/page-loader";
 import { CommunityTrainingManager } from "@/components/community-training-manager";
 import { createClient } from "@/lib/supabase/server";
 import { getTrialState, type CommunityStatus } from "@/lib/trial";
-import { BackLink } from "@/components/back-link";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { CommunityPageHeader } from "@/components/community-page-header";
+import { getActiveCommunityWorkspaceRole } from "@/lib/workspace-context";
+import { getGuardianStudentIds } from "@/lib/communities/guardians";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -33,7 +34,7 @@ async function CommunityTrainingContent({ params }: PageProps) {
 
   const [{ data: community }, { data: memberships }] = await Promise.all([
     supabase.from("communities")
-      .select("id, name, status, trial_ends_at")
+      .select("id, name, status, trial_ends_at, subscription_ends_at")
       .eq("id", communityId)
       .maybeSingle(),
     supabase.from("memberships")
@@ -44,10 +45,17 @@ async function CommunityTrainingContent({ params }: PageProps) {
   ]);
   if (!community || !memberships?.length) notFound();
 
-  const roles = new Set(memberships.map((membership) => membership.role));
-  const isStaff = roles.has("admin") || roles.has("coach");
-  const isParent = roles.has("parent");
-  const canWrite = !getTrialState(community.status as CommunityStatus, community.trial_ends_at).isReadOnly;
+  const activeRole = await getActiveCommunityWorkspaceRole(
+    communityId,
+    memberships.map((membership) => membership.role),
+  );
+  if (!activeRole) redirect("/dashboard");
+  const isStaff = activeRole === "admin" || activeRole === "coach";
+  const isParent = activeRole === "parent";
+  const canWrite = !getTrialState(community.status as CommunityStatus, community.trial_ends_at, community.subscription_ends_at).isReadOnly;
+  const parentStudentIds = isParent
+    ? await getGuardianStudentIds(supabase, communityId, userId)
+    : { studentIds: [] as string[], error: null };
   const [{ data: eventRows, error: eventError }, studentResult] = await Promise.all([
     supabase.from("community_trainings")
       .select("id, title, details, starts_at, location, cancelled_at")
@@ -56,10 +64,12 @@ async function CommunityTrainingContent({ params }: PageProps) {
       .limit(100),
     !isParent
       ? Promise.resolve({ data: [], error: null })
-      : supabase.from("students")
+      : parentStudentIds.studentIds.length === 0
+        ? Promise.resolve({ data: [], error: parentStudentIds.error })
+        : supabase.from("students")
         .select("id, name, is_active")
         .eq("community_id", communityId)
-        .eq("parent_user_id", userId)
+        .in("id", parentStudentIds.studentIds)
         .order("name"),
   ]);
 
@@ -131,19 +141,9 @@ async function CommunityTrainingContent({ params }: PageProps) {
   }));
 
   return (
-    <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
-      <div className="mx-auto max-w-5xl space-y-6">
-        <header className="border-b border-border pb-5 sm:pb-6">
-          <div className="flex items-center justify-between gap-3">
-            <BackLink href={`/communities/${communityId}`}>Kembali ke {community.name}</BackLink>
-            <ThemeToggle />
-          </div>
-          <div className="mt-5">
-            <p className="text-sm font-semibold text-primary">{isStaff ? "Operasional komunitas" : "Untuk orang tua"}</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Latihan komunitas</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Undangan latihan untuk Rider dalam komunitas ini, dengan daftar peserta dan kategori lapangan per sesi.</p>
-          </div>
-        </header>
+    <main className="community-theme min-h-screen bg-[#f7f5f0] px-3 py-2 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5">
+      <div className="mx-auto max-w-5xl space-y-4">
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section={isStaff ? "Operasional komunitas" : "Untuk orang tua"} title="Jadwal Latihan" description="Undangan, RSVP, peserta, dan kehadiran Rider dalam satu tempat." />
 
         {loadError ? (
           <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">Data latihan belum dapat dimuat. Coba muat ulang halaman.</p>

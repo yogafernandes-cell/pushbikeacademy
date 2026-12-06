@@ -1,10 +1,8 @@
-import { BackLink } from "@/components/back-link";
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { CommunityPageHeader } from "@/components/community-page-header";
 import { CashbookManager, type CashTransactionRecord, type CashTransactionType } from "@/components/cashbook-manager";
 import { requireCommunityBillingAccess } from "@/lib/communities/billing";
 import { isCommunityOwner } from "@/lib/communities/owner";
@@ -129,23 +127,9 @@ async function CashbookContent({
   const loadError = monthError || allError;
 
   return (
-    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
+    <main className="community-theme min-h-screen bg-[#f7f5f0] px-3 py-2 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5">
       <div className="mx-auto max-w-5xl">
-        <header className="border-b border-border pb-6 print:hidden">
-          <div className="flex items-center justify-between gap-3">
-            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
-              {community.name}
-            </Link>
-            <ThemeToggle />
-          </div>
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold text-primary">Keuangan komunitas</p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Kas Komunitas</h1>
-            </div>
-            <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
-          </div>
-        </header>
+        <div className="print:hidden"><CommunityPageHeader communityId={communityId} communityName={community.name} section="Keuangan komunitas" title="Keuangan" description={`Kas komunitas · ${monthLabel}`} /></div>
 
         {!canWrite && (
           <p className="mt-6 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100 print:hidden">

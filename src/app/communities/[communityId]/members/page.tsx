@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MemberControls, type CommunityMemberView } from "./member-controls";
+import { CommunityMemberLinkForm } from "@/components/community-member-link-form";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -25,17 +26,17 @@ async function CommunityMembersContent({ params }: { params: Promise<{ community
   const { supabase, community, canWrite, userId } = await requireCommunityAdmin(communityId);
   const { data: memberships, error } = await supabase
     .from("memberships")
-    .select("user_id, role, created_at")
+    .select("user_id, role, created_at, origin_community_name")
     .eq("community_id", communityId)
     .order("created_at");
   const userIds = [...new Set((memberships ?? []).map((membership) => membership.user_id))];
   const [{ data: profiles }, adminClient] = await Promise.all([
     userIds.length > 0
-      ? supabase.from("profiles").select("id, full_name").in("id", userIds)
+      ? supabase.from("profiles").select("id, full_name, gender").in("id", userIds)
       : Promise.resolve({ data: [] }),
     Promise.resolve(createSupabaseAdminClient()),
   ]);
-  const profileNames = new Map((profiles ?? []).map((profile) => [profile.id, profile.full_name]));
+  const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
   const accounts = new Map<string, { email: string | null; emailConfirmed: boolean | null }>();
 
   if (adminClient) {
@@ -56,7 +57,9 @@ async function CommunityMembersContent({ params }: { params: Promise<{ community
   const members: CommunityMemberView[] = (memberships ?? []).map((membership) => ({
     userId: membership.user_id,
     role: membership.role as CommunityMemberView["role"],
-    fullName: profileNames.get(membership.user_id) ?? "",
+    fullName: profileById.get(membership.user_id)?.full_name ?? "",
+    gender: profileById.get(membership.user_id)?.gender ?? null,
+    originCommunityName: membership.role === "coach" ? membership.origin_community_name : null,
     email: accounts.get(membership.user_id)?.email ?? null,
     emailConfirmed: accounts.get(membership.user_id)?.emailConfirmed ?? null,
     joinedAt: membership.created_at,
@@ -72,7 +75,7 @@ async function CommunityMembersContent({ params }: { params: Promise<{ community
           </div>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-primary">Pengaturan komunitas</p>
+              <p className="community-section-label">Pengaturan komunitas</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Anggota</h1>
             </div>
             <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
@@ -84,6 +87,12 @@ async function CommunityMembersContent({ params }: { params: Promise<{ community
         </p>
         {!canWrite && <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">Komunitas dalam mode baca saja. Anggota tetap dapat dilihat, tetapi tidak dapat diubah.</p>}
         {!adminClient && <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">Email dan status undangan perlu `SUPABASE_SERVICE_ROLE_KEY` di environment server.</p>}
+
+        {canWrite && (
+          <section aria-label="Tambah coach" className="mt-5">
+            <CommunityMemberLinkForm canWrite={canWrite} communityId={communityId} communityName={community.name} role="coach" />
+          </section>
+        )}
 
         {error ? (
           <p className="mt-6 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">Daftar anggota belum dapat dimuat. Coba muat ulang halaman.</p>

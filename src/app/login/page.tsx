@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { AuthForm } from "@/components/auth-form";
 import { AccountPageShell } from "@/components/account-page-shell";
 import { getSafeNextPath } from "@/lib/auth/redirect";
@@ -27,6 +28,7 @@ async function LoginContent({
 }: {
   searchParams: Promise<{ error?: string; next?: string }>;
 }) {
+  await connection();
   const params = await searchParams;
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getClaims();

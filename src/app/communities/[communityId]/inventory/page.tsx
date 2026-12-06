@@ -94,8 +94,8 @@ async function InventoryContent({
           </div>
           <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-primary">Operasional lapangan</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Inventaris &amp; Pinjaman</h1>
+              <p className="community-section-label">Operasional lapangan</p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Inventaris &amp; Peminjaman</h1>
             </div>
             <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
           </div>

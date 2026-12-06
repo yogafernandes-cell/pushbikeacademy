@@ -26,14 +26,16 @@ export function RaceResultsManager({
   userId,
   students,
   results,
+  initialStudentId,
 }: {
   communityId: string;
   userId: string;
   students: RaceStudentOption[];
   results: RaceResultItem[];
+  initialStudentId?: string;
 }) {
   const router = useRouter();
-  const [studentId, setStudentId] = useState(students[0]?.id ?? "");
+  const [studentId, setStudentId] = useState(initialStudentId ?? students[0]?.id ?? "");
   const [eventName, setEventName] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [category, setCategory] = useState("");

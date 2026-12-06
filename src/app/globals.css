@@ -130,49 +130,124 @@
 }
 
 .community-theme {
-  --background: #fbfaf7;
-  --foreground: #17211e;
+  --community-forest: #24402f;
+  --community-amber: #f2c46d;
+  --community-coral: #e8593c;
+  --community-coral-text: #af3017;
+  --community-cream: #faf8f3;
+  --community-soft-border: #efeadf;
+  --background: var(--community-cream);
+  --foreground: #1b1c19;
   --card: #ffffff;
-  --card-foreground: #17211e;
+  --card-foreground: #1b1c19;
   --popover: #ffffff;
-  --popover-foreground: #17211e;
-  --primary: #e76245;
+  --popover-foreground: #1b1c19;
+  --primary: var(--community-forest);
   --primary-foreground: #ffffff;
-  --secondary: #eff5ee;
-  --secondary-foreground: #34413b;
-  --muted: #f6f7f1;
-  --muted-foreground: #748078;
-  --accent: #eff5ee;
-  --accent-foreground: #17211e;
-  --border: #e9ede6;
-  --input: #d9ded8;
-  --ring: #e76245;
+  --secondary: var(--community-amber);
+  --secondary-foreground: #271900;
+  --muted: #f2f1ec;
+  --muted-foreground: #5e5e5b;
+  --accent: #ffe8df;
+  --accent-foreground: #8d1701;
+  --border: var(--community-soft-border);
+  --input: #d9d5cc;
+  --ring: var(--community-coral);
+  font-family: "Poppins", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  color: var(--foreground);
 }
 
 .dark .community-theme,
 .dark.community-theme {
-  --background: #0f1512;
-  --foreground: #edf2ee;
-  --card: #161f1b;
-  --card-foreground: #edf2ee;
-  --popover: #161f1b;
-  --popover-foreground: #edf2ee;
-  --primary: #e76245;
-  --primary-foreground: #ffffff;
-  --secondary: #1e2a23;
-  --secondary-foreground: #d3dfd6;
-  --muted: #1b2420;
-  --muted-foreground: #9aa89e;
-  --accent: #1e2a23;
-  --accent-foreground: #edf2ee;
-  --border: #28352e;
-  --input: #2e3d35;
-  --ring: #e76245;
+  --community-coral-text: #ff9277;
+  --background: #141715;
+  --foreground: #f2f1ec;
+  --card: #1d211e;
+  --card-foreground: #f2f1ec;
+  --popover: #1d211e;
+  --popover-foreground: #f2f1ec;
+  --primary: #1a3626;
+  --primary-foreground: #d8f9e0;
+  --secondary: var(--community-amber);
+  --secondary-foreground: #271900;
+  --muted: #262b27;
+  --muted-foreground: #c1c0ba;
+  --accent: #38251f;
+  --accent-foreground: #ffd5c9;
+  --border: #313732;
+  --input: #454b46;
+  --ring: var(--community-coral);
 }
 
 .community-theme h1 {
-  font-weight: 900;
-  letter-spacing: -0.04em;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+main.community-theme {
+  padding: 1.5rem 1rem;
+}
+
+@media (min-width: 640px) {
+  main.community-theme {
+    padding-inline: 2rem;
+    padding-block: 2rem;
+  }
+}
+
+.community-theme :is(button, [role="button"]) {
+  min-height: 44px;
+  transition-duration: 150ms;
+}
+
+.community-theme :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
+  min-height: 44px;
+  border-color: var(--input);
+  border-radius: 0.75rem;
+}
+
+.community-theme :is(input, select, textarea):focus-visible,
+.community-theme :is(button, a):focus-visible {
+  outline-color: var(--community-coral);
+}
+
+.community-theme :is(article, [class~="bg-card"]):is([class*="border-border"], [class*="border-"]) {
+  box-shadow: 0 2px 8px rgb(36 64 47 / 4%);
+}
+
+.dark .community-theme :is(article, [class~="bg-card"]):is([class*="border-border"], [class*="border-"]) {
+  box-shadow: none;
+}
+
+.community-theme .community-nav-item-active {
+  color: var(--community-coral-text);
+  background-color: color-mix(in srgb, var(--community-coral) 10%, transparent);
+}
+
+.community-theme .community-nav-item-active:hover {
+  color: var(--community-coral-text);
+}
+
+.community-theme nav[aria-label="Navigasi utama mobile"] .community-nav-item-active {
+  background-color: transparent;
+}
+
+.community-theme .community-section-label {
+  color: var(--community-coral-text);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+
+.community-theme [class~="text-[#748078]"],
+.community-theme [class~="dark:text-[#9aa89e]"] {
+  color: var(--muted-foreground);
+}
+
+.community-theme [class~="text-[#e76245]"] {
+  color: var(--community-coral-text);
 }
 
 @media print {

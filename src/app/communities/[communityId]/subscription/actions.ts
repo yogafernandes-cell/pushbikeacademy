@@ -11,28 +11,29 @@ export async function requestPlanChange(
 ): Promise<PlanRequestState> {
   const communityId = String(formData.get("communityId") ?? "").trim();
   const planCode = String(formData.get("planCode") ?? "").trim();
+  const durationMonths = Number(formData.get("durationMonths"));
   if (!isUuid(communityId) || !/^[a-z0-9_-]{1,40}$/.test(planCode) || planCode === "trial") return { ok: false, message: "Pilihan paket tidak valid." };
+  if (![1, 3, 6, 12].includes(durationMonths)) return { ok: false, message: "Pilih durasi paket yang tersedia." };
 
   const { supabase, userId } = await requireCommunityAdmin(communityId);
-  const [{ data: plan }, { data: pending }, { data: community }] = await Promise.all([
+  const [{ data: plan }, { data: pending }] = await Promise.all([
     supabase.from("subscription_plans").select("code").eq("code", planCode).eq("active", true).maybeSingle(),
     supabase.from("subscription_plan_requests").select("id").eq("community_id", communityId).eq("status", "pending").maybeSingle(),
-    supabase.from("communities").select("plan").eq("id", communityId).single(),
   ]);
   if (!plan) return { ok: false, message: "Paket tidak tersedia." };
-  if (planCode === community?.plan) return { ok: false, message: "Komunitas sudah memakai paket ini." };
   if (pending) return { ok: false, message: "Masih ada permintaan paket yang menunggu konfirmasi." };
 
   const { error } = await supabase.from("subscription_plan_requests").insert({
     community_id: communityId,
     requested_plan: planCode,
     requested_by: userId,
+    duration_months: durationMonths,
   });
   if (error) return { ok: false, message: "Permintaan belum berhasil dikirim. Coba lagi." };
 
   revalidatePath(`/communities/${communityId}/subscription`);
   revalidatePath("/platform/communities");
-  return { ok: true, message: "Permintaan terkirim. Super Admin akan menghubungi Anda untuk konfirmasi pembayaran." };
+  return { ok: true, message: `Permintaan paket ${durationMonths} bulan terkirim. Super Admin akan menghubungi Anda untuk konfirmasi pembayaran.` };
 }
 
 function isUuid(value: string) {

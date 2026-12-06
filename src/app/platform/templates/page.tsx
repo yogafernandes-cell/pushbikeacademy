@@ -29,7 +29,7 @@ async function PlatformTemplatesContent() {
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
           <div>
             <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href="/dashboard">Pushbike Academy Indonesia</Link>
-            <p className="mt-5 text-sm font-semibold text-primary">Pengaturan platform</p>
+            <p className="mt-5 text-sm font-semibold text-primary">Mode Super Admin</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Template kurikulum</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">

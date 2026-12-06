@@ -231,7 +231,7 @@ export function CashbookManager({
   }
 
   return (
-    <div className="mt-8 space-y-8">
+    <div className="mt-3 space-y-4">
       {/* Print header (visible only when printing/saving as PDF) */}
       <div className="hidden print:block">
         <p className="text-xs font-semibold uppercase tracking-wider">{communityName}</p>
@@ -239,42 +239,42 @@ export function CashbookManager({
       </div>
 
       {/* Summary Cards */}
-      <section className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <p className="text-xs font-medium text-muted-foreground">Saldo Kas Saat Ini</p>
-          <p className={`mt-2 text-2xl font-bold ${totalBalance < 0 ? "text-destructive" : "text-foreground"}`}>
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-[1.2fr_1fr_1fr]">
+        <div className="col-span-2 rounded-2xl bg-[#21452f] p-4 text-white shadow-[0_14px_28px_-20px_rgba(20,56,36,.7)] sm:col-span-1 sm:row-span-2 sm:p-5">
+          <p className="text-[10px] font-extrabold uppercase tracking-[.14em] text-white/70">Saldo kas · berjalan</p>
+          <p className={`mt-1.5 text-2xl font-black tracking-tight ${totalBalance < 0 ? "text-[#ffd2c8]" : "text-white"}`}>
             {formatCurrency(totalBalance)}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">Akumulasi seluruh waktu</p>
+          <p className="mt-1 text-xs text-white/70">Saldo dari seluruh transaksi tercatat</p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <p className="text-xs font-medium text-muted-foreground">Pemasukan ({monthLabel})</p>
-          <p className="mt-2 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+        <div className="rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card sm:p-4">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Masuk · {monthLabel}</p>
+          <p className="mt-1 text-lg font-black text-[#43815b] dark:text-emerald-300">
             + {formatCurrency(monthIncome)}
           </p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-5">
-          <p className="text-xs font-medium text-muted-foreground">Pengeluaran ({monthLabel})</p>
-          <p className="mt-2 text-2xl font-bold text-rose-700 dark:text-rose-300">
+        <div className="rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card sm:p-4">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Keluar · {monthLabel}</p>
+          <p className="mt-1 text-lg font-black text-[#c2634e] dark:text-rose-300">
             − {formatCurrency(monthExpense)}
           </p>
         </div>
       </section>
 
       {/* Month filter + Print PDF button */}
-      <section className="flex flex-wrap items-end justify-between gap-4 print:hidden">
+      <section className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card print:hidden">
         <form className="flex flex-wrap items-end gap-3" method="get">
           <label className="grid gap-1.5 text-sm font-medium">
             Bulan
             <input
-              className="h-10 rounded-xl border border-input bg-background px-3 text-sm"
+              className="h-11 rounded-xl border border-input bg-background px-3 text-sm"
               defaultValue={selectedMonth}
               name="month"
               type="month"
             />
           </label>
           <button
-            className="h-10 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/85"
+            className="h-11 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition hover:bg-primary/85"
             type="submit"
           >
             Tampilkan
@@ -282,7 +282,7 @@ export function CashbookManager({
         </form>
 
         <button
-          className="h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium transition hover:bg-muted"
+          className="h-11 rounded-xl border border-border bg-card px-4 text-sm font-bold transition hover:bg-muted"
           onClick={() => window.print()}
           type="button"
         >
@@ -292,18 +292,21 @@ export function CashbookManager({
 
       {/* Form Catat Transaksi */}
       {canWrite && (
-        <form className="rounded-2xl border border-border bg-card p-5 sm:p-6 print:hidden" onSubmit={handleSubmit}>
-          <h2 className="font-semibold">Catat transaksi kas</h2>
+        <details className="rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card print:hidden sm:p-4">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl bg-[#f5f2eb] px-3 text-sm font-extrabold dark:bg-muted">
+            <span>Catat transaksi kas</span><span aria-hidden="true" className="text-lg text-primary">+</span>
+          </summary>
+          <form className="pt-3" onSubmit={handleSubmit}>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
-              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${type === "expense" ? "bg-rose-600 text-white" : "border border-border hover:bg-muted"}`}
+              className={`min-h-11 rounded-xl px-4 text-sm font-bold transition ${type === "expense" ? "bg-rose-600 text-white" : "border border-border hover:bg-muted"}`}
               onClick={() => handleTypeChange("expense")}
               type="button"
             >
               Pengeluaran
             </button>
             <button
-              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${type === "income" ? "bg-emerald-600 text-white" : "border border-border hover:bg-muted"}`}
+              className={`min-h-11 rounded-xl px-4 text-sm font-bold transition ${type === "income" ? "bg-emerald-600 text-white" : "border border-border hover:bg-muted"}`}
               onClick={() => handleTypeChange("income")}
               type="button"
             >
@@ -399,13 +402,14 @@ export function CashbookManager({
           </div>
 
           <button
-            className="mt-5 h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-5 min-h-11 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
             disabled={isSaving}
             type="submit"
           >
             {isSaving ? "Menyimpan…" : "Simpan transaksi"}
           </button>
-        </form>
+          </form>
+        </details>
       )}
 
       {errorMessage && (
@@ -423,7 +427,7 @@ export function CashbookManager({
       <section aria-labelledby="cashbook-list-heading">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold" id="cashbook-list-heading">
+            <h2 className="text-sm font-black" id="cashbook-list-heading">
               Riwayat Transaksi – {monthLabel}
             </h2>
             <p className="mt-0.5 text-sm text-muted-foreground">{filteredTransactions.length} transaksi</p>
@@ -432,7 +436,7 @@ export function CashbookManager({
           <div className="flex gap-1.5 print:hidden">
             {(["all", "income", "expense"] as const).map((opt) => (
               <button
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${filterType === opt ? "bg-primary text-primary-foreground" : "border border-border hover:bg-muted"}`}
+                className={`min-h-10 rounded-xl px-3 text-xs font-bold transition ${filterType === opt ? "bg-[#21452f] text-white" : "border border-border bg-white hover:bg-muted dark:bg-card"}`}
                 key={opt}
                 onClick={() => setFilterType(opt)}
                 type="button"
@@ -447,7 +451,7 @@ export function CashbookManager({
           <div className="mt-4 space-y-3">
             {filteredTransactions.map((item) => (
               <article
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#eae4d9] bg-white p-3 shadow-[0_2px_8px_rgba(47,39,26,.04)] dark:border-border dark:bg-card sm:p-4"
                 key={item.id}
               >
                 <div className="min-w-0 flex-1">
@@ -509,7 +513,7 @@ export function CashbookManager({
             ))}
           </div>
         ) : (
-          <div className="mt-4 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
+          <div className="mt-3 rounded-2xl border border-dashed border-[#d8d1c5] bg-white p-5 text-center dark:border-border dark:bg-card">
             <p className="font-medium">Belum ada transaksi di bulan ini</p>
             <p className="mt-1 text-sm text-muted-foreground">
               Catat pemasukan atau pengeluaran, atau tandai tagihan lunas di menu Iuran.

@@ -201,8 +201,7 @@ export function RegistrationAdminManager({
               label: reg.status,
               style: "bg-[#f1f2f0] text-[#6a736e] dark:bg-[#1e2a23] dark:text-[#9aa89e]",
             };
-            const canApprove =
-              reg.status === "pending_verification" || reg.status === "pending_payment";
+            const canApprove = reg.status === "pending_verification";
             const canReject = [
               "pending_payment",
               "pending_verification",

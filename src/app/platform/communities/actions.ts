@@ -64,6 +64,7 @@ export async function updatePlatformCommunity(
   const status = String(formData.get("status") ?? "");
   const plan = String(formData.get("plan") ?? "").trim();
   const trialEndDate = String(formData.get("trialEndDate") ?? "").trim();
+  const subscriptionDurationMonths = Number(formData.get("subscriptionDurationMonths"));
   const paymentConfirmed = formData.get("paymentConfirmed") === "on";
   if (!isCommunityStatus(status) || !/^[a-z0-9_-]{1,40}$/.test(plan)) return { ok: false, message: "Pilih status dan paket yang valid." };
   const { data: community } = await supabase.from("communities").select("plan").eq("id", communityId).maybeSingle();
@@ -81,12 +82,22 @@ export async function updatePlatformCommunity(
   if (status === "active" && !paymentConfirmed) {
     return { ok: false, message: "Centang konfirmasi pembayaran sebelum mengaktifkan komunitas." };
   }
+  if (status === "active" && ![1, 3, 6, 12].includes(subscriptionDurationMonths)) {
+    return { ok: false, message: "Pilih durasi langganan yang tersedia." };
+  }
 
   const trialEndsAt = new Date(`${trialEndDate}T23:59:59+07:00`).toISOString();
-  const { error } = await supabase
-    .from("communities")
-    .update({ status, plan, trial_ends_at: trialEndsAt })
-    .eq("id", communityId);
+  const { error } = status === "active"
+    ? await supabase.rpc("activate_community_subscription", {
+      p_community_id: communityId,
+      p_plan: plan,
+      p_duration_months: subscriptionDurationMonths,
+      p_trial_ends_at: trialEndsAt,
+    })
+    : await supabase
+      .from("communities")
+      .update({ status, plan, trial_ends_at: trialEndsAt })
+      .eq("id", communityId);
   if (error) return { ok: false, message: error.code === "23514" && error.message.includes("limits")
     ? "Jumlah Rider atau coach melebihi batas paket yang dipilih."
     : "Perubahan komunitas belum berhasil disimpan." };
@@ -96,6 +107,7 @@ export async function updatePlatformCommunity(
     plan,
     trialEndDate,
     paymentConfirmed,
+    subscriptionDurationMonths: status === "active" ? subscriptionDurationMonths : null,
   });
   revalidatePath("/platform/communities");
   revalidatePath("/dashboard");

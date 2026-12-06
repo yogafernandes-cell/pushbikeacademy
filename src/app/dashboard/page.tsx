@@ -8,6 +8,7 @@ import { ArrowRight, Plus } from "lucide-react";
 import { PageLoader } from "@/components/page-loader";
 import { BrandLogo } from "@/components/brand-logo";
 import { DashboardHeaderMenu } from "@/components/dashboard-header-menu";
+import { selectWorkspace } from "@/app/actions/workspace";
 import { PlanRequestControl } from "@/app/platform/communities/plan-request-control";
 import { createClient } from "@/lib/supabase/server";
 import { getTrialState, type CommunityStatus } from "@/lib/trial";
@@ -18,6 +19,8 @@ export const metadata: Metadata = {
 
 type WorkspaceChoice = {
   id: string;
+  mode: "platform" | "admin" | "coach" | "parent";
+  communityId?: string;
   role: string;
   title: string;
   description: string;
@@ -28,25 +31,16 @@ function getSevenDaysFromNowIso() {
   return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 }
 
-export default function DashboardPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ stay?: string }>;
-}) {
+export default function DashboardPage() {
   return (
     <Suspense fallback={<PageLoader label="Memuat komunitas…" />}>
-      <DashboardContent searchParams={searchParams} />
+      <DashboardContent />
     </Suspense>
   );
 }
 
-async function DashboardContent({
-  searchParams,
-}: {
-  searchParams: Promise<{ stay?: string }>;
-}) {
+async function DashboardContent() {
   await connection();
-  const { stay } = await searchParams;
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getClaims();
   const userId = authData?.claims.sub;
@@ -71,7 +65,7 @@ async function DashboardContent({
   const { data: communities } = communityIds.length > 0
     ? await supabase
       .from("communities")
-      .select("id, name, slug, logo_url, status, plan, trial_ends_at")
+      .select("id, name, slug, logo_url, status, plan, trial_ends_at, subscription_ends_at")
       .in("id", communityIds)
       .order("name")
     : { data: [] };
@@ -89,6 +83,7 @@ async function DashboardContent({
   if (platformAdmin) {
     workspaceChoices.push({
       id: "platform-admin",
+      mode: "platform",
       role: "Super Admin",
       title: "Panel platform",
       description: "Kelola komunitas, paket langganan, dan fitur platform.",
@@ -101,6 +96,8 @@ async function DashboardContent({
     if (roles.includes("admin")) {
       workspaceChoices.push({
         id: `admin-${community.id}`,
+        mode: "admin",
+        communityId: community.id,
         role: "Admin komunitas",
         title: community.name,
         description: "Kelola Rider, kelas, pendaftaran, iuran, dan pengaturan komunitas.",
@@ -110,6 +107,8 @@ async function DashboardContent({
     if (roles.includes("coach")) {
       workspaceChoices.push({
         id: `coach-${community.id}`,
+        mode: "coach",
+        communityId: community.id,
         role: "Coach",
         title: community.name,
         description: "Buka jadwal, absensi, penilaian, dan catatan latihan.",
@@ -119,6 +118,8 @@ async function DashboardContent({
     if (roles.includes("parent")) {
       workspaceChoices.push({
         id: `parent-${community.id}`,
+        mode: "parent",
+        communityId: community.id,
         role: "Orang tua / Wali",
         title: community.name,
         description: "Lihat progres Rider, jadwal, kehadiran, dan tagihan.",
@@ -127,11 +128,11 @@ async function DashboardContent({
     }
   }
 
-  if (stay !== "1" && workspaceChoices.length === 1) {
+  if (workspaceChoices.length === 1) {
     redirect(workspaceChoices[0].href);
   }
 
-  if (stay !== "1" && workspaceChoices.length > 1) {
+  if (workspaceChoices.length > 1) {
     return (
       <main className="community-theme min-h-screen bg-background px-4 py-3 text-foreground sm:px-8 sm:py-5">
         <div className="mx-auto max-w-4xl pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
@@ -155,22 +156,25 @@ async function DashboardContent({
 
             <div className="mt-7 grid gap-3 sm:grid-cols-2">
               {workspaceChoices.map((choice) => (
-                <Link
-                  className="group flex min-h-36 flex-col justify-between rounded-2xl border border-border bg-card p-5 transition hover:border-primary/50 hover:bg-muted/40"
-                  href={choice.href}
-                  key={choice.id}
-                >
-                  <div>
-                    <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
-                      {choice.role}
+                <form action={selectWorkspace} key={choice.id}>
+                  <input name="mode" type="hidden" value={choice.mode} />
+                  {choice.communityId && <input name="communityId" type="hidden" value={choice.communityId} />}
+                  <button
+                    className="group flex min-h-36 w-full flex-col justify-between rounded-2xl border border-border bg-card p-5 text-left transition hover:border-primary/50 hover:bg-muted/40"
+                    type="submit"
+                  >
+                    <span>
+                      <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                        {choice.role}
+                      </span>
+                      <span className="mt-3 block text-lg font-extrabold tracking-tight">{choice.title}</span>
+                      <span className="mt-1 block text-sm leading-5 text-muted-foreground">{choice.description}</span>
                     </span>
-                    <h2 className="mt-3 text-lg font-extrabold tracking-tight">{choice.title}</h2>
-                    <p className="mt-1 text-sm leading-5 text-muted-foreground">{choice.description}</p>
-                  </div>
-                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-primary">
-                    Masuk <ArrowRight className="transition group-hover:translate-x-1" size={16} />
-                  </span>
-                </Link>
+                    <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-primary">
+                      Masuk <ArrowRight className="transition group-hover:translate-x-1" size={16} />
+                    </span>
+                  </button>
+                </form>
               ))}
             </div>
           </section>
@@ -208,25 +212,27 @@ async function DashboardContent({
       : [{ count: 0 }, { count: 0 }, { count: 0 }, { count: 0 }];
 
   // Fetch up to 5 pending plan requests for quick review (S5)
-  let quickRequests: Array<{ id: string; communityName: string; planName: string; createdAt: string }> = [];
+  let quickRequests: Array<{ id: string; communityName: string; planName: string; createdAt: string; durationMonths: number; totalPrice: number }> = [];
   if (platformAdmin && (pendingPlanRequestsCount ?? 0) > 0) {
     const [{ data: reqRows }, { data: planRows }] = await Promise.all([
       supabase
         .from("subscription_plan_requests")
-        .select("id, community_id, requested_plan, created_at, communities(name)")
+        .select("id, community_id, requested_plan, duration_months, monthly_price_idr_snapshot, created_at, communities(name)")
         .eq("status", "pending")
         .order("created_at", { ascending: true })
         .limit(5),
       supabase.from("subscription_plans").select("code, name"),
     ]);
-    const planMap = new Map((planRows ?? []).map((p) => [p.code, p.name]));
+    const planMap = new Map((planRows ?? []).map((p) => [p.code, p]));
     quickRequests = (reqRows ?? []).map((r) => {
       const comm = Array.isArray(r.communities) ? r.communities[0] : r.communities;
       return {
         id: r.id,
         communityName: comm?.name ?? "Komunitas",
-        planName: planMap.get(r.requested_plan) ?? r.requested_plan,
+        planName: planMap.get(r.requested_plan)?.name ?? r.requested_plan,
         createdAt: r.created_at,
+        durationMonths: r.duration_months,
+        totalPrice: r.monthly_price_idr_snapshot * r.duration_months,
       };
     });
   }
@@ -248,7 +254,7 @@ async function DashboardContent({
         <section className="pt-3 sm:pt-6">
           {/* S2: Super Admin Panel with 2x2 actionable count strip */}
           {platformAdmin && (
-            <div className="mb-7 rounded-3xl bg-[#203c30] p-4 text-white dark:border dark:border-[#2f5242] sm:p-6">
+            <div className="mb-7 rounded-3xl bg-[#24402f] p-4 text-white dark:border dark:border-[#2f5242] sm:p-6">
               <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#b6d6a6]">Mode Super Admin</p>
               <h1 className="mt-1 text-xl font-bold tracking-tight sm:text-2xl">Panel Pengelola Platform</h1>
               <p className="mt-1 text-sm text-white/80">
@@ -270,7 +276,7 @@ async function DashboardContent({
                   <div className="flex items-center justify-between gap-1">
                     <p className="text-xs text-white/75">Permintaan paket</p>
                     {(pendingPlanRequestsCount ?? 0) > 0 && (
-                      <span className="rounded-full bg-[#f4c66f] px-1.5 py-0.5 text-[10px] font-bold text-[#26382c]">
+                      <span className="rounded-full bg-[#f2c46d] px-1.5 py-0.5 text-[10px] font-bold text-[#271900]">
                         {pendingPlanRequestsCount}
                       </span>
                     )}
@@ -284,7 +290,7 @@ async function DashboardContent({
                   <div className="flex items-center justify-between gap-1">
                     <p className="text-xs text-white/75">Perlu approval</p>
                     {(pendingApprovalCount ?? 0) > 0 && (
-                      <span className="rounded-full bg-[#f4c66f] px-1.5 py-0.5 text-[10px] font-bold text-[#26382c]">
+                      <span className="rounded-full bg-[#f2c46d] px-1.5 py-0.5 text-[10px] font-bold text-[#271900]">
                         {pendingApprovalCount}
                       </span>
                     )}
@@ -302,7 +308,7 @@ async function DashboardContent({
 
               <div className="mt-4">
                 <Link
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#f4c66f] px-4 text-sm font-bold text-[#26382c] transition hover:bg-[#ffda8c] sm:w-auto"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#f2c46d] px-4 text-sm font-bold text-[#271900] transition hover:bg-[#ffda8c] sm:w-auto"
                   href="/platform/communities"
                 >
                   Buka Kelola Komunitas <ArrowRight size={16} />
@@ -327,9 +333,11 @@ async function DashboardContent({
                   <PlanRequestControl
                     communityName={req.communityName}
                     createdAt={req.createdAt}
+                  durationMonths={req.durationMonths}
                     key={req.id}
                     planName={req.planName}
                     requestId={req.id}
+                  totalPrice={req.totalPrice}
                   />
                 ))}
               </div>
@@ -366,7 +374,7 @@ async function DashboardContent({
               <div className="mt-5 grid gap-3 sm:grid-cols-2 sm:gap-4">
                 {communities.map((community) => {
                   const communityRoles = rolesByCommunity.get(community.id) ?? [];
-                  const trialState = getTrialState(community.status as CommunityStatus, community.trial_ends_at);
+                  const trialState = getTrialState(community.status as CommunityStatus, community.trial_ends_at, community.subscription_ends_at);
                   return (
                     <Link
                       className="group flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 transition hover:border-primary/40 sm:p-5"

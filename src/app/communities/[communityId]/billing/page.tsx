@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { InvoiceManager, type InvoiceRecord, type InvoiceStatus, type InvoiceStudentOption, type InvoiceClassOption } from "@/components/invoice-manager";
 import { requireCommunityBillingAccess } from "@/lib/communities/billing";
+import { getGuardianStudentIds } from "@/lib/communities/guardians";
 
 export const metadata: Metadata = {
   title: "Iuran | Pushbike Academy Indonesia",
@@ -29,16 +30,27 @@ async function BillingContent({
   params: Promise<{ communityId: string }>;
 }) {
   const { communityId } = await params;
-  const { supabase, community, isAdmin, canWrite } = await requireCommunityBillingAccess(communityId);
-  const { data: invoiceRows, error: invoicesError } = await supabase
+  const { supabase, community, userId, isAdmin, canWrite } = await requireCommunityBillingAccess(communityId);
+  const parentStudentLinks = isAdmin
+    ? { studentIds: [] as string[], error: null }
+    : await getGuardianStudentIds(supabase, communityId, userId);
+  const parentStudentIds = parentStudentLinks.studentIds;
+  let invoiceQuery = supabase
     .from("invoices")
     .select("id, student_id, title, amount, due_date, status, paid_at, proof_path, created_at")
     .eq("community_id", communityId)
     .order("created_at", { ascending: false });
+  if (!isAdmin && parentStudentIds.length > 0) {
+    invoiceQuery = invoiceQuery.in("student_id", parentStudentIds);
+  }
+  const { data: invoiceRows, error: invoicesError } = !isAdmin && parentStudentIds.length === 0
+    ? { data: [], error: parentStudentLinks.error }
+    : await invoiceQuery;
 
   const invoiceStudentIds = [...new Set(invoiceRows?.map((invoice) => invoice.student_id) ?? [])];
   const [
     { data: invoiceStudents, error: invoiceStudentsError },
+    { data: invoiceGuardianRows, error: invoiceGuardiansError },
     { data: activeStudents, error: activeStudentsError },
     { data: classRows, error: classesError },
   ] = await Promise.all([
@@ -48,6 +60,14 @@ async function BillingContent({
         .select("id, name, is_active, parent_user_id")
         .eq("community_id", communityId)
         .in("id", invoiceStudentIds)
+      : Promise.resolve({ data: [], error: null }),
+    isAdmin && invoiceStudentIds.length > 0
+      ? supabase
+        .from("student_guardians")
+        .select("student_id, parent_user_id, created_at")
+        .eq("community_id", communityId)
+        .in("student_id", invoiceStudentIds)
+        .order("created_at")
       : Promise.resolve({ data: [], error: null }),
     isAdmin
       ? supabase
@@ -76,11 +96,7 @@ async function BillingContent({
       .in("class_id", classIds)
     : { data: [], error: null };
 
-  const parentIds = [...new Set(
-    (invoiceStudents ?? [])
-      .map((student) => student.parent_user_id)
-      .filter((parentId): parentId is string => Boolean(parentId)),
-  )];
+  const parentIds = [...new Set((invoiceGuardianRows ?? []).map((row) => row.parent_user_id))];
   const { data: parentProfiles, error: parentProfilesError } = isAdmin && parentIds.length > 0
     ? await supabase
       .from("profiles")
@@ -88,9 +104,15 @@ async function BillingContent({
       .in("id", parentIds)
     : { data: [], error: null };
 
-  const loadError = invoicesError || invoiceStudentsError || activeStudentsError || parentProfilesError || classesError || enrollmentsError;
+  const loadError = parentStudentLinks.error || invoicesError || invoiceStudentsError || invoiceGuardiansError || activeStudentsError || parentProfilesError || classesError || enrollmentsError;
   const studentById = new Map((invoiceStudents ?? []).map((student) => [student.id, student]));
   const parentPhoneById = new Map((parentProfiles ?? []).map((profile) => [profile.id, profile.phone]));
+  const parentPhoneByStudentId = new Map<string, string | null>();
+  for (const guardian of invoiceGuardianRows ?? []) {
+    if (!parentPhoneByStudentId.has(guardian.student_id)) {
+      parentPhoneByStudentId.set(guardian.student_id, parentPhoneById.get(guardian.parent_user_id) ?? null);
+    }
+  }
   const students: InvoiceStudentOption[] = (activeStudents ?? []).map((student) => ({
     id: student.id,
     name: student.name,
@@ -131,7 +153,9 @@ async function BillingContent({
     studentId: invoice.student_id,
     studentName: studentById.get(invoice.student_id)?.name ?? "Rider",
     studentIsActive: studentById.get(invoice.student_id)?.is_active ?? false,
-    parentPhone: parentPhoneById.get(studentById.get(invoice.student_id)?.parent_user_id ?? "") ?? null,
+    parentPhone: parentPhoneByStudentId.get(invoice.student_id)
+      ?? parentPhoneById.get(studentById.get(invoice.student_id)?.parent_user_id ?? "")
+      ?? null,
     title: invoice.title,
     amount: Number(invoice.amount),
     dueDate: invoice.due_date,
@@ -159,7 +183,7 @@ async function BillingContent({
           </div>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-primary">Operasional komunitas</p>
+              <p className="community-section-label">Operasional komunitas</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Iuran</h1>
             </div>
             <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>

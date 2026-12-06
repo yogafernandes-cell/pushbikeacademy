@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { buildPublicPricingPlans, formatIdr, type PublicPlanRow } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import {
   ArrowDown,
   ArrowRight,
@@ -327,6 +328,7 @@ export default function Home() {
   );
 }
 async function PricingCards() {
+  await connection();
   const supabase = await createClient();
   const { data: planRows } = await supabase.rpc("get_public_subscription_plans");
   const pricingPlans = buildPublicPricingPlans((planRows ?? []) as PublicPlanRow[]);

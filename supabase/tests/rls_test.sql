@@ -1,6 +1,6 @@
 begin;
 
-select plan(67);
+select plan(74);
 
 insert into auth.users (id, email, aud, role, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -13,7 +13,8 @@ values
   ('10000000-0000-0000-0000-000000000007', 'parent-ab@test.invalid', 'authenticated', 'authenticated', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
   ('10000000-0000-0000-0000-000000000008', 'coach-a2@test.invalid', 'authenticated', 'authenticated', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
   ('10000000-0000-0000-0000-000000000009', 'creator@test.invalid', 'authenticated', 'authenticated', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
-  ('10000000-0000-0000-0000-000000000010', 'coach-new@test.invalid', 'authenticated', 'authenticated', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now());
+  ('10000000-0000-0000-0000-000000000010', 'coach-new@test.invalid', 'authenticated', 'authenticated', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now()),
+  ('10000000-0000-0000-0000-000000000011', 'admin-a2@test.invalid', 'authenticated', 'authenticated', '', now(), '{}'::jsonb, '{}'::jsonb, now(), now());
 
 insert into public.communities (id, name, slug)
 values
@@ -31,6 +32,15 @@ values
   ('20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000005', 'coach'),
   ('20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000006', 'parent'),
   ('20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000007', 'parent');
+
+insert into public.memberships (community_id, user_id, role, created_at)
+values ('20000000-0000-0000-0000-000000000001',
+  '10000000-0000-0000-0000-000000000011', 'admin', now() + interval '1 day');
+update public.memberships
+set created_at = now() - interval '1 day'
+where community_id = '20000000-0000-0000-0000-000000000001'
+  and user_id = '10000000-0000-0000-0000-000000000001'
+  and role = 'admin';
 
 insert into public.platform_admins (user_id)
 values ('10000000-0000-0000-0000-000000000009');
@@ -96,13 +106,78 @@ values
   ('20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000008', 'Catatan anak lain', true);
 
 select ok(
-  (select count(*) = 24 from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity),
-  'RLS aktif pada semua 24 tabel public'
+  (select count(*) = 40 and pg_catalog.bool_and(c.relrowsecurity)
+   from pg_catalog.pg_class c
+   join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p')),
+  'Semua 40 tabel public mengaktifkan RLS'
 );
 select ok(not pg_catalog.has_table_privilege('anon', 'public.students', 'SELECT'), 'Pengguna anon tidak mendapat akses tabel');
 select ok(not pg_catalog.has_table_privilege('authenticated', 'public.students', 'DELETE'), 'Peserta tidak dapat dihapus permanen');
 
 set local role authenticated;
+select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+insert into public.cash_transactions (community_id, type, category, amount, description)
+values ('20000000-0000-0000-0000-000000000001', 'expense', 'Audit', 1, 'Transaksi sementara');
+select is((select count(*) from public.cash_transactions where category = 'Audit'), 1::bigint,
+  'Owner komunitas dapat menulis kas langsung');
+delete from public.cash_transactions where category = 'Audit';
+insert into storage.objects (bucket_id, name)
+values ('cash-receipts', '20000000-0000-0000-0000-000000000001/audit-receipt.pdf');
+select is((select count(*) from storage.objects where bucket_id = 'cash-receipts'
+  and name = '20000000-0000-0000-0000-000000000001/audit-receipt.pdf'), 1::bigint,
+  'Owner komunitas dapat mengunggah bukti kas');
+delete from storage.objects where bucket_id = 'cash-receipts'
+  and name = '20000000-0000-0000-0000-000000000001/audit-receipt.pdf';
+
+select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000011', true);
+do $$
+begin
+  begin
+    insert into public.cash_transactions (community_id, type, category, amount, description)
+    values ('20000000-0000-0000-0000-000000000001', 'expense', 'Audit', 1, 'Tidak boleh');
+    raise exception 'A non-owner admin must not write directly to the cashbook.';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$$;
+select pass('Admin non-owner tidak dapat menulis kas langsung');
+do $$
+begin
+  begin
+    insert into storage.objects (bucket_id, name)
+    values ('cash-receipts', '20000000-0000-0000-0000-000000000001/not-owner.pdf');
+    raise exception 'A non-owner admin must not upload cashbook receipts.';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$$;
+select pass('Admin non-owner tidak dapat mengunggah bukti kas');
+
+select public.set_invoice_status(
+  '20000000-0000-0000-0000-000000000001',
+  (select id from public.invoices where title = 'Iuran A1'),
+  'paid'::public.invoice_status
+);
+select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+select ok((select status = 'paid' and paid_at is not null
+  from public.invoices where title = 'Iuran A1'),
+  'Konfirmasi invoice menandai lunas dan mengisi waktu pembayaran');
+select is((select count(*) from public.cash_transactions
+  where invoice_id = (select id from public.invoices where title = 'Iuran A1')
+    and type = 'income' and amount = 100000 and created_by = '10000000-0000-0000-0000-000000000011'),
+  1::bigint, 'RPC mencatat kas invoice dengan admin yang mengonfirmasi');
+select public.set_invoice_status(
+  '20000000-0000-0000-0000-000000000001',
+  (select id from public.invoices where title = 'Iuran A1'),
+  'unpaid'::public.invoice_status
+);
+select is((select count(*) from public.cash_transactions
+  where invoice_id = (select id from public.invoices where title = 'Iuran A1')),
+  0::bigint, 'Koreksi invoice menghapus entri kas dalam RPC yang sama');
+
 select pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
 select is(
   public.link_community_member('20000000-0000-0000-0000-000000000001', 'coach-new@test.invalid', 'coach')::text,
@@ -162,12 +237,14 @@ begin
   perform public.submit_registration(
     '30000000-0000-0000-0000-000000000002',
     '50000000-0000-0000-0000-000000000001',
-    '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb
+    '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb,
+    'regular'
   );
   perform public.submit_registration(
     '30000000-0000-0000-0000-000000000002',
     '50000000-0000-0000-0000-000000000002',
-    '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb
+    '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb,
+    'regular'
   );
 end;
 $$;
@@ -247,7 +324,8 @@ begin
   perform public.submit_registration(
     '30000000-0000-0000-0000-000000000003',
     '50000000-0000-0000-0000-000000000003',
-    '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb
+    '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb,
+    'regular'
   );
 end;
 $$;
@@ -258,7 +336,8 @@ begin
   perform public.submit_registration(
     '30000000-0000-0000-0000-000000000004',
     '50000000-0000-0000-0000-000000000003',
-    '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb
+    '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb,
+    'regular'
   );
 end;
 $$;
@@ -330,7 +409,8 @@ begin
     perform public.submit_registration(
       '30000000-0000-0000-0000-000000000002',
       '50000000-0000-0000-0000-000000000002',
-      '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb
+      '[{"consent_type":"activity","accepted":true,"terms_version":"v1","terms_text":"Izin ikut kegiatan."},{"consent_type":"injury_risk","accepted":true,"terms_version":"v1","terms_text":"Memahami risiko cedera."},{"consent_type":"media","accepted":true,"terms_version":"v1","terms_text":"Izin dokumentasi."}]'::jsonb,
+    'regular'
     );
     raise exception 'A child may only have one open registration per class.';
   exception when unique_violation then null;

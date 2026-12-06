@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { getActiveCommunityWorkspaceRole } from "@/lib/workspace-context";
 
 export const metadata: Metadata = {
   title: "Rekap Coach | Pushbike Academy Indonesia",
@@ -69,11 +70,16 @@ async function CoachesSummaryContent({
       .select("role")
       .eq("community_id", communityId)
       .eq("user_id", userId)
-      .in("role", ["admin", "coach"]),
+      .in("role", ["admin", "coach", "parent"]),
   ]);
 
-  const isAdmin = memberships?.some((m) => m.role === "admin") ?? false;
-  const isCoach = memberships?.some((m) => m.role === "coach") ?? false;
+  const activeRole = await getActiveCommunityWorkspaceRole(
+    communityId,
+    (memberships ?? []).map((membership) => membership.role),
+  );
+  if (!activeRole) redirect("/dashboard");
+  const isAdmin = activeRole === "admin";
+  const isCoach = activeRole === "coach";
   if (!community || (!isAdmin && !isCoach)) notFound();
 
   const [{ data: coachMembers }, { data: classes }, { data: sessions }] = await Promise.all([
@@ -134,7 +140,7 @@ async function CoachesSummaryContent({
       });
 
   return (
-    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] dark:bg-[#0f1512] dark:text-[#edf2ee] sm:px-8 sm:py-8">
+    <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl space-y-6">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -186,18 +192,7 @@ async function CoachesSummaryContent({
               const prof = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
               const total = sessionCountByCoach.get(m.user_id) ?? 0;
               const subs = substituteCountByCoach.get(m.user_id) ?? 0;
-              const visibleCoaches = isAdmin
-    ? (coachMembers ?? [])
-    : (coachMembers ?? []).filter((m) => m.user_id === userId);
-
-  const visibleSessions = isAdmin
-    ? (sessions ?? [])
-    : (sessions ?? []).filter((s) => {
-        const defaultCoach = classCoachMap.get(s.class_id) ?? null;
-        return (s.actual_coach_user_id ?? defaultCoach) === userId;
-      });
-
-  return (
+              return (
                 <div
                   key={m.user_id}
                   className="rounded-2xl border border-[#e5e2db] bg-white p-4 dark:border-[#28352e] dark:bg-[#161f1b]"

@@ -294,7 +294,7 @@ export function CommunityTrainingManager({
 
   function renderStaffEvent(training: TrainingEvent, history = false) {
     return (
-      <article className="rounded-2xl border border-border bg-card p-4 sm:p-5" key={training.id}>
+      <article className="rounded-2xl border border-[#eae4d9] bg-white p-3 shadow-[0_2px_8px_rgba(47,39,26,.04)] dark:border-border dark:bg-card sm:p-4" key={training.id}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -323,7 +323,7 @@ export function CommunityTrainingManager({
   function renderParentEvent(training: TrainingEvent, history = false) {
     const canRespond = canWrite && !history && !training.cancelledAt;
     return (
-      <article className="rounded-2xl border border-border bg-card p-4 sm:p-5" key={training.id}>
+      <article className="rounded-2xl border border-[#eae4d9] bg-white p-3 shadow-[0_2px_8px_rgba(47,39,26,.04)] dark:border-border dark:bg-card sm:p-4" key={training.id}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -378,16 +378,20 @@ export function CommunityTrainingManager({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {notice && <p aria-live="polite" className="rounded-xl border border-emerald-300/60 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-100">{notice}</p>}
       {errorMessage && <p aria-live="assertive" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
 
       {isStaff ? (
         <>
           {canWrite ? (
-            <section className="rounded-2xl border border-border bg-card p-4 sm:p-6">
-              <h2 className="text-lg font-semibold">Buat latihan komunitas</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Latihan ini bisa diikuti Rider dari berbagai usia. Pembagian kategori dilakukan per sesi.</p>
+            <section className="rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card sm:p-4">
+              <details>
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl bg-[#f5f2eb] px-3 text-sm font-extrabold dark:bg-muted">
+                  <span>Buat jadwal latihan</span><span aria-hidden="true" className="text-lg text-primary">+</span>
+                </summary>
+                <div className="pt-3">
+                  <p className="text-xs text-muted-foreground">Latihan ini bisa diikuti Rider dari berbagai usia. Pembagian kategori dilakukan per sesi.</p>
               <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={createTraining}>
                 <label className="grid gap-2 text-sm font-medium">
                   Nama latihan *
@@ -410,6 +414,8 @@ export function CommunityTrainingManager({
                   <p className="text-xs text-muted-foreground">Setelah dibuat, bagikan pesan undangan ke grup WhatsApp wali.</p>
                 </div>
               </form>
+                </div>
+              </details>
             </section>
           ) : (
             <p className="rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">Komunitas sedang baca-saja. Data latihan dan riwayat tetap bisa dilihat.</p>

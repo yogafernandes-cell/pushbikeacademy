@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AttendanceManager, type AttendanceRecord, type AttendanceStatus, type AttendanceStudent } from "@/components/attendance-manager";
+import { AttendanceCheckinQr } from "@/components/attendance-checkin-qr";
 import { requireCommunityStaff } from "@/lib/communities/staff";
 
 export const metadata: Metadata = {
@@ -123,7 +124,7 @@ async function ClassAttendanceContent({ params, searchParams }: PageProps) {
           </div>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-primary">Absensi kelas</p>
+              <p className="community-section-label">Absensi kelas</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{classRecord.name}</h1>
             </div>
             <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}/attendance`}>
@@ -147,17 +148,20 @@ async function ClassAttendanceContent({ params, searchParams }: PageProps) {
             Data absensi belum dapat dimuat. Coba muat ulang halaman.
           </p>
         ) : (
-          <AttendanceManager
-            attendance={attendance}
-            canWrite={canWrite}
-            classId={classId}
-            communityId={communityId}
-            date={selectedDate}
-            key={`${classId}:${selectedDate}:${session?.id ?? "new"}`}
-            initialSessionNotes={session?.session_notes ?? ""}
-            sessionId={session?.id ?? null}
-            students={students}
-          />
+          <>
+            {selectedDate === today && <AttendanceCheckinQr canWrite={canWrite} classId={classId} communityId={communityId} />}
+            <AttendanceManager
+              attendance={attendance}
+              canWrite={canWrite}
+              classId={classId}
+              communityId={communityId}
+              date={selectedDate}
+              key={`${classId}:${selectedDate}:${session?.id ?? "new"}`}
+              initialSessionNotes={session?.session_notes ?? ""}
+              sessionId={session?.id ?? null}
+              students={students}
+            />
+          </>
         )}
       </div>
     </main>

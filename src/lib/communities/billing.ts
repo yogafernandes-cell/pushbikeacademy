@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getTrialState, type CommunityStatus } from "@/lib/trial";
+import { getActiveCommunityWorkspaceRole } from "@/lib/workspace-context";
 
 export async function requireCommunityBillingAccess(communityId: string) {
   await connection();
@@ -14,7 +15,7 @@ export async function requireCommunityBillingAccess(communityId: string) {
   const [{ data: community }, { data: memberships }] = await Promise.all([
     supabase
       .from("communities")
-      .select("id, name, status, trial_ends_at")
+      .select("id, name, status, trial_ends_at, subscription_ends_at")
       .eq("id", communityId)
       .maybeSingle(),
     supabase
@@ -22,23 +23,30 @@ export async function requireCommunityBillingAccess(communityId: string) {
       .select("role")
       .eq("community_id", communityId)
       .eq("user_id", userId)
-      .in("role", ["admin", "parent"]),
+      .in("role", ["admin", "coach", "parent"]),
   ]);
 
   if (!community || !memberships?.length) notFound();
 
-  const isAdmin = memberships.some((membership) => membership.role === "admin");
-  if (!isAdmin && !memberships.some((membership) => membership.role === "parent")) notFound();
+  const activeRole = await getActiveCommunityWorkspaceRole(
+    communityId,
+    memberships.map((membership) => membership.role),
+  );
+  if (!activeRole) redirect("/dashboard");
+  const isAdmin = activeRole === "admin";
+  if (!isAdmin && activeRole !== "parent") notFound();
 
   const trialState = getTrialState(
     community.status as CommunityStatus,
     community.trial_ends_at,
+    community.subscription_ends_at,
   );
 
   return {
     supabase,
     community,
+    userId,
     isAdmin,
-    canWrite: isAdmin && !trialState.isReadOnly,
+    canWrite: !trialState.isReadOnly,
   };
 }

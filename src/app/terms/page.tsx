@@ -59,7 +59,7 @@ const termsSections: readonly LegalSection[] = [
       },
       {
         label: "Paket Komunitas, Akademi, dan Aktivasi Manual",
-        text: "Setiap paket berlangganan memiliki batas maksimum Rider aktif dan coach. Pengajuan perubahan paket oleh Admin Komunitas akan dikonfirmasi dan diaktifkan secara manual oleh pengelola platform (racepushbike.com) setelah pembayaran terverifikasi. Penurunan paket tidak dapat dilakukan jika jumlah Rider aktif atau coach melampaui batas paket tujuan.",
+        text: "Setiap paket berlangganan memiliki batas maksimum Rider aktif dan coach serta dapat dipilih untuk jangka waktu 1, 3, 6, atau 12 bulan. Pengajuan paket oleh Admin Komunitas akan dikonfirmasi dan diaktifkan secara manual oleh pengelola platform (racepushbike.com) setelah pembayaran terverifikasi. Akses tulis komunitas berakhir saat masa paket habis dan dapat dipulihkan dengan perpanjangan. Penurunan paket tidak dapat dilakukan jika jumlah Rider aktif atau coach melampaui batas paket tujuan.",
       },
       {
         label: "Pengarsipan dan Pembekuan",

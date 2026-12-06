@@ -35,7 +35,7 @@ export function BrandLogo({ size = "md" }: BrandLogoProps) {
       />
       <span className="flex flex-col leading-none">
         <span className={titleClass}>
-          PUSHBIKE<span className="text-[#e76245]">ACADEMY</span>
+          PUSHBIKE<span className="text-[#e8593c]">ACADEMY</span>
         </span>
         <span className="mt-1 text-[8px] font-bold tracking-[.24em] text-[#64716b] dark:text-[#9aa89e]">
           INDONESIA

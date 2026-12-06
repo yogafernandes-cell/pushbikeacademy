@@ -9,11 +9,11 @@ import { requireCommunityAdmin } from "@/lib/communities/admin";
 import { isCommunityOwner } from "@/lib/communities/owner";
 import { FALLBACK_PLAN_PRICES } from "@/lib/pricing";
 
-export const metadata: Metadata = { title: "Paket komunitas | Pushbike Academy Indonesia" };
+export const metadata: Metadata = { title: "Langganan komunitas | Pushbike Academy Indonesia" };
 
 export default function CommunitySubscriptionPage({ params }: { params: Promise<{ communityId: string }> }) {
   return (
-    <Suspense fallback={<PageLoader label="Memuat paket…" />}>
+    <Suspense fallback={<PageLoader label="Memuat langganan…" />}>
       <SubscriptionContent params={params} />
     </Suspense>
   );
@@ -34,8 +34,8 @@ async function SubscriptionContent({ params }: { params: Promise<{ communityId: 
       .eq("active", true)
       .neq("code", "trial")
       .order("sort_order"),
-    supabase.from("communities").select("plan").eq("id", communityId).single(),
-    supabase.from("subscription_plan_requests").select("requested_plan, created_at").eq("community_id", communityId).eq("status", "pending").maybeSingle(),
+    supabase.from("communities").select("plan, subscription_ends_at").eq("id", communityId).single(),
+    supabase.from("subscription_plan_requests").select("requested_plan, duration_months, created_at").eq("community_id", communityId).eq("status", "pending").maybeSingle(),
   ]);
 
   let rawPlans: Array<{
@@ -90,13 +90,18 @@ async function SubscriptionContent({ params }: { params: Promise<{ communityId: 
             <ThemeToggle />
           </div>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-            <div><p className="text-sm font-semibold text-primary">Langganan komunitas</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Paket</h1></div>
+            <div><p className="community-section-label">Langganan komunitas</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Langganan</h1></div>
             <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
           </div>
         </header>
-        <p className="mt-5 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Paket saat ini: <strong className="text-foreground">{currentPlanName}</strong>. Permintaan diproses manual setelah Super Admin menghubungi komunitas.</p>
+        <p className="mt-5 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
+          Paket saat ini: <strong className="text-foreground">{currentPlanName}</strong>.
+          {currentCommunity?.subscription_ends_at && <> Aktif sampai <strong className="text-foreground">{new Date(currentCommunity.subscription_ends_at).toLocaleDateString("id-ID", { dateStyle: "long", timeZone: "Asia/Jakarta" })}</strong>.</>}
+          {!currentCommunity?.subscription_ends_at && currentPlan !== "trial" && <> Langganan ini belum memiliki tanggal akhir.</>}
+          {" "}Permintaan diproses manual setelah Super Admin menghubungi komunitas.
+        </p>
         {!canWrite && <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">Komunitas baca-saja. Anda tetap dapat meminta perubahan paket.</p>}
-        {pendingRequest && <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">Permintaan paket {pendingRequest.requested_plan} sedang menunggu konfirmasi.</p>}
+        {pendingRequest && <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">Permintaan paket {pendingRequest.requested_plan} untuk {pendingRequest.duration_months} bulan sedang menunggu konfirmasi.</p>}
         {plans.length > 0
           ? <PlanRequestForm communityId={communityId} currentPlan={currentPlan} hasPending={Boolean(pendingRequest)} plans={plans} />
           : <p className="mt-6 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">Daftar paket belum dapat dimuat.</p>}

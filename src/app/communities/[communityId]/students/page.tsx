@@ -1,16 +1,17 @@
-import { BackLink } from "@/components/back-link";
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { CommunityPageHeader } from "@/components/community-page-header";
 import {
   StudentManager,
+  type GuardianLink,
   type LevelOption,
   type ParentOption,
   type StudentRecord,
 } from "@/components/student-manager";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getAppOrigin, getCurrentTimestamp, getGuardianWhatsappShareUrl } from "@/lib/communities/member-activation";
 
 export const metadata: Metadata = {
   title: "Rider | Pushbike Academy Indonesia",
@@ -105,11 +106,11 @@ async function StudentsContent({
   if (communityPlanRow?.plan) {
     const { data: planRow } = await supabase
       .from("subscription_plans")
-      .select("max_students")
+      .select("max_riders")
       .eq("code", communityPlanRow.plan)
       .maybeSingle();
-    if (planRow && typeof planRow.max_students === "number") {
-      maxStudents = planRow.max_students;
+    if (planRow && typeof planRow.max_riders === "number") {
+      maxStudents = planRow.max_riders;
     }
   }
 
@@ -126,6 +127,80 @@ async function StudentsContent({
     id: profile.id,
     name: profile.full_name || "Orang tua",
   }));
+
+  const studentIds = rawStudents.map((row) => String(row.id)).filter(Boolean);
+  const guardianLinksRes = studentIds.length > 0
+    ? await supabase
+      .from("student_guardians")
+      .select("student_id, parent_user_id, invite_sent_at, invite_expires_at")
+      .eq("community_id", communityId)
+      .in("student_id", studentIds)
+    : { data: [], error: null };
+  const legacyGuardianRows = rawStudents
+    .filter((row) => typeof row.parent_user_id === "string")
+    .map((row) => ({
+      student_id: String(row.id),
+      parent_user_id: String(row.parent_user_id),
+      invite_sent_at: null,
+      invite_expires_at: null,
+    }));
+  const guardianRows = guardianLinksRes.error ? legacyGuardianRows : guardianLinksRes.data ?? [];
+  const guardianUserIds = [...new Set(guardianRows.map((row) => row.parent_user_id))];
+  const guardianProfileIds = [...new Set([...parentIds, ...guardianUserIds])];
+  const { data: guardianProfiles } = guardianProfileIds.length > 0
+    ? await supabase.from("profiles").select("id, full_name").in("id", guardianProfileIds)
+    : { data: [] };
+  const guardianNameById = new Map((guardianProfiles ?? []).map((profile) => [profile.id, profile.full_name || "Orang tua"]));
+  const adminClient = createSupabaseAdminClient();
+  const accountById = new Map<string, { email: string | null; confirmed: boolean | null }>();
+  if (adminClient) {
+    for (let offset = 0; offset < guardianUserIds.length; offset += 10) {
+      const batch = guardianUserIds.slice(offset, offset + 10);
+      const results = await Promise.all(batch.map(async (id) => {
+        const { data } = await adminClient.auth.admin.getUserById(id);
+        return [id, { email: data.user?.email ?? null, confirmed: data.user ? Boolean(data.user.email_confirmed_at) : null }] as const;
+      }));
+      for (const [id, account] of results) accountById.set(id, account);
+    }
+  }
+  let appOrigin: string | null = null;
+  try {
+    appOrigin = await getAppOrigin();
+  } catch {
+    appOrigin = null;
+  }
+  const guardiansByStudentId = new Map<string, GuardianLink[]>();
+  const currentTimestamp = getCurrentTimestamp();
+  for (const link of guardianRows) {
+    const account = accountById.get(link.parent_user_id);
+    const expiresAt = link.invite_expires_at ? Date.parse(link.invite_expires_at) : NaN;
+    const invitationStatus: GuardianLink["invitationStatus"] = account?.confirmed
+      ? "accepted"
+      : !link.invite_sent_at
+        ? "not_sent"
+        : Number.isFinite(expiresAt) && expiresAt <= currentTimestamp
+          ? "expired"
+          : "sent";
+    const student = rawStudents.find((row) => String(row.id) === link.student_id);
+    const guardian: GuardianLink = {
+      id: link.parent_user_id,
+      name: guardianNameById.get(link.parent_user_id) ?? "Orang tua",
+      email: account?.email ?? null,
+      invitationStatus,
+      whatsappShareUrl: appOrigin && student
+        ? getGuardianWhatsappShareUrl({
+          origin: appOrigin,
+          communityId,
+          communityName: community.name,
+          studentId: link.student_id,
+          studentName: String(student.name ?? "Rider"),
+        })
+        : null,
+    };
+    const entries = guardiansByStudentId.get(link.student_id) ?? [];
+    entries.push(guardian);
+    guardiansByStudentId.set(link.student_id, entries);
+  }
 
   const levelOptions: LevelOption[] = (levelsData ?? []).map((level) => ({
     id: level.id,
@@ -149,6 +224,7 @@ async function StudentsContent({
       plate_number: typeof row.plate_number === "string" ? row.plate_number : null,
       current_level_id: typeof row.current_level_id === "string" ? row.current_level_id : null,
       parent_user_id: typeof row.parent_user_id === "string" ? row.parent_user_id : null,
+      guardians: guardiansByStudentId.get(String(row.id)) ?? [],
       is_active: Boolean(row.is_active),
     };
   });
@@ -156,42 +232,26 @@ async function StudentsContent({
   const loadError = studentsError || parentsError;
 
   return (
-    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
+    <main className="community-theme min-h-screen bg-[#f7f5f0] px-3 py-2 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5">
       <div className="mx-auto max-w-5xl">
-        <header className="border-b border-border pb-6">
-          <div className="flex items-center justify-between gap-3">
-            <Link
-              className="text-sm font-semibold uppercase tracking-[0.16em] text-primary"
-              href={`/communities/${communityId}`}
-            >
-              {community.name}
-            </Link>
-            <ThemeToggle />
-          </div>
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold text-primary">Operasional komunitas</p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Rider</h1>
-            </div>
-            <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
-          </div>
-        </header>
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Anggota komunitas" title="Daftar Rider" description="Kelola Rider, level, dan akun wali yang terhubung." />
 
         {!canWrite && (
-          <p className="mt-6 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+          <p className="mb-3 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
             Komunitas dalam mode baca saja. Data Rider tetap bisa dilihat.
           </p>
         )}
 
         {loadError ? (
-          <p className="mt-8 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          <p className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
             Data Rider belum dapat dimuat. Coba muat ulang halaman.
           </p>
         ) : (
-          <section className="mt-8 space-y-6">
+          <section className="mt-3 space-y-4">
             <StudentManager
               canWrite={canWrite}
               communityId={communityId}
+              communityName={community.name}
               levels={levelOptions}
               maxStudents={maxStudents}
               parents={parentOptions}

@@ -11,11 +11,15 @@ Kode aksi: **R** = baca, **C** = tambah, **U** = ubah, **D** = hapus, **–** = 
 ## Fungsi bantu (dibuat di migrasi, dipakai semua policy)
 - `is_platform_admin()`: apakah pengguna saat ini Super Admin.
 - `is_member(community_id)` dan `has_role(community_id, role)`.
-- `is_parent_of(student_id)`: `students.parent_user_id` = pengguna saat ini.
+- `is_parent_of(student_id)`: ada hubungan `student_guardians` untuk pengguna saat ini dan pengguna masih anggota berperan `parent` di komunitas yang sama.
 - `coaches_student(student_id)`: anak itu terdaftar di kelas yang diampu pengguna saat ini.
-- `community_writable(community_id)`: status komunitas `trial` atau `active` dan `trial_ends_at` belum lewat (kecuali status `active`). Dipakai untuk semua operasi tulis.
+- `coaches_class(class_id)`: kelas ditugaskan ke Coach saat ini atau sesi kelas mencatatnya sebagai coach pengganti.
+- `community_writable(community_id)`: komunitas `trial` hanya dapat ditulis sebelum `trial_ends_at`; komunitas `active` dapat ditulis jika `subscription_ends_at` NULL (komunitas aktif lama) atau belum lewat. Dipakai untuk semua operasi tulis.
 - Komunitas dengan `archived_at` terisi tidak dapat dibaca atau ditulis anggotanya; Super Admin tetap dapat mengakses dan memulihkan.
 - `link_community_member(community_id, email, role)`: admin komunitas menautkan akun yang sudah terdaftar sebagai `coach` atau `parent`; tidak dapat membuat Super Admin.
+- `update_coach_member_details(community_id, coach_user_id, gender, origin_community_name)`: hanya admin komunitas yang masih bisa menulis dapat memperbarui gender profil coach dan komunitas asal pada keanggotaannya. Gender dapat dibaca mengikuti aturan baca profil anggota; komunitas asal hanya dapat dibaca melalui keanggotaan komunitasnya.
+- `create_attendance_checkin_code(community_id, class_id)`: coach yang ditugaskan ke kelas atau admin komunitas membuat QR sesi hari ini; kode acak hanya dikembalikan sekali dan kedaluwarsa maksimal dua jam.
+- `get_attendance_checkin_students(checkin_code)` dan `submit_attendance_checkin(checkin_code, student_id)`: wali yang sudah login hanya melihat Rider tertaut dan terdaftar di kelas sesi yang sama. Fungsi pencatatan memeriksa ulang kode, hubungan wali, pendaftaran kelas, tanggal sesi, dan status komunitas; wali tidak mendapat izin tulis langsung ke tabel absensi.
 - Undangan akun baru hanya boleh diproses di server setelah memeriksa sesi admin komunitas dan status komunitas. Supabase service-role key hanya berada di environment server dan tidak boleh dikirim ke browser.
 - Logo dikompres menjadi WebP lalu disimpan di bucket publik `community-logos`: URL gambar dapat dibaca publik, tetapi upload dan hapus file dibatasi melalui RLS Storage ke admin komunitas yang masih dapat menulis di komunitas tersebut. File harus berada di folder ID komunitasnya sendiri.
 Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tidak boleh membocorkan data.
@@ -30,7 +34,7 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 
 | Tabel | Super Admin | admin | coach | parent |
 |---|---|---|---|---|
-| `profiles` | R U | R (anggota komunitasnya) | R (anggota komunitasnya) | R U (miliknya sendiri) |
+| `profiles` | R U | R (anggota komunitasnya) | R (miliknya sendiri) | R U (miliknya sendiri) |
 | `platform_admins` | R C D | – | – | – |
 | `communities` | R C U (arsip/pulih, tanpa hapus permanen) | R U (hanya nama, logo, settings; arsip lewat fungsi khusus) | R | R |
 | `storage.objects` (bucket `community-logos`) | – | C D (folder komunitas sendiri, saat komunitas dapat ditulis) | – | – |
@@ -40,15 +44,18 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 | `subscription_plan_requests` | R U (melalui fungsi review) | R C (komunitasnya) | – | – |
 | `levels`, `skills`, `indicators` | R C U D | R C U D (komunitasnya) | R | R |
 | `students` | R C U | R C U | R U (hanya anak di kelasnya; kolom terbatas) | R (hanya anaknya) |
+| `student_guardians` | R C U D | R C U D (komunitasnya) | â€“ | R (hanya relasi akun sendiri) |
 | `classes` | R C U D | R C U D | R (kelasnya) | R (kelas anaknya) |
 | `enrollments` | R C U D | R C U D | R (kelasnya) | R (anaknya) |
 | `sessions` | R C U D | R C U D | R C U (kelasnya) | R (kelas anaknya) |
-| `attendances` | R C U D | R C U D | R C U (kelasnya) | R (anaknya) |
+| `attendances` | R C U D | R C U D | R C U (kelasnya atau sesi pengganti yang ditetapkan) | R (anaknya), C (hanya lewat check-in QR) |
 | `community_trainings` | R | R C U | R C U | R |
 | `community_training_participants` | R | R U (komunitasnya) | R U (komunitasnya) | R C U (Rider sendiri; hanya RSVP) |
 | `community_inventory`, `inventory_loans`, `community_borrowed_items` | â€“ | R C U D | R C U D | â€“ |
 | `race_events` | â€“ | R C U D | R C U D | R |
 | `invoices` | R C U D | R C U D | – | R (anaknya) |
+| `cash_transactions` | – | R C U D (hanya pemilik komunitas) | – | – |
+| `storage.objects` (bucket `cash-receipts`) | – | R C D (hanya pemilik komunitas; tulis saat komunitas aktif) | – | – |
 | `assessment_results` | R C U D | R C U D | R C U D (anak di kelasnya; D hanya miliknya) | R (anaknya) |
 | `coach_notes` | R C U D | R C U D | R C U D (anak di kelasnya; U dan D hanya miliknya) | R (anaknya, **hanya** `visible_to_parent = true`) |
 | `exercises` | R C U D | R C U D | R C U D (komunitasnya) | R |
@@ -56,16 +63,20 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 
 ## Aturan khusus
 - Menu sidebar dan navigasi HP hanya membantu menemukan halaman sesuai peran; aturan route, server action, dan RLS tetap menjadi pembatas akses sebenarnya.
-- **Orang tua** tidak pernah melihat data anak lain, daftar Rider komunitas, tagihan anak lain, atau catatan dengan `visible_to_parent = false`.
+- **Orang tua** hanya melihat Rider yang terhubung melalui `student_guardians`; akses tidak berasal dari sekadar mengetahui ID Rider. Mereka tidak melihat daftar Rider komunitas, tagihan anak lain, atau catatan dengan `visible_to_parent = false`.
+- Profil anggota lain hanya dapat dibaca admin dan coach yang berbagi komunitas dengannya; wali hanya dapat membaca profil akunnya sendiri. `student_guardians` tetap menampilkan hanya relasi wali yang sedang masuk, dan perubahan relasi admin ditolak saat komunitas hanya-baca.
+- Coach hanya dapat membaca dan mengubah data Rider yang terdaftar di kelas yang ditugaskan kepadanya atau sesi yang mencatatnya sebagai coach pengganti. Hanya admin yang dapat mengelola struktur kurikulum dan membaca direktori profil anggota.
 - Orang tua dapat melihat semua undangan latihan komunitas, tetapi hanya melihat dan mengubah RSVP Rider yang tertaut ke akunnya. Admin/coach dapat melihat daftar peserta dan mengatur kategori lapangan serta kehadiran; nama peserta untuk roster coach hanya dibuka melalui fungsi database yang memeriksa peran dan komunitas.
+- Check-in QR untuk absensi kelas hanya menerima sesi tanggal hari ini. Kode lama dicabut ketika QR baru dibuat untuk sesi yang sama; foto QR tetap memerlukan login wali dan hanya mengizinkan Rider tertaut yang terdaftar di kelas.
 - Data Rider tidak dihapus permanen. Admin dan Super Admin menonaktifkan Rider dengan `is_active = false`.
 - **Orang tua tidak boleh mengubah** apa pun selain profilnya sendiri (MVP).
-- `students.parent_user_id` hanya boleh menunjuk akun dengan peran `parent` pada komunitas yang sama.
+- Relasi `student_guardians` hanya boleh menghubungkan Rider dengan akun berperan `parent` pada komunitas yang sama. `students.parent_user_id` dipertahankan sebagai tautan utama lama; RLS memakai `student_guardians`.
 - **Coach** hanya mengakses anak yang terdaftar di kelas yang dia ampu. (Asumsi, lihat bagian konfirmasi.)
-- **Pendaftar komunitas baru:** pengguna yang membuat komunitas otomatis jadi `admin` komunitas itu, lewat fungsi database khusus (bukan insert langsung ke `memberships`).
+- **Pendaftar komunitas baru:** pengguna yang membuat komunitas mandiri otomatis jadi `admin` lewat fungsi database khusus. Saat Super Admin membuat klub, fungsi `create_platform_community` hanya mengizinkan Super Admin dan menambahkan email admin yang ditunjuk sebagai admin pertama; akun Super Admin tidak ditambahkan ke `memberships`.
 - Jatah trial tersimpan di `community_trial_claims`. Tabel ini memakai RLS tanpa akses langsung pengguna; pembuatan komunitas dan pemeriksaan ketersediaan dilakukan melalui fungsi database.
 - Pengunjung publik hanya membaca kolom tampilan paket aktif melalui `get_public_subscription_plans()`; tabel `subscription_plans` tetap tidak dapat dibaca langsung oleh `anon`.
-- **Pelatih dan wali:** admin dapat menautkan akun yang sudah ada. Untuk akun baru, server mengirim undangan setelah memastikan pemanggil adalah admin komunitas dan komunitas masih bisa ditulis; peran pelatih ditambahkan di halaman Kelas, sedangkan peran wali ditambahkan sekaligus dengan hubungan ke Rider di formulir Rider. Pengguna membuat kata sandi sendiri dari tautan undangan.
+- **Pelatih dan wali:** admin dapat menautkan akun yang sudah ada. Untuk akun baru, server mengirim undangan setelah memastikan pemanggil adalah admin komunitas dan komunitas masih bisa ditulis; peran pelatih ditambahkan di halaman Anggota, sedangkan wali ditambahkan bersama hubungan ke Rider di formulir Rider. Satu Rider dapat punya beberapa wali dan satu wali dapat terhubung ke beberapa Rider. Penugasan pelatih ke kelas tetap dikelola di halaman Kelas. Pengguna membuat kata sandi sendiri dari tautan undangan.
+- Status undangan wali tersimpan per pasangan wali–Rider; status diterima ditentukan dari konfirmasi email Auth. Undangan yang belum dikonfirmasi dapat dikirim ulang. Tautan WhatsApp membuka halaman masuk dengan tujuan progres Rider, tetapi aktivasi akun baru tetap melalui email.
 - **Pengelolaan anggota:** admin dapat membaca anggota komunitas dan mencabut satu peran keanggotaannya. Pencabutan parent melepas tautan Rider; pencabutan coach melepas penugasan kelas. Pencabutan tidak menghapus akun Auth atau riwayat. Admin tidak dapat mencabut akses sendiri atau menghapus admin terakhir. Tautan aktivasi baru hanya dikirim untuk anggota coach/parent yang belum terverifikasi.
 - **Tautan RacePushbike (nanti):** `students.racepushbike_rider_id` hanya boleh diisi atas persetujuan orang tua.
 - Kolom sensitif (`communities.status`, `trial_ends_at`, `plan`) hanya bisa diubah Super Admin atau fungsi sistem.
@@ -86,6 +97,8 @@ Siapkan data uji: komunitas A dan B, masing-masing punya admin, coach, parent, a
 10. Template bisa dibaca semua, tapi hanya Super Admin yang bisa mengubahnya; menyalin template ke komunitas menghasilkan baris dengan `community_id` komunitas itu.
 11. Mencoba menyisipkan baris anak dengan `community_id` berbeda dari induknya harus gagal.
 12. Admin hanya dapat membaca/membuat/mengubah paket kurikulum di komunitasnya; level komunitas harus terhubung ke paket pada komunitas yang sama.
+13. Coach hanya dapat membuat kode QR untuk kelas yang ditugaskan padanya; admin komunitas dapat membuat kode untuk kelas komunitasnya. Kode baru mencabut kode sesi sebelumnya dan kedaluwarsa maksimal dua jam.
+14. Wali dengan QR aktif hanya dapat melihat dan mencatat hadir untuk Rider aktif yang tertaut ke akunnya dan terdaftar di kelas sesi itu. Wali lain, Rider yang tidak tertaut, kelas lain, tanggal lain, atau komunitas hanya-baca tidak dapat melakukan check-in.
 
 ## Asumsi yang perlu dikonfirmasi
 - Coach hanya melihat anak di kelasnya (bukan semua anak di klub).

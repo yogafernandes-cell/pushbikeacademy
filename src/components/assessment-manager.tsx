@@ -26,6 +26,7 @@ export type AssessmentClass = {
 
 export type AssessmentIndicator = {
   id: string;
+  skillId?: string;
   name: string;
   type: AssessmentIndicatorType;
   unit: string | null;

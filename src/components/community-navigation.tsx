@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import {
   ArrowLeftRight,
@@ -29,12 +29,16 @@ import {
 } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { BrandLogo } from "@/components/brand-logo";
+import { communityWorkspaceRoleLabel, type CommunityWorkspaceRole } from "@/lib/workspace-types";
 
 type CommunityNavigationProps = {
   communityId: string;
   communityName: string;
+  activeRole: CommunityWorkspaceRole;
+  availableRoles: string[];
   isAdmin: boolean;
   isCoach: boolean;
+  isPlatformAdmin: boolean;
   isParent: boolean;
   isOwner: boolean;
 };
@@ -47,34 +51,41 @@ type NavigationItem = {
   exact?: boolean;
 };
 
-function isActiveItem(pathname: string, item: NavigationItem) {
+function isActiveItem(pathname: string, item: NavigationItem, searchParams: ReturnType<typeof useSearchParams>) {
   if (item.exact) return pathname === item.href;
-  const itemPath = item.href.split("?")[0];
+  const [itemPath, itemQuery] = item.href.split("?");
+  if (itemQuery) {
+    const expectedParams = new URLSearchParams(itemQuery);
+    return pathname === itemPath && [...expectedParams].every(([key, value]) => searchParams.get(key) === value);
+  }
+  if (itemPath.endsWith("/inventory") && searchParams.has("tab")) return false;
   return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
 }
 
 export function CommunityNavigation({
   communityId,
   communityName,
+  activeRole,
+  availableRoles,
   isAdmin,
   isCoach,
+  isPlatformAdmin,
   isParent,
   isOwner,
 }: CommunityNavigationProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
   const base = `/communities/${communityId}`;
-  const isStaff = isAdmin || isCoach;
+  const roleSummary = communityWorkspaceRoleLabel(activeRole);
+  const canSwitchWorkspace = isPlatformAdmin || availableRoles.length > 1;
   const groups: { label: string; items: NavigationItem[] }[] = [
-    {
-      label: "Komunitas",
-      items: [{ href: base, label: "Beranda", group: "Komunitas", icon: Home, exact: true }],
-    },
+    { label: "Komunitas", items: [{ href: base, label: "Beranda", group: "Komunitas", icon: Home, exact: true }] },
     { label: "Anggota", items: [] },
-    { label: "Operasional", items: [] },
+    { label: "Latihan", items: [] },
+    { label: "Aset", items: [] },
     { label: "Keuangan", items: [] },
-    { label: "Komunikasi", items: [] },
-    { label: "Pengaturan", items: [] },
+    { label: "Lainnya", items: [] },
     { label: "Untuk wali", items: [] },
   ];
   const addItem = (group: string, href: string, label: string, icon: LucideIcon) => {
@@ -88,26 +99,38 @@ export function CommunityNavigation({
     addItem("Anggota", `${base}/students`, "Rider", UsersRound);
     addItem("Anggota", `${base}/registrations`, "Pendaftaran", UserCheck);
     addItem("Anggota", `${base}/members`, "Coach & wali", UserCog);
-    addItem("Operasional", `${base}/classes`, "Kelas", CalendarDays);
+    addItem("Latihan", `${base}/classes`, "Kelas", CalendarDays);
     addItem("Keuangan", `${base}/billing`, "Iuran", WalletCards);
   }
 
-  if (isStaff) {
-    addItem("Operasional", `${base}/training`, "Latihan komunitas", CalendarDays);
-    addItem("Operasional", `${base}/attendance`, "Absensi", CalendarCheck2);
-    addItem("Operasional", `${base}/assessments`, "Penilaian", ClipboardCheck);
-    addItem("Operasional", `${base}/coaching`, "Catatan dan latihan", NotebookPen);
-    addItem("Operasional", `${base}/curriculum`, "Kurikulum", BookOpenCheck);
-    addItem("Operasional", `${base}/progress`, "Progres Rider", Heart);
-    addItem("Operasional", `${base}/races`, "Riwayat lomba", Trophy);
-    addItem("Operasional", `${base}/inventory`, "Inventaris & pinjaman", Package);
-    addItem("Operasional", `${base}/coaches`, isAdmin ? "Rekap coach" : "Rekap mengajar saya", UsersRound);
-    addItem("Komunikasi", `${base}/announcements`, "Pengumuman", Megaphone);
+  if (isAdmin) {
+    addItem("Latihan", `${base}/training`, "Jadwal Latihan", CalendarDays);
+    addItem("Latihan", `${base}/attendance`, "Absensi", CalendarCheck2);
+    addItem("Latihan", `${base}/assessments`, "Penilaian", ClipboardCheck);
+    addItem("Latihan", `${base}/coaching`, "Catatan Coach", NotebookPen);
+    addItem("Latihan", `${base}/curriculum`, "Kurikulum", BookOpenCheck);
+    addItem("Aset", `${base}/inventory`, "Inventaris", Package);
+    addItem("Aset", `${base}/inventory?tab=community-borrowed`, "Peminjaman", Package);
+    addItem("Lainnya", `${base}/announcements`, "Pengumuman", Megaphone);
+    addItem("Lainnya", `${base}/coaches`, "Rekap Coach", UsersRound);
+  }
+
+  if (isCoach) {
+    addItem("Latihan", `${base}/training`, "Jadwal Latihan", CalendarDays);
+    addItem("Latihan", `${base}/attendance`, "Absensi", CalendarCheck2);
+    addItem("Latihan", `${base}/assessments`, "Penilaian", ClipboardCheck);
+    addItem("Latihan", `${base}/coaching`, "Catatan Coach", NotebookPen);
+    addItem("Latihan", `${base}/progress`, "Progres Rider", Heart);
+    addItem("Aset", `${base}/inventory`, "Inventaris", Package);
+    addItem("Aset", `${base}/inventory?tab=community-borrowed`, "Peminjaman", Package);
+    addItem("Lainnya", `${base}/announcements`, "Pengumuman", Megaphone);
+    addItem("Lainnya", `${base}/races`, "Riwayat Lomba", Trophy);
+    addItem("Lainnya", `${base}/coaches`, "Rekap mengajar saya", UsersRound);
   }
 
   if (isParent) {
     addItem("Untuk wali", "/children", "Profil anak", UsersRound);
-    addItem("Untuk wali", `${base}/training`, "Latihan komunitas", CalendarDays);
+    addItem("Untuk wali", `${base}/training`, "Latihan", CalendarDays);
     addItem("Untuk wali", `${base}/progress`, "Progres Rider", Heart);
     addItem("Untuk wali", `${base}/schedule`, "Jadwal dan kehadiran", CalendarDays);
     addItem("Untuk wali", `${base}/billing`, "Iuran", WalletCards);
@@ -116,8 +139,8 @@ export function CommunityNavigation({
 
   if (isOwner) {
     addItem("Keuangan", `${base}/cashbook`, "Kas komunitas", Landmark);
-    addItem("Pengaturan", `${base}/settings`, "Pengaturan komunitas", Settings);
-    addItem("Pengaturan", `${base}/subscription`, "Paket", CreditCard);
+    addItem("Lainnya", `${base}/settings`, "Pengaturan komunitas", Settings);
+    addItem("Lainnya", `${base}/subscription`, "Langganan", CreditCard);
   }
 
   const visibleGroups = groups.filter((group) => group.items.length > 0);
@@ -126,7 +149,7 @@ export function CommunityNavigation({
     ? [
         allItems.find((item) => item.href === base)!,
         allItems.find((item) => item.href === `${base}/students`)!,
-        allItems.find((item) => item.href === `${base}/training`)!,
+        allItems.find((item) => item.href === `${base}/attendance`)!,
         allItems.find((item) => item.href === `${base}/billing`)!,
       ]
     : isCoach
@@ -144,13 +167,13 @@ export function CommunityNavigation({
         ];
 
   const renderItems = (items: NavigationItem[], mobile = false) => items.map((item) => {
-    const active = isActiveItem(pathname, item);
+    const active = isActiveItem(pathname, item, searchParams);
     return (
       <Link
         aria-current={active ? "page" : undefined}
         className={mobile
-          ? `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${active ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"}`
-          : `flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+          ? `community-nav-item flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${active ? "community-nav-item-active" : "text-foreground hover:bg-muted"}`
+          : `community-nav-item flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${active ? "community-nav-item-active" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
         href={item.href}
         key={item.href}
         onClick={() => setMenuOpen(false)}
@@ -170,12 +193,14 @@ export function CommunityNavigation({
           </Link>
           <p className="mt-4 truncate text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Komunitas aktif</p>
           <p className="mt-1 truncate text-base font-extrabold" title={communityName}>{communityName}</p>
+          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Mode aktif</p>
+          <p className="mt-1 text-xs font-semibold leading-5 text-primary">{roleSummary}</p>
         </div>
 
         <nav aria-label="Navigasi komunitas" className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3">
           {visibleGroups.map((group) => (
             <section aria-label={group.label} key={group.label}>
-              <h2 className="mb-1 px-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">{group.label}</h2>
+          <h2 className="mb-1 px-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-foreground/75">{group.label}</h2>
               <div className="space-y-1">{renderItems(group.items)}</div>
             </section>
           ))}
@@ -184,7 +209,7 @@ export function CommunityNavigation({
         <div className="space-y-1 border-t border-border p-3">
           <Link className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/dashboard">
             <ArrowLeftRight aria-hidden="true" size={18} />
-            Ganti komunitas
+            {canSwitchWorkspace ? "Ganti peran / komunitas" : "Ganti komunitas"}
           </Link>
           <form action={signOut}>
             <button className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-destructive transition hover:bg-destructive/10" type="submit">
@@ -208,6 +233,7 @@ export function CommunityNavigation({
           <div className="min-w-0">
             <h2 className="font-extrabold" id="community-mobile-menu-title">Menu komunitas</h2>
             <p className="truncate text-xs text-muted-foreground">{communityName}</p>
+            <p className="mt-1 text-xs font-semibold text-primary">Mode aktif: {roleSummary}</p>
           </div>
           <button aria-label="Tutup menu navigasi" className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-border" onClick={() => setMenuOpen(false)} type="button">
             <X aria-hidden="true" size={18} />
@@ -216,14 +242,14 @@ export function CommunityNavigation({
         <nav aria-label="Semua menu komunitas" className="space-y-4">
           {visibleGroups.map((group) => (
             <section key={group.label}>
-              <h3 className="mb-1 px-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">{group.label}</h3>
+              <h3 className="mb-1 px-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-foreground/75">{group.label}</h3>
               <div className="space-y-1">{renderItems(group.items, true)}</div>
             </section>
           ))}
         </nav>
         <div className="mt-4 space-y-1 border-t border-border pt-3">
           <Link className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-foreground hover:bg-muted" href="/dashboard" onClick={() => setMenuOpen(false)}>
-            <ArrowLeftRight aria-hidden="true" size={18} /> Ganti komunitas
+            <ArrowLeftRight aria-hidden="true" size={18} /> {canSwitchWorkspace ? "Ganti peran / komunitas" : "Ganti komunitas"}
           </Link>
           <form action={signOut}>
             <button className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-destructive hover:bg-destructive/10" type="submit">
@@ -234,26 +260,31 @@ export function CommunityNavigation({
       </div>
 
       <nav aria-label="Navigasi utama mobile" className="community-theme fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 lg:hidden print:hidden">
+        <div className="border-b border-border px-3 py-1 text-center text-[10px] font-semibold text-primary">
+          <span className="block truncate" title={`${communityName} · Mode aktif: ${roleSummary}`}>
+            {communityName} · Mode aktif: {roleSummary}
+          </span>
+        </div>
         <div className="mx-auto grid max-w-md grid-cols-5 pb-[env(safe-area-inset-bottom)]">
           {quickItems.map((item) => {
-            const active = isActiveItem(pathname, item);
+            const active = isActiveItem(pathname, item, searchParams);
             return (
               <Link
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold transition ${active ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}
+                className={`community-nav-item flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold transition ${active ? "community-nav-item-active" : "text-muted-foreground hover:text-foreground"}`}
                 href={item.href}
                 key={item.href}
                 onClick={() => setMenuOpen(false)}
               >
                 <item.icon aria-hidden="true" size={20} strokeWidth={active ? 2.4 : 1.9} />
-                <span className="max-w-full truncate">{item.label}</span>
+                <span className="max-w-full truncate">{item.href === `${base}/training` ? "Latihan" : item.label}</span>
               </Link>
             );
           })}
           <button
             aria-controls="community-mobile-menu"
             aria-expanded={menuOpen}
-            className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold transition ${menuOpen ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}
+            className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold transition ${menuOpen ? "text-[#AF3017] dark:text-[#ff9277]" : "text-muted-foreground hover:text-foreground"}`}
             onClick={() => setMenuOpen((open) => !open)}
             type="button"
           >

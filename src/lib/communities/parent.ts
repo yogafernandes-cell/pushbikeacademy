@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getActiveCommunityWorkspaceRole } from "@/lib/workspace-context";
 
 export async function requireCommunityParent(communityId: string) {
   await connection();
@@ -10,7 +11,7 @@ export async function requireCommunityParent(communityId: string) {
 
   if (!userId) redirect("/login");
 
-  const [{ data: community }, { data: membership }] = await Promise.all([
+  const [{ data: community }, { data: memberships }] = await Promise.all([
     supabase
       .from("communities")
       .select("id, name")
@@ -21,11 +22,17 @@ export async function requireCommunityParent(communityId: string) {
       .select("role")
       .eq("community_id", communityId)
       .eq("user_id", userId)
-      .eq("role", "parent")
-      .maybeSingle(),
+      .in("role", ["admin", "coach", "parent"]),
   ]);
 
-  if (!community || !membership) notFound();
+  if (!community || !memberships?.some((membership) => membership.role === "parent")) notFound();
+
+  const activeRole = await getActiveCommunityWorkspaceRole(
+    communityId,
+    memberships.map((membership) => membership.role),
+  );
+  if (!activeRole) redirect("/dashboard");
+  if (activeRole !== "parent") notFound();
 
   return { supabase, community, userId };
 }

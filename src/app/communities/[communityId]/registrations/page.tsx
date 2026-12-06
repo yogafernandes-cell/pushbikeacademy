@@ -3,10 +3,8 @@ import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { connection } from "next/server";
-import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { requireCommunityAdmin } from "@/lib/communities/admin";
 import {
   RegistrationAdminManager,
   type AdminRegistrationItem,
@@ -35,29 +33,8 @@ async function CommunityRegistrationsContent({
 }: {
   params: Promise<{ communityId: string }>;
 }) {
-  await connection();
   const { communityId } = await params;
-  const supabase = await createClient();
-  const { data: authData } = await supabase.auth.getClaims();
-  const userId = authData?.claims.sub;
-  if (!userId) redirect("/login");
-
-  const [{ data: community }, { data: membership }] = await Promise.all([
-    supabase
-      .from("communities")
-      .select("id, name, public_registration_enabled")
-      .eq("id", communityId)
-      .maybeSingle(),
-    supabase
-      .from("memberships")
-      .select("role")
-      .eq("community_id", communityId)
-      .eq("user_id", userId)
-      .eq("role", "admin")
-      .maybeSingle(),
-  ]);
-
-  if (!community || !membership) notFound();
+  const { supabase, community } = await requireCommunityAdmin(communityId);
 
   const { data: regRows } = await supabase
     .from("registrations")
@@ -86,7 +63,7 @@ async function CommunityRegistrationsContent({
   });
 
   return (
-    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] dark:bg-[#0f1512] dark:text-[#edf2ee] sm:px-8 sm:py-8">
+    <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

@@ -4,13 +4,14 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 
 ## 1. Komunitas, trial, dan langganan
 1. Komunitas baru dibuat dengan `status = trial`, `trial_started_at = sekarang`, `trial_ends_at = +30 hari`.
-2. Pembuat komunitas otomatis menjadi `admin` komunitas itu.
+2. Pengguna yang membuat komunitas mandiri otomatis menjadi `admin` komunitas itu. Jika Super Admin menambahkan klub dari panel platform, email admin klub yang ditunjuk menerima undangan dan menjadi admin pertama; Super Admin tidak menjadi anggota/owner klub.
 3. Setelah `trial_ends_at` lewat dan belum berlangganan, status menjadi `expired`: **mode baca-saja**. Data tidak dihapus.
 4. Super Admin dapat: memperpanjang trial, mengubah status ke `active` (setelah konfirmasi pembayaran manual), atau `suspended`.
-5. `active` tidak punya batas waktu di MVP (pembayaran langganan otomatis ditunda).
-6. Pengingat trial H-7, H-3, H-1 kepada admin komunitas: ditunda setelah MVP. Sementara itu, tampilkan **banner sisa hari trial** di aplikasi.
-7. Perpanjangan dari `expired` ke `trial` atau `active` memulihkan akses tulis seketika.
-8. Paket awal: `trial` tanpa batas Rider/pelatih; `komunitas` maksimal 50 Rider aktif dan 5 pelatih; `akademi` maksimal 200 Rider aktif dan 20 pelatih.
+5. Komunitas aktif lama dengan `subscription_ends_at = NULL` tidak punya batas waktu sampai tanggal langganan dicatat. Paket baru dapat diminta untuk 1, 3, 6, atau 12 bulan; total dihitung dari harga bulanan dikali durasi tanpa diskon durasi.
+6. Setelah pembayaran dikonfirmasi Super Admin, masa aktif paket bertambah dari tanggal akhir langganan yang masih berlaku atau dari waktu persetujuan jika sudah kedaluwarsa. Setelah tanggal akhir terlewati, komunitas tetap dapat dibaca tetapi seluruh penulisan anggota ditolak hingga paket diperpanjang.
+7. Pengingat trial H-7, H-3, H-1 kepada admin komunitas: ditunda setelah MVP. Sementara itu, tampilkan **banner sisa hari trial** di aplikasi.
+8. Perpanjangan dari `expired` ke `trial` atau `active` memulihkan akses tulis seketika.
+9. Paket awal: `trial` tanpa batas Rider/pelatih; `komunitas` maksimal 50 Rider aktif dan 5 pelatih; `akademi` maksimal 200 Rider aktif dan 20 pelatih.
    - **Harga per komunitas per bulan** (bukan per anak):
      - `trial`: **Rp 0** (30 hari gratis)
      - `komunitas`: **Rp 99.000/bulan** (harga promo) — harga normal Rp 149.000/bulan
@@ -19,24 +20,27 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
    - Kolom database: `subscription_plans.monthly_price_idr` (harga aktif/promo) dan `subscription_plans.regular_monthly_price_idr` (harga normal, dicoret di UI).
    - Konfirmasi pembayaran manual oleh Super Admin. Tidak ada pembayaran otomatis di MVP.
    - Landing membaca harga dan batas paket aktif dari `subscription_plans`; harga tidak disalin sebagai angka tetap di kode landing.
-9. Admin komunitas mengajukan perubahan paket. Super Admin mengonfirmasi pembayaran manual sebelum permintaan disetujui dan paket menjadi aktif. Tidak ada pembayaran otomatis.
-10. Paket dengan batas lebih rendah hanya dapat diaktifkan jika jumlah Rider aktif dan pelatih tidak melewati batasnya.
-11. Komunitas yang diarsipkan tidak dapat diakses anggotanya, tetapi semua data disimpan. Super Admin dapat memulihkan komunitas.
-12. Setiap akun hanya mendapat satu kali trial gratis untuk membuat satu komunitas. Jatah tetap terpakai setelah trial berakhir, komunitas diarsipkan, atau paketnya ditingkatkan.
+10. Admin komunitas mengajukan paket dan durasi. Super Admin mengonfirmasi pembayaran manual sebelum permintaan disetujui dan paket menjadi aktif; aktivasi manual dari panel Super Admin juga harus memilih durasi. Tidak ada pembayaran otomatis. Paket yang sama boleh diminta untuk memperpanjang langganan.
+11. Paket dengan batas lebih rendah hanya dapat diaktifkan jika jumlah Rider aktif dan pelatih tidak melewati batasnya.
+12. Komunitas yang diarsipkan tidak dapat diakses anggotanya, tetapi semua data disimpan. Super Admin dapat memulihkan komunitas.
+13. Setiap akun hanya mendapat satu kali trial gratis untuk membuat satu komunitas. Jatah tetap terpakai setelah trial berakhir, komunitas diarsipkan, atau paketnya ditingkatkan.
+14. Klub yang dibuat Super Admin tetap mendapat trial 30 hari, tetapi tidak memakai `community_trial_claims` milik Super Admin.
 
 ## 2. Peran dan keanggotaan
 1. Satu akun boleh punya peran berbeda di komunitas berbeda, dan lebih dari satu peran di satu komunitas (misal coach sekaligus parent).
 2. Orang tua dapat memiliki beberapa anak dan bergabung ke beberapa komunitas.
 3. Anak tidak punya akun login; semua akses lewat akun orang tua.
-4. Admin dapat menautkan akun wali yang sudah ada atau mengundang akun baru saat membuat Rider. Admin dapat menautkan atau mengundang pelatih dari halaman Kelas. Tautan undangan yang kedaluwarsa dapat dikirim ulang sebagai magic link untuk akun yang belum terverifikasi.
+4. Admin dapat menautkan akun wali yang sudah ada atau mengundang akun baru saat membuat Rider. Admin dapat menautkan atau mengundang pelatih dari halaman Anggota, lalu mencatat gender opsional dan nama komunitas asal secara bebas pada keanggotaan coach itu. Penulisan komunitas asal hanya mengubah keanggotaan di komunitas yang sedang dibuka. Tautan undangan yang kedaluwarsa dapat dikirim ulang sebagai magic link untuk akun yang belum terverifikasi.
 5. Admin dapat mencabut peran anggota di komunitas. Pencabutan wali melepas tautan ke Rider; pencabutan pelatih melepas penugasan kelas. Akun Auth dan riwayat tetap tersimpan. Admin tidak dapat mencabut perannya sendiri atau menghapus admin terakhir komunitas.
-6. Orang tua perlu akun terverifikasi dan nomor WhatsApp sebelum mendaftar. Mereka hanya dapat memilih kelas yang dibuka komunitas; pendaftaran tetap memerlukan persetujuan admin.
+6. Orang tua perlu akun terverifikasi dan nomor WhatsApp sebelum mendaftar. Mereka hanya dapat memilih kelas yang dibuka komunitas. Trial dan pendaftaran berbayar perlu tindak lanjut admin; pendaftaran reguler gratis langsung aktif bila masih ada kapasitas.
 7. Setelah login, akun dengan beberapa konteks akses memilih Super Admin, Admin, Coach, atau Orang tua/Wali beserta komunitasnya. Akun dengan satu konteks langsung diarahkan ke halaman awal konteks tersebut. Pilihan ini tidak mengubah role atau hak akses.
 
 ### Pendaftaran kelas dan Free Trial
 1. Jenis pendaftaran (`regular` atau `trial`) ditetapkan saat permintaan dibuat dan tidak dapat diubah sesudahnya.
 2. Pendaftaran `trial` tidak meminta pembayaran, meskipun kelas reguler memiliki biaya.
 3. Trial yang mendapat kapasitas masuk ke verifikasi admin; trial saat kelas penuh masuk daftar tunggu. Saat dipromosikan, trial tetap tidak meminta pembayaran.
+4. Pendaftaran reguler berbayar menunggu pembayaran; setelah wali mengirim bukti, pendaftaran masuk verifikasi admin. Admin hanya menyetujui status `pending_verification`.
+5. Pendaftaran reguler gratis langsung aktif jika kapasitas tersedia. Kelas penuh menempatkan pendaftaran pada daftar tunggu.
 
 ## 3. Kurikulum
 1. Struktur: Level → Skill → Indikator. Semua diatur admin komunitas.

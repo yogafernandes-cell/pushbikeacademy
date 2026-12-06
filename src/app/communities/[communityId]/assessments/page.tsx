@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AssessmentManager, type AssessmentClass, type AssessmentIndicator } from "@/components/assessment-manager";
+import { QuickAssessmentManager } from "@/components/quick-assessment-manager";
 import { requireCommunityStaff } from "@/lib/communities/staff";
 
 export const metadata: Metadata = {
@@ -122,6 +123,7 @@ async function AssessmentsContent({
     if (!skill || !levelName) return [];
     return [{
       id: indicator.id,
+      skillId: skill.id,
       name: indicator.name,
       type: indicator.type,
       unit: indicator.unit,
@@ -148,7 +150,7 @@ async function AssessmentsContent({
           </div>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-primary">Progres Rider</p>
+              <p className="community-section-label">Progres Rider</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Penilaian</h1>
             </div>
             <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
@@ -169,17 +171,22 @@ async function AssessmentsContent({
             Data penilaian belum dapat dimuat. Coba muat ulang halaman.
           </p>
         ) : (
-          <section className="mt-8">
-            <AssessmentManager
-              canWrite={canWrite}
-              classes={classes}
-              communityId={communityId}
-              indicators={indicators}
-              isAdmin={roles.includes("admin")}
-              levels={levels}
-              userId={userId}
-            />
-          </section>
+          <>
+            {roles.includes("coach") && (
+              <QuickAssessmentManager canWrite={canWrite} classes={classes} communityId={communityId} indicators={indicators} userId={userId} />
+            )}
+            <section className="mt-8">
+              <AssessmentManager
+                canWrite={canWrite}
+                classes={classes}
+                communityId={communityId}
+                indicators={indicators}
+                isAdmin={roles.includes("admin")}
+                levels={levels}
+                userId={userId}
+              />
+            </section>
+          </>
         )}
       </div>
     </main>

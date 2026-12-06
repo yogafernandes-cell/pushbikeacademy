@@ -8,9 +8,17 @@ Paket kurikulum komunitas ditambahkan di `supabase/migrations/20261129090000_cre
 Paket langganan, permintaan paket, dan arsip komunitas ditambahkan di `supabase/migrations/20261129120000_community_settings_subscriptions_archive.sql`.
 Bucket logo komunitas dan policy Storage ditambahkan di `supabase/migrations/20261129140000_community_logo_storage.sql`.
 Harga paket langganan (`monthly_price_idr` dan `regular_monthly_price_idr`) ditambahkan di `supabase/migrations/20261130031000_subscription_plan_pricing.sql`.
+Durasi pengajuan paket 1/3/6/12 bulan, snapshot harga, dan masa akhir langganan berbayar ditambahkan di `supabase/migrations/20261203150000_subscription_duration_and_expiry.sql`.
+Gender profil dan komunitas asal coach per keanggotaan ditambahkan di `supabase/migrations/20261205110000_add_coach_profile_details.sql`.
 Paket harga publik untuk landing dibaca melalui `get_public_subscription_plans()`; trial tanpa biaya di kelas dan promosi waitlist ditangani oleh `supabase/migrations/20261203090000_align_trial_and_public_plan_pricing.sql`.
 Latihan komunitas per tanggal, RSVP per Rider, kategori lapangan, dan kehadiran ditambahkan di `supabase/migrations/20261203130000_community_training_events.sql`.
+Policy tulis kas owner-only dan pembaruan invoice beserta entri kas atomik ditambahkan di `supabase/migrations/20261206160000_restore_cashbook_owner_access_and_atomic_invoice_posting.sql`.
+Hubungan banyak-ke-banyak wali–Rider, status undangan per hubungan, dan fungsi akses wali ditambahkan di `supabase/migrations/20261206110000_parent_guardian_links_and_invitations.sql`.
+Pembatasan baca profil wali dan penegakan mode hanya-baca untuk perubahan relasi wali ditambahkan di `supabase/migrations/20261206130000_harden_guardian_profile_access.sql`.
+Check-in absensi kelas melalui QR wali ditambahkan di `supabase/migrations/20261206140000_guardian_qr_attendance_checkin.sql`; kode mentah tidak disimpan dan tabel kode QR tidak dapat dibaca langsung oleh pengguna.
+Batas akses Coach ke kelas yang ditugaskan, sesi pengganti, Rider, dan foto privat diperketat di `supabase/migrations/20261206150000_limit_coach_access_to_assigned_classes.sql`.
 Jatah satu trial komunitas per akun dan pencatatan pemakaiannya di `community_trial_claims` ditambahkan di `supabase/migrations/20261203110000_limit_trial_community_to_one_per_account.sql`.
+Provisioning klub oleh Super Admin melalui email admin pertama ditambahkan di `supabase/migrations/20261207100000_platform_admin_community_provisioning.sql`; klub memakai trial standar 30 hari dan tidak mengurangi jatah trial Super Admin.
 Kolom profil tambahan Rider dan bucket foto privat `student-photos` ditambahkan di `supabase/migrations/20261130033000_student_profile_fields_and_photos.sql`.
 Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
 
@@ -19,7 +27,7 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 2. **Template bawaan:** `levels`, `skills`, `indicators`, `exercises` boleh `community_id = NULL`. Artinya template platform, hanya Super Admin yang boleh mengubah. Klub memakai template dengan **menyalin** isinya ke komunitasnya (salinan punya `community_id` sendiri).
    - Tabel `curricula` menyimpan satu paket bernama per komunitas. Level komunitas terhubung melalui `levels.curriculum_id`; template platform tidak memakai paket. Admin membuat paket kosong dari halaman kurikulum bila komunitas belum memilikinya; level lama dipertahankan dalam paket "Kurikulum utama". Satu level platform beserta turunan skill dan indikatornya tetap satu template.
    - Super Admin ditetapkan manual di `platform_admins`; belum ada UI untuk menetapkan akun Super Admin.
-3. **Konsistensi tenant:** baris anak harus satu `community_id` dengan induknya (misal `indicators.community_id` = `skills.community_id`). `students.parent_user_id` juga harus anggota berperan `parent` pada komunitas yang sama. Dijaga lewat trigger atau pengecekan di fungsi yang menyalin/membuat data. Wajib ada tes untuk ini.
+3. **Konsistensi tenant:** baris anak harus satu `community_id` dengan induknya (misal `indicators.community_id` = `skills.community_id`). Setiap relasi `student_guardians` harus menghubungkan Rider dan akun wali dari komunitas yang sama; fungsi akses wali memakai relasi ini dan keanggotaan `parent`. `students.parent_user_id` dipertahankan sebagai tautan utama lama dan disinkronkan selama transisi.
 4. **Tanpa hapus permanen untuk Rider:** pakai `students.is_active = false`.
 5. Semua tabel memakai UUID.
 
@@ -28,13 +36,13 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 ### Akun dan komunitas
 | Tabel | Isi | Catatan |
 |---|---|---|
-| `profiles` | Profil pengguna (`id` = `auth.users.id`), `full_name`, `phone` | Dibuat otomatis saat pengguna mendaftar |
+| `profiles` | Profil pengguna (`id` = `auth.users.id`), `full_name`, `phone`, `gender` opsional | Dibuat otomatis saat pengguna mendaftar; gender coach dapat diisi admin komunitas |
 | `platform_admins` | Daftar Super Admin platform | Diisi manual oleh pemilik platform |
-| `communities` | Komunitas: `name`, `slug`, `status`, `plan`, `trial_started_at`, `trial_ends_at`, `settings`, `archived_at` | `slug` unik; arsip mempertahankan data |
+| `communities` | Komunitas: `name`, `slug`, `status`, `plan`, `trial_started_at`, `trial_ends_at`, `subscription_ends_at`, `settings`, `archived_at` | `slug` unik; arsip mempertahankan data; `subscription_ends_at` NULL mempertahankan komunitas aktif lama tanpa batas waktu. Klub yang dibuat Super Admin tetap trial 30 hari dan admin pertama berasal dari email undangan. |
 | `community_trial_claims` | Catatan satu kali pemakaian trial per akun | Satu baris per akun; klaim tetap berlaku setelah komunitas trial diarsipkan atau menjadi berbayar. RLS aktif; akses hanya melalui fungsi database. |
-| `memberships` | Keanggotaan: `user_id`, `community_id`, `role` | Satu pengguna bisa banyak komunitas, dan boleh punya lebih dari satu peran |
+| `memberships` | Keanggotaan: `user_id`, `community_id`, `role`, `origin_community_name` opsional untuk coach | Satu pengguna bisa banyak komunitas, dan boleh punya lebih dari satu peran; komunitas asal berlaku untuk coach di komunitas tujuan ini |
 | `subscription_plans` | Katalog paket, batas Rider/pelatih, `monthly_price_idr`, `regular_monthly_price_idr` | Landing membaca paket aktif melalui `get_public_subscription_plans()`; katalog dan harga dikelola di database |
-| `subscription_plan_requests` | Permintaan perubahan paket dan keputusan manual | Admin komunitas membuat; Super Admin menyetujui/menolak |
+| `subscription_plan_requests` | Permintaan paket, `duration_months` (1/3/6/12), snapshot harga bulanan, dan keputusan manual | Admin komunitas membuat; Super Admin menyetujui/menolak; persetujuan menambah masa aktif dari tanggal akhir yang masih berlaku atau dari saat ini |
 
 ### Kurikulum
 | Tabel | Isi | Catatan |
@@ -47,11 +55,13 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 ### Rider, kelas, absensi
 | Tabel | Isi |
 |---|---|
-| `students` | Rider (anak): `name`, `birth_date`, `gender`, `photo_path`, `emergency_contact_name`, `emergency_contact_phone`, `medical_notes`, `plate_number`, `parent_user_id`, `current_level_id`, `racepushbike_rider_id`, `is_active` |
+| `students` | Rider (anak): `name`, `birth_date`, `gender`, `photo_path`, `emergency_contact_name`, `emergency_contact_phone`, `medical_notes`, `plate_number`, `parent_user_id` (tautan utama lama), `current_level_id`, `racepushbike_rider_id`, `is_active` |
+| `student_guardians` | Hubungan wali–Rider: `community_id`, `student_id`, `parent_user_id`; satu Rider dapat punya beberapa wali dan satu wali dapat terhubung ke beberapa Rider. `invite_sent_at`, `invite_expires_at`, dan `invited_by` menyimpan status undangan untuk pasangan itu. |
 | `classes` | Kelompok kelas: `coach_user_id`, `name`, `schedule`, `location`, `capacity`, `is_active`; nonaktif menyembunyikan kelompok dari daftar aktif tanpa menghapus riwayat |
 | `enrollments` | Rider terdaftar di kelas (unik per anak dan kelas) |
 | `sessions` | Pertemuan kelas pada tanggal tertentu (unik per kelas dan tanggal) |
 | `attendances` | Absensi per pertemuan per anak (unik per pertemuan dan anak) |
+| `attendance_checkin_codes` | Hash kode QR sesi yang kedaluwarsa dalam dua jam; hanya fungsi database yang dapat membuat atau memvalidasinya |
 | `community_trainings` | Latihan komunitas satu kali dengan waktu, lokasi, detail, dan status pembatalan; sesi lampau tetap menjadi riwayat |
 | `community_training_participants` | RSVP per sesi per Rider, kategori lapangan bebas, dan status kehadiran; wali hanya dapat membaca data Rider miliknya |
 

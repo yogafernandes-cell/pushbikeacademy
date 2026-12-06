@@ -55,7 +55,7 @@ async function CurriculumContent({
           </div>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-primary">Pengaturan komunitas</p>
+              <p className="community-section-label">Pengaturan komunitas</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Kurikulum</h1>
             </div>
             <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>

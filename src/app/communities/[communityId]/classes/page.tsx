@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ClassManager, type ClassRecord, type CoachOption, type EnrollmentRecord, type StudentOption } from "@/components/class-manager";
-import { CommunityMemberLinkForm } from "@/components/community-member-link-form";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
 
 export const metadata: Metadata = {
@@ -88,7 +87,7 @@ async function ClassesContent({
           </div>
           <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-primary">Operasional komunitas</p>
+              <p className="community-section-label">Operasional komunitas</p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Kelas</h1>
             </div>
             <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
@@ -109,11 +108,8 @@ async function ClassesContent({
           <section className="mt-8 space-y-6">
             <div className="rounded-xl border border-[#dce7db] bg-[#edf5eb] px-4 py-3 text-sm leading-6 text-[#355f39] dark:border-[#2c4430] dark:bg-[#1a291e] dark:text-[#b7dab6]">
               <p className="font-semibold">Kelas menyimpan kelompok dan daftar Rider tetap.</p>
-              <p className="mt-1">Nonaktifkan kelompok yang sudah tidak dipakai; Rider dan riwayatnya tetap tersimpan. Untuk latihan pada tanggal tertentu dengan RSVP wali dan riwayat otomatis, buka <Link className="font-semibold underline underline-offset-2" href={`/communities/${communityId}/training`}>Latihan komunitas</Link>.</p>
+              <p className="mt-1">Nonaktifkan kelompok yang sudah tidak dipakai; Rider dan riwayatnya tetap tersimpan. Untuk latihan pada tanggal tertentu dengan konfirmasi wali dan riwayat otomatis, buka <Link className="font-semibold underline underline-offset-2" href={`/communities/${communityId}/training`}>Jadwal Latihan</Link>.</p>
             </div>
-            {canWrite && (
-              <CommunityMemberLinkForm canWrite={canWrite} communityId={communityId} role="coach" />
-            )}
             <ClassManager
               canWrite={canWrite}
               classes={classRecords}

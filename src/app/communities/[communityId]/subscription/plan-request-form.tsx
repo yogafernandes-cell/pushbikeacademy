@@ -27,8 +27,13 @@ export function PlanRequestForm({
   plans: SubscriptionPlanOption[];
   hasPending: boolean;
 }) {
-  const [selectedPlan, setSelectedPlan] = useState(plans.find((plan) => plan.code !== currentPlan)?.code ?? "");
+  const [selectedPlan, setSelectedPlan] = useState(plans.find((plan) => plan.code === currentPlan)?.code ?? plans[0]?.code ?? "");
+  const [durationMonths, setDurationMonths] = useState(1);
   const [state, action, pending] = useActionState(requestPlanChange, initialState);
+  const selectedPlanDetails = plans.find((plan) => plan.code === selectedPlan);
+  const totalPrice = selectedPlanDetails?.monthly_price_idr === null || selectedPlanDetails?.monthly_price_idr === undefined
+    ? null
+    : selectedPlanDetails.monthly_price_idr * durationMonths;
 
   return (
     <form action={action} className="mt-6 space-y-4">
@@ -44,7 +49,7 @@ export function PlanRequestForm({
             <input
               checked={selectedPlan === plan.code}
               className="mt-1 size-4 accent-primary"
-              disabled={pending || hasPending || plan.code === currentPlan}
+              disabled={pending || hasPending}
               name="planCode"
               onChange={() => setSelectedPlan(plan.code)}
               type="radio"
@@ -81,8 +86,28 @@ export function PlanRequestForm({
           </span>
         </label>
       ))}
+      <label className="block space-y-2 text-sm font-medium">
+        <span>Durasi langganan</span>
+        <select
+          className="min-h-11 w-full rounded-xl border border-border bg-background px-3 sm:max-w-xs"
+          disabled={pending || hasPending}
+          name="durationMonths"
+          onChange={(event) => setDurationMonths(Number(event.target.value))}
+          value={durationMonths}
+        >
+          <option value={1}>1 bulan</option>
+          <option value={3}>3 bulan</option>
+          <option value={6}>6 bulan</option>
+          <option value={12}>12 bulan (tahunan)</option>
+        </select>
+      </label>
+      {totalPrice !== null && (
+        <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm">
+          Total untuk {selectedPlanDetails?.name} selama {durationMonths} bulan: <strong className="text-primary">{formatIdr(totalPrice)}</strong>
+        </p>
+      )}
       <div className="rounded-xl border border-border bg-muted/60 px-4 py-3 text-sm leading-6 text-muted-foreground">
-        Harga di atas adalah <strong className="text-foreground">harga promo perintis per komunitas/bulan</strong>. Setelah Anda mengirim permintaan paket, tim Super Admin akan menghubungi Anda lewat WhatsApp/kontak terdaftar untuk konfirmasi pembayaran manual sebelum paket diaktifkan.
+        Total dihitung dari harga bulanan dikali durasi, tanpa diskon tambahan. Paket yang sama dapat dipilih untuk memperpanjang langganan. Setelah permintaan dikirim, Super Admin akan menghubungi Anda untuk konfirmasi pembayaran manual sebelum paket diaktifkan.
       </div>
       <button
         className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60"

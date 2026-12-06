@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { getActiveCommunityWorkspaceRole } from "@/lib/workspace-context";
 import {
   AnnouncementsManager,
   type AnnouncementItem,
@@ -51,7 +52,12 @@ async function CommunityAnnouncementsContent({
   ]);
 
   if (!community || !memberships?.length) notFound();
-  const canWrite = memberships.some((m) => m.role === "admin" || m.role === "coach");
+  const activeRole = await getActiveCommunityWorkspaceRole(
+    communityId,
+    memberships.map((membership) => membership.role),
+  );
+  if (!activeRole) redirect("/dashboard");
+  const canWrite = activeRole === "admin" || activeRole === "coach";
 
   const [{ data: classes }, { data: announcementRows }] = await Promise.all([
     supabase
@@ -79,7 +85,7 @@ async function CommunityAnnouncementsContent({
   });
 
   return (
-    <main className="min-h-screen bg-[#fbfaf7] px-4 py-6 text-[#17211e] dark:bg-[#0f1512] dark:text-[#edf2ee] sm:px-8 sm:py-8">
+    <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex items-start justify-between gap-3">
           <div>

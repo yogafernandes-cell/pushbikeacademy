@@ -1,12 +1,14 @@
-import { BackLink } from "@/components/back-link";
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { CommunityPageHeader } from "@/components/community-page-header";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getActiveCommunityWorkspaceRole } from "@/lib/workspace-context";
+import { getGuardianStudentIds } from "@/lib/communities/guardians";
+import { StudentProfileTabs } from "@/components/student-profile-tabs";
 import { ProgressView, type ProgressLevel, type ProgressNote, type ProgressRace, type ProgressRaceEvent, type ProgressRecommendation, type ProgressResult, type ProgressStudent } from "@/components/progress-view";
 
 export const metadata: Metadata = {
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
 
 type PageProps = {
   params: Promise<{ communityId: string }>;
-  searchParams: Promise<{ student?: string; startDate?: string; endDate?: string }>;
+  searchParams: Promise<{ student?: string; startDate?: string; endDate?: string; profile?: string }>;
 };
 
 export default function ProgressPage({ params, searchParams }: PageProps) {
@@ -54,7 +56,17 @@ async function ProgressContent({ params, searchParams }: PageProps) {
   ]);
 
   if (!community || !memberships?.length) notFound();
-  const isStaff = memberships.some((m) => m.role === "admin" || m.role === "coach");
+  const activeRole = await getActiveCommunityWorkspaceRole(
+    communityId,
+    memberships.map((membership) => membership.role),
+  );
+  if (!activeRole) redirect("/dashboard");
+  const isStaff = activeRole === "admin" || activeRole === "coach";
+  if (!isStaff && activeRole !== "parent") notFound();
+  const profileMode = activeRole === "admin" && query.profile === "1";
+  const parentStudentIds = activeRole === "parent"
+    ? await getGuardianStudentIds(supabase, communityId, userId)
+    : { studentIds: [] as string[], error: null };
 
   const studentQuery = supabase
     .from("students")
@@ -62,8 +74,10 @@ async function ProgressContent({ params, searchParams }: PageProps) {
     .eq("community_id", communityId)
     .order("name");
   const { data: studentRows, error: studentsError } = isStaff
-    ? await studentQuery.eq("is_active", true)
-    : await studentQuery.eq("parent_user_id", userId);
+    ? await (profileMode ? studentQuery : studentQuery.eq("is_active", true))
+    : parentStudentIds.studentIds.length > 0
+      ? await studentQuery.in("id", parentStudentIds.studentIds)
+      : { data: [], error: parentStudentIds.error };
 
   const students: ProgressStudent[] = (studentRows ?? []).map((student) => ({
     id: student.id,
@@ -71,7 +85,11 @@ async function ProgressContent({ params, searchParams }: PageProps) {
     isActive: student.is_active,
     currentLevelId: student.current_level_id,
   }));
-  const selectedStudent = students.find((student) => student.id === query.student) ?? students[0] ?? null;
+  const selectedStudent = query.student
+    ? students.find((student) => student.id === query.student) ?? null
+    : students[0] ?? null;
+  const hasExplicitStudent = Boolean(query.student);
+  if ((profileMode || (activeRole === "parent" && hasExplicitStudent)) && !selectedStudent) notFound();
 
   let levels: ProgressLevel[] = [];
   let results: ProgressResult[] = [];
@@ -264,36 +282,31 @@ async function ProgressContent({ params, searchParams }: PageProps) {
   }
 
   return (
-    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
+    <main className="community-theme min-h-screen bg-[#f7f5f0] px-3 py-2 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5">
       <div className="mx-auto max-w-5xl">
-        <header className="border-b border-border pb-6">
-          <div className="flex items-center justify-between gap-3">
-            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
-              {community.name}
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section={isStaff ? "Operasional komunitas" : "Untuk orang tua"} title="Progres Rider" description={selectedStudent ? `Perkembangan ${selectedStudent.name} dari hasil penilaian coach.` : "Lihat capaian keterampilan dan riwayat penilaian Rider."} />
+        {!isStaff && selectedStudent && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            <Link className="inline-flex min-h-11 items-center rounded-xl border border-[#e9e1d5] bg-white px-3 text-xs font-bold text-[#344137] dark:border-border dark:bg-card dark:text-foreground" href={`/communities/${communityId}/schedule?student=${selectedStudent.id}`}>
+              Jadwal dan kehadiran
             </Link>
-            <ThemeToggle />
-          </div>
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold text-primary">Untuk orang tua</p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Progres Rider</h1>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}/schedule${selectedStudent ? `?student=${selectedStudent.id}` : ""}`}>
-                Jadwal dan kehadiran
+            {activeRole === "parent" && hasExplicitStudent && students.length > 1 && (
+              <Link className="inline-flex min-h-11 items-center rounded-xl border border-[#e9e1d5] bg-white px-3 text-xs font-bold text-[#344137] dark:border-border dark:bg-card dark:text-foreground" href={`/communities/${communityId}/progress`}>
+                Pilih Rider lain
               </Link>
-              <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
-            </div>
+            )}
           </div>
-        </header>
+        )}
+
+        {profileMode && selectedStudent && <StudentProfileTabs activeTab="progress" communityId={communityId} studentId={selectedStudent.id} />}
 
         {loadError ? (
           <p className="mt-8 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
             Data progres belum dapat dimuat. Coba muat ulang halaman.
           </p>
         ) : (
-          <section className="mt-8">
-            <ProgressView communityId={communityId} communityName={community.name} dateRangeError={invalidDateRange} endDate={parsedEndDate ?? ""} levels={levels} notes={notes} raceEvents={raceEvents} races={races} recommendations={recommendations} results={results} selectedStudent={selectedStudent} startDate={parsedStartDate ?? ""} students={students} />
+          <section className="mt-4">
+            <ProgressView communityId={communityId} communityName={community.name} dateRangeError={invalidDateRange} endDate={parsedEndDate ?? ""} levels={levels} lockStudentSelection={activeRole === "parent" && hasExplicitStudent} notes={notes} profileMode={profileMode} raceEvents={raceEvents} races={races} recommendations={recommendations} results={results} selectedStudent={selectedStudent} startDate={parsedStartDate ?? ""} students={profileMode && selectedStudent ? [selectedStudent] : students} />
           </section>
         )}
       </div>

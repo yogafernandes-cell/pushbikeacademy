@@ -25,6 +25,12 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 4. **Progres otomatis untuk ortu.** Status level dan grafik tren (dengan garis target) diperbarui otomatis secara berkala setelah nilai dimasukkan. Rapor dapat dicetak atau disimpan sebagai PDF melalui dialog cetak browser.
 5. **Rekomendasi latihan di rumah** adalah satu arah dari pelatih ke ortu, tanpa pelacakan.
 
+## Arah visual komunitas
+- Tampilan mobile-first memakai kanvas krem hangat, kartu putih, hijau hutan untuk aksi utama, amber untuk ajakan bertindak, dan coral untuk penanda aktif.
+- Teks kecil harus tetap terbaca, kontrol sentuh memiliki tinggi minimum 44 px, serta navigasi bawah memberi ruang untuk safe area perangkat.
+- Pola visual diterapkan ke beranda Admin/Coach/Wali, Progres Rider, Keuangan, Jadwal Latihan, Daftar Rider, halaman komunitas lain, dan beranda Super Admin. Ringkasan dan daftar memakai data akun/komunitas yang sebenarnya; form sekunder diringkas agar daftar utama lebih mudah dilihat di HP.
+- Font mengutamakan Poppins bila tersedia di perangkat, lalu memakai sans-serif sistem sebagai cadangan.
+
 ## Fitur per fase
 **Fase 1: Fondasi**
 - Login, komunitas, role, isolasi data antar komunitas, trial 30 hari.
@@ -46,23 +52,32 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 
 Catatan implementasi MVP:
 - Super Admin mengelola template melalui halaman Template platform. Satu level platform beserta skill dan indikatornya adalah satu template.
-- Super Admin mengelola semua komunitas melalui halaman Kelola komunitas: status, tanggal akhir trial, dan label paket. Aktivasi memerlukan konfirmasi pembayaran manual; perpanjangan trial menambah 30 hari.
+- Super Admin mengelola semua komunitas melalui halaman Kelola komunitas: status, tanggal akhir trial, dan label paket. Aktivasi paket memerlukan konfirmasi pembayaran manual; permintaan paket mendukung durasi 1, 3, 6, atau 12 bulan dan membatasi penulisan setelah masa berlangganan berakhir.
+- Super Admin dapat menambahkan klub dengan menunjuk email admin pertama. Sistem mengundang akun baru atau mengirim tautan masuk ke akun yang sudah ada; Super Admin tidak menjadi admin/owner klub dan jatah trial pribadinya tidak terpakai.
+- Beranda Super Admin menampilkan total komunitas, Rider aktif, serta pembayaran SaaS yang tercatat pada bulan berjalan; antrean memuat persetujuan publik, langganan berakhir, dan permintaan paket. Navigasi bawah menyediakan Beranda, Klub, Paket, Laporan, dan Atur.
 - Harga paket pada landing dibaca dari `subscription_plans` dan dapat diubah Super Admin. Pembayaran serta permintaan paket tetap dikonfirmasi manual; komunitas diarsipkan tanpa menghapus data.
 - Admin komunitas dapat mengubah nama, mengunggah atau menghapus logo PNG/JPG/WebP (dikompres otomatis menjadi WebP, maksimal 20 MB sebelum kompresi dan 2 MB setelahnya), nomor WhatsApp, dan lokasi latihan. Gambar logo dapat dilihat publik; hanya admin komunitas yang dapat mengelola file.
-- Paket awal: Trial tanpa batas Rider/pelatih selama 30 hari; Komunitas maksimal 50 Rider dan 5 pelatih; Akademi maksimal 200 Rider dan 20 pelatih. Harga belum ditampilkan. Admin mengajukan paket, Super Admin mengonfirmasi pembayaran dan aktivasi secara manual.
+- Paket awal: Trial tanpa batas Rider/pelatih selama 30 hari; Komunitas maksimal 50 Rider dan 5 pelatih; Akademi maksimal 200 Rider dan 20 pelatih. Admin mengajukan paket dan durasi, Super Admin mengonfirmasi pembayaran dan aktivasi secara manual.
 - Batas paket diperiksa database saat menambah atau mengaktifkan Rider dan saat menambahkan pelatih. Penurunan paket ditolak jika jumlah aktif melewati batas.
 - Admin komunitas atau Super Admin dapat mengarsipkan komunitas. Anggota kehilangan akses, tetapi data tetap tersimpan; hanya Super Admin dapat memulihkan komunitas.
 - Migrasi seed menyiapkan empat template platform berbasis kemampuan. Setiap level adalah template terpisah; admin komunitas dapat menyalin dan menyesuaikannya.
 - Admin komunitas dapat membuat satu paket kurikulum bernama dari nol; template platform sepenuhnya opsional. Paket berisi level, skill, dan indikator. Level komunitas yang sudah ada masuk ke paket "Kurikulum utama" saat migrasi.
 - Admin dan pelatih dapat mengelola catatan dan rekomendasi latihan. Catatan internal tidak tampil ke orang tua.
-- Admin dapat menambahkan pelatih dari halaman Kelas: akun lama ditautkan dengan email, sedangkan email baru menerima undangan untuk membuat kata sandi. Undangan memakai Supabase Admin API dari server.
+- Admin dapat menambahkan atau menautkan akun pelatih dari halaman Anggota. Admin dapat mengisi gender coach secara opsional dan komunitas asal coach sebagai teks bebas; komunitas yang sedang dibuka menjadi komunitas tujuannya. Akun lama ditautkan dengan email, sedangkan email baru menerima undangan untuk membuat kata sandi. Penugasan pelatih ke kelas tetap dikelola pada halaman Kelas. Undangan memakai Supabase Admin API dari server.
 - Admin dapat melihat nama, email, peran, dan status akun anggota di halaman Anggota; admin dapat mencabut peran komunitas tanpa menghapus akun atau riwayat. Pencabutan wali melepas tautan Rider; pencabutan pelatih melepas penugasan kelas. Tautan aktivasi baru dapat dikirim untuk akun pelatih atau wali yang belum terverifikasi.
-- Saat menambah atau mengubah Rider, admin dapat menautkan akun wali yang sudah ada atau mengundang wali baru lewat email. Akun baru menjadi anggota peran `parent` dan diarahkan ke progres Rider setelah membuat kata sandi.
+- Saat menambah atau mengubah Rider, admin dapat menautkan beberapa akun wali yang sudah ada. Admin juga dapat mengundang wali baru lewat email; undangan terikat ke Rider dan setelah aktivasi membuka progres Rider tersebut. Satu wali dapat terhubung ke beberapa Rider.
 - Orang tua dapat memilih Rider untuk melihat jadwal kelas dan riwayat kehadiran; pertemuan tanpa absensi tampil sebagai belum dicatat.
 - Latihan komunitas dibuat per tanggal, terpisah dari kelas/kelompok tetap. Wali hanya melihat dan mengubah RSVP Rider yang terhubung ke akunnya; admin/coach melihat daftar peserta, menetapkan kategori lapangan, dan mencatat kehadiran. Sesi yang waktunya lewat masuk ke riwayat otomatis; sesi dibatalkan tanpa menghapus RSVP. Undangan dapat dibagikan manual ke WhatsApp.
 - Kelompok kelas yang tidak dipakai dapat dinonaktifkan. Daftar admin menyembunyikannya secara default, tetapi Rider, enrollment, dan riwayat tetap tersimpan dan kelompok dapat diaktifkan kembali.
-- Setelah login, pengguna dengan beberapa konteks akses dapat memilih mode Super Admin, Admin, Coach, atau Orang tua/Wali dan komunitas yang dituju. Akun dengan satu konteks langsung masuk ke halaman awalnya.
-- Setelah masuk ke komunitas, navigasi menampilkan menu samping sesuai peran di desktop. Di HP, navigasi menyediakan pintasan bawah dan menu lengkap; akun dengan beberapa peran melihat gabungan tujuan yang dapat diakses.
+- Setelah login, pengguna dengan beberapa konteks akses dapat memilih mode Super Admin, Admin, Coach, atau Orang tua/Wali dan komunitas yang dituju. Pilihan peran komunitas tetap aktif saat berpindah halaman, menu hanya menampilkan akses dalam mode terpilih, dan pengguna dapat memilih "Ganti peran / komunitas" untuk beralih. Akun dengan satu konteks langsung masuk ke halaman awalnya.
+- Setelah masuk ke komunitas, navigasi menampilkan menu samping sesuai peran yang sedang dipilih. Akun dapat membuka "Ganti peran / komunitas" untuk berpindah; menu tidak menggabungkan tujuan dari peran lain. Di HP, navigasi menyediakan pintasan bawah dan menu lengkap.
+- Beranda admin komunitas menampilkan saldo kas hanya untuk owner, status pelunasan tagihan bulan berjalan, tindakan yang masih perlu ditangani (pendaftaran, bukti transfer, tunggakan, undangan, dan latihan hari ini), serta pintasan ke jadwal, buku kas, iuran, Rider, dan progres. Angka ringkasan dibaca dari database; menu lengkap tetap tersedia lewat navigasi komunitas.
+- Undangan wali per Rider menampilkan status Terkirim, Diterima, atau Kedaluwarsa, dengan aksi kirim ulang. Admin dapat membagikan tautan masuk langsung ke progres Rider melalui WhatsApp; wali baru tetap perlu mengaktifkan akun lewat email. Satu Rider dapat memiliki lebih dari satu wali, dan satu wali dapat memiliki beberapa Rider.
+- Beranda admin menghitung undangan wali per Rider yang belum dikonfirmasi, ditambah undangan coach yang belum dikonfirmasi.
+- Beranda coach menampilkan sesi yang sudah dibuka hari ini dan kelas yang ditugaskan kepadanya, dengan pintasan ke absensi dan penilaian.
+- Coach dapat membuat QR untuk sesi kelas hari ini; QR berlaku maksimal dua jam dan diganti saat coach membuat QR baru. Wali harus masuk, lalu hanya dapat mencatat hadir untuk Rider aktif yang tertaut ke akunnya dan terdaftar di kelas sesi tersebut.
+- Penilaian cepat coach mengelompokkan indikator berdasarkan skill untuk satu Rider dan menyimpan beberapa nilai sekaligus sesuai tipe dan aturan indikator komunitas.
+- Check-in QR memerlukan koneksi internet aktif. Penyimpanan luring dan sinkronisasi otomatis belum termasuk.
 - Rekomendasi dapat memakai pustaka latihan komunitas atau teks bebas. Pustaka dapat membatasi usia Rider.
 - Rapor dapat memfilter penilaian, catatan, dan rekomendasi berdasarkan rentang tanggal. Pengguna memilih “Simpan sebagai PDF” pada dialog cetak browser.
 - Indikator berpenilaian dapat diarsipkan; riwayat tetap tampil dan indikator tidak menerima penilaian baru.
@@ -78,5 +93,5 @@ Satu komunitas bisa: mendaftar dan mendapat trial, memasukkan Rider dan kelas, m
 ## Asumsi yang perlu dikonfirmasi
 - Anak tidak punya login sendiri; semua akses lewat akun orang tua.
 - Kategori usia dan jumlah level bersifat bebas per komunitas.
-- Tampilan (UI) dirancang setelah dokumen data dan aturan selesai.
+- Detail alur undangan wali dapat dikonfirmasi berdasarkan proses operasional tiap komunitas.
 - Hosting dan deploy belum ditentukan.

@@ -9,6 +9,8 @@ export type CommunityMemberView = {
   userId: string;
   role: "admin" | "coach" | "parent";
   fullName: string;
+  gender: string | null;
+  originCommunityName: string | null;
   email: string | null;
   emailConfirmed: boolean | null;
   joinedAt: string;
@@ -23,6 +25,12 @@ type Props = {
 };
 
 const roleLabels = { admin: "Admin", coach: "Coach", parent: "Orang tua" };
+const genderLabels: Record<string, string> = {
+  male: "Laki-laki",
+  female: "Perempuan",
+  other: "Lainnya",
+  undisclosed: "Tidak ingin menyebutkan",
+};
 
 export function MemberControls({ communityId, member, canWrite, canRevoke, serviceKeyAvailable }: Props) {
   const [revokeState, revokeAction, isRevoking] = useActionState(revokeCommunityMember, initialState);
@@ -41,6 +49,11 @@ export function MemberControls({ communityId, member, canWrite, canRevoke, servi
             {member.emailConfirmed === true && <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">Akun aktif</span>}
           </div>
           <p className="mt-2 break-all text-sm text-muted-foreground">{member.email ?? "Email/status akun tidak tersedia"}</p>
+          {member.role === "coach" && (member.gender || member.originCommunityName) && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {[member.gender ? genderLabels[member.gender] ?? "Gender tercatat" : null, member.originCommunityName ? `Asal: ${member.originCommunityName}` : null].filter(Boolean).join(" · ")}
+            </p>
+          )}
           <p className="mt-1 text-xs text-muted-foreground">Ditambahkan {new Date(member.joinedAt).toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" })}</p>
         </div>
 

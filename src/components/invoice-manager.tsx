@@ -165,14 +165,11 @@ export function InvoiceManager({
     setUpdatingId(invoice.id);
     try {
       const supabase = createClient();
-      const { error } = await supabase
-        .from("invoices")
-        .update({
-          status,
-          paid_at: status === "paid" ? new Date().toISOString() : null,
-        })
-        .eq("community_id", communityId)
-        .eq("id", invoice.id);
+      const { error } = await supabase.rpc("set_invoice_status", {
+        p_community_id: communityId,
+        p_invoice_id: invoice.id,
+        p_status: status,
+      });
 
       if (error) {
         setErrorMessage("Status tagihan belum berhasil diubah. Coba lagi.");
@@ -180,30 +177,25 @@ export function InvoiceManager({
       }
 
       if (status === "void" && invoice.proofPath) {
-        await supabase.storage.from("invoice-proofs").remove([invoice.proofPath]);
-        await supabase.from("invoices").update({ proof_path: null }).eq("community_id", communityId).eq("id", invoice.id);
-      }
+        const { error: removeError } = await supabase.storage
+          .from("invoice-proofs")
+          .remove([invoice.proofPath]);
+        if (removeError) {
+          setErrorMessage("Tagihan dibatalkan, tetapi bukti pembayaran belum terhapus.");
+          router.refresh();
+          return;
+        }
 
-      // Sinkronkan ke buku kas komunitas (best-effort)
-      if (status === "paid") {
-        await supabase.from("cash_transactions").upsert(
-          {
-            community_id: communityId,
-            type: "income",
-            category: "Iuran / Pendaftaran",
-            amount: invoice.amount,
-            transaction_date: today,
-            description: `${invoice.title} – ${invoice.studentName}`,
-            invoice_id: invoice.id,
-          },
-          { onConflict: "invoice_id" },
-        );
-      } else {
-        await supabase
-          .from("cash_transactions")
-          .delete()
+        const { error: clearProofError } = await supabase
+          .from("invoices")
+          .update({ proof_path: null })
           .eq("community_id", communityId)
-          .eq("invoice_id", invoice.id);
+          .eq("id", invoice.id);
+        if (clearProofError) {
+          setErrorMessage("Tagihan dibatalkan, tetapi tautan bukti pembayaran belum dibersihkan.");
+          router.refresh();
+          return;
+        }
       }
 
       setSuccessMessage("Status tagihan berhasil diperbarui.");

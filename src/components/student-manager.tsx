@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { inviteParentToStudent } from "@/app/actions/community-members";
+import { inviteParentToStudent, resendParentStudentInvite, updateStudentGuardians } from "@/app/actions/community-members";
 import { compressImage } from "@/lib/images/compress-image";
 import { createClient } from "@/lib/supabase/client";
 
@@ -20,12 +20,19 @@ export type StudentRecord = {
   plate_number: string | null;
   current_level_id: string | null;
   parent_user_id: string | null;
+  guardians: GuardianLink[];
   is_active: boolean;
 };
 
 export type ParentOption = {
   id: string;
   name: string;
+};
+
+export type GuardianLink = ParentOption & {
+  email: string | null;
+  invitationStatus: "accepted" | "sent" | "expired" | "not_sent";
+  whatsappShareUrl: string | null;
 };
 
 export type LevelOption = {
@@ -35,6 +42,7 @@ export type LevelOption = {
 
 type StudentManagerProps = {
   communityId: string;
+  communityName: string;
   students: StudentRecord[];
   parents: ParentOption[];
   levels: LevelOption[];
@@ -44,6 +52,7 @@ type StudentManagerProps = {
 
 type StudentFormProps = {
   communityId: string;
+  communityName: string;
   parents: ParentOption[];
   levels: LevelOption[];
   canWrite: boolean;
@@ -176,6 +185,7 @@ async function syncStudentPhoto({
 
 function StudentForm({
   communityId,
+  communityName,
   parents,
   levels,
   canWrite,
@@ -191,7 +201,7 @@ function StudentForm({
   const [emergencyName, setEmergencyName] = useState(student?.emergency_contact_name ?? "");
   const [emergencyPhone, setEmergencyPhone] = useState(student?.emergency_contact_phone ?? "");
   const [medicalNotes, setMedicalNotes] = useState(student?.medical_notes ?? "");
-  const [parentUserId, setParentUserId] = useState(student?.parent_user_id ?? "");
+  const [parentUserIds, setParentUserIds] = useState(student?.guardians.map((guardian) => guardian.id) ?? []);
   const [inviteParent, setInviteParent] = useState(false);
   const [parentName, setParentName] = useState("");
   const [parentEmail, setParentEmail] = useState("");
@@ -202,6 +212,7 @@ function StudentForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [whatsappShareUrl, setWhatsappShareUrl] = useState<string | null>(null);
   const isEditing = Boolean(student);
   const todayIso = new Date().toISOString().split("T")[0];
 
@@ -244,7 +255,7 @@ function StudentForm({
     setEmergencyName("");
     setEmergencyPhone("");
     setMedicalNotes("");
-    setParentUserId("");
+    setParentUserIds([]);
     setInviteParent(false);
     setParentName("");
     setParentEmail("");
@@ -258,6 +269,7 @@ function StudentForm({
     event.preventDefault();
     setErrorMessage("");
     setSuccessMessage("");
+    setWhatsappShareUrl(null);
     if (emergencyPhone.trim() && emergencyPhone.replace(/\D/g, "").length < 8) {
       setErrorMessage("Nomor kontak darurat minimal berisi 8 digit angka.");
       return;
@@ -274,7 +286,6 @@ function StudentForm({
       emergency_contact_name: emergencyName.trim() || null,
       emergency_contact_phone: emergencyPhone.trim() || null,
       medical_notes: medicalNotes.trim() || null,
-      parent_user_id: inviteParent ? (student?.parent_user_id ?? null) : (parentUserId || null),
     };
 
     try {
@@ -289,7 +300,7 @@ function StudentForm({
           .single()
         : await supabase
           .from("students")
-          .insert({ ...values, community_id: communityId })
+          .insert({ ...values, parent_user_id: parentUserIds[0] ?? null, community_id: communityId })
           .select("id")
           .single();
 
@@ -303,6 +314,17 @@ function StudentForm({
       }
 
       const savedId = result.data.id;
+      const guardianData = new FormData();
+      guardianData.set("communityId", communityId);
+      guardianData.set("studentId", savedId);
+      for (const parentUserId of parentUserIds) guardianData.append("parentUserId", parentUserId);
+      const guardianResult = await updateStudentGuardians(guardianData);
+      if (!guardianResult.ok) {
+        setCreatedStudentId(savedId);
+        setErrorMessage(`Data Rider tersimpan, tetapi daftar wali belum berhasil diperbarui: ${guardianResult.message}`);
+        return;
+      }
+
       const photoSync = await syncStudentPhoto({
         supabase,
         communityId,
@@ -337,6 +359,7 @@ function StudentForm({
               ? "Tautan baru terkirim. Minta wali memakai email terbaru untuk membuat kata sandi."
               : "Akun wali yang sudah terdaftar berhasil ditautkan.",
         );
+        setWhatsappShareUrl(inviteResult.whatsappUrl ?? null);
       } else {
         setSuccessMessage("Data Rider berhasil disimpan.");
       }
@@ -353,7 +376,7 @@ function StudentForm({
   }
 
   return (
-    <form className="rounded-2xl border border-border bg-card p-5 sm:p-6" onSubmit={handleSubmit}>
+    <form className="rounded-2xl border border-border bg-card p-4 sm:p-5" onSubmit={handleSubmit}>
       <h2 className="font-semibold">{isEditing ? "Ubah data Rider" : "Tambah Rider"}</h2>
 
       {/* Foto Rider */}
@@ -521,20 +544,31 @@ function StudentForm({
       {/* Akun Wali */}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="block space-y-2 text-sm font-medium sm:col-span-2">
-          Akun wali yang sudah terdaftar <span className="font-normal text-muted-foreground">(opsional)</span>
-          <select
-            className="h-11 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
-            disabled={!canWrite || isSubmitting || inviteParent}
-            onChange={(event) => setParentUserId(event.target.value)}
-            value={parentUserId}
-          >
-            <option value="">Belum ditautkan</option>
-            {parents.map((parent) => (
-              <option key={parent.id} value={parent.id}>{parent.name}</option>
-            ))}
-          </select>
+          Wali yang sudah punya akun <span className="font-normal text-muted-foreground">(bisa pilih beberapa)</span>
+          {parents.length > 0 ? (
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {parents.map((parent) => (
+                <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border px-3 py-2" key={parent.id}>
+                  <input
+                    checked={parentUserIds.includes(parent.id)}
+                    className="size-4 accent-primary"
+                    disabled={!canWrite || isSubmitting}
+                    onChange={(event) => setParentUserIds((current) => event.target.checked
+                      ? [...current, parent.id]
+                      : current.filter((id) => id !== parent.id))}
+                    type="checkbox"
+                  />
+                  <span>{parent.name}</span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <span className="block rounded-xl border border-dashed border-border px-3 py-3 text-sm font-normal text-muted-foreground">
+              Belum ada akun wali di komunitas ini. Undang wali baru di bawah.
+            </span>
+          )}
           <span className="block text-xs font-normal text-muted-foreground">
-            Pilih akun wali yang sudah menjadi anggota komunitas, atau undang wali baru di bawah.
+            Satu Rider dapat terhubung ke beberapa wali. Satu wali juga dapat terhubung ke beberapa Rider.
           </span>
         </label>
 
@@ -545,13 +579,10 @@ function StudentForm({
               checked={inviteParent}
               className="mt-1 size-4 accent-primary"
               disabled={!canWrite || isSubmitting}
-              onChange={(event) => {
-                setInviteParent(event.target.checked);
-                if (event.target.checked) setParentUserId("");
-              }}
+              onChange={(event) => setInviteParent(event.target.checked)}
               type="checkbox"
             />
-            <span>Undang wali untuk membuat akun dan melihat progres Rider ini</span>
+            <span>Undang wali ke {communityName} agar bisa melihat progres Rider ini</span>
           </label>
           {inviteParent && (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -595,6 +626,16 @@ function StudentForm({
           {successMessage}
         </p>
       )}
+      {whatsappShareUrl && (
+        <a
+          className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl border border-emerald-600/30 bg-emerald-50 px-4 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-100"
+          href={whatsappShareUrl}
+          rel="noreferrer"
+          target="_blank"
+        >
+          Bagikan undangan via WhatsApp
+        </a>
+      )}
 
       <div className="mt-5 flex flex-wrap gap-3">
         <button
@@ -618,8 +659,84 @@ function StudentForm({
   );
 }
 
+function ParentInvitationControls({
+  communityId,
+  studentId,
+  guardian,
+  canWrite,
+}: {
+  communityId: string;
+  studentId: string;
+  guardian: GuardianLink;
+  canWrite: boolean;
+}) {
+  const router = useRouter();
+  const [isResending, setIsResending] = useState(false);
+  const [message, setMessage] = useState("");
+  const statusLabel = guardian.invitationStatus === "accepted"
+    ? "Diterima"
+    : guardian.invitationStatus === "expired"
+      ? "Kedaluwarsa"
+      : guardian.invitationStatus === "sent"
+        ? "Terkirim"
+        : "Belum dikirim";
+
+  async function resendInvitation() {
+    setIsResending(true);
+    setMessage("");
+    const formData = new FormData();
+    formData.set("communityId", communityId);
+    formData.set("studentId", studentId);
+    formData.set("parentUserId", guardian.id);
+    const result = await resendParentStudentInvite(formData);
+    setMessage(result.message);
+    setIsResending(false);
+    if (result.ok) router.refresh();
+  }
+
+  const statusStyle = guardian.invitationStatus === "accepted"
+    ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100"
+    : guardian.invitationStatus === "expired"
+      ? "bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-100"
+      : "bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100";
+
+  return (
+    <div className="rounded-xl border border-border bg-background/70 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">{guardian.name}</span>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyle}`}>{statusLabel}</span>
+      </div>
+      {guardian.email && <p className="mt-1 break-all text-xs text-muted-foreground">{guardian.email}</p>}
+      {guardian.invitationStatus !== "accepted" && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-border px-3 text-xs font-semibold transition hover:bg-muted disabled:opacity-60"
+            disabled={!canWrite || isResending}
+            onClick={resendInvitation}
+            type="button"
+          >
+            {isResending ? "Mengirim…" : guardian.invitationStatus === "not_sent" ? "Kirim undangan" : "Kirim ulang"}
+          </button>
+          {guardian.whatsappShareUrl && (
+            <a
+              className="inline-flex min-h-9 items-center justify-center rounded-lg border border-emerald-600/30 px-3 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50 dark:text-emerald-100 dark:hover:bg-emerald-950/40"
+              href={guardian.whatsappShareUrl}
+              rel="noreferrer"
+              target="_blank"
+            >
+              Bagikan via WhatsApp
+            </a>
+          )}
+        </div>
+      )}
+      {message && <p aria-live="polite" className="mt-2 text-xs text-muted-foreground">{message}</p>}
+    </div>
+  );
+}
+
 export function StudentManager({
   communityId,
+  communityName,
   students,
   parents,
   levels,
@@ -632,8 +749,8 @@ export function StudentManager({
   const [errorMessage, setErrorMessage] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [levelFilter, setLevelFilter] = useState("all");
 
-  const parentNames = new Map(parents.map((parent) => [parent.id, parent.name]));
   const levelNames = new Map(levels.map((level) => [level.id, level.name]));
   const activeCount = students.filter((student) => student.is_active).length;
   const isAtLimit = maxStudents !== null && activeCount >= maxStudents;
@@ -641,6 +758,7 @@ export function StudentManager({
   const filteredStudents = students.filter((student) => {
     if (statusFilter === "active" && !student.is_active) return false;
     if (statusFilter === "inactive" && student.is_active) return false;
+    if (levelFilter !== "all" && student.current_level_id !== levelFilter) return false;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
     const matchName = student.name.toLowerCase().includes(q);
@@ -675,11 +793,13 @@ export function StudentManager({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       {/* Info kuota Rider */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#21452f] px-4 py-3 text-white shadow-[0_14px_28px_-20px_rgba(20,56,36,.7)] sm:px-5 sm:py-4">
         <div className="text-sm">
-          <span className="font-semibold">Kuota Rider aktif: </span>
+          <span className="block text-[10px] font-extrabold uppercase tracking-[.14em] text-white/70">Anggota komunitas</span>
+          <span className="mt-0.5 block text-2xl font-black tracking-tight">{activeCount} Rider Aktif</span>
+          <span className="mt-1 block text-xs text-white/75">Kuota paket:</span>
           <span>
             {maxStudents !== null ? `${activeCount} / ${maxStudents} Rider` : `${activeCount} Rider (tanpa batas)`}
           </span>
@@ -691,7 +811,7 @@ export function StudentManager({
         </div>
         {isAtLimit && (
           <Link
-            className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#f4c66d] px-4 text-xs font-extrabold text-[#352711] underline-offset-4 hover:bg-[#ffda8c]"
             href={`/communities/${communityId}/subscription`}
           >
             Upgrade paket →
@@ -700,27 +820,33 @@ export function StudentManager({
       </div>
 
       {canWrite && (
+        <details className="rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card" id="add-rider">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl bg-[#f5f2eb] px-3 text-sm font-extrabold dark:bg-muted">
+            <span>Tambah Rider baru</span><span aria-hidden="true" className="text-lg text-primary">+</span>
+          </summary>
         <StudentForm
           canWrite={canWrite}
+          communityName={communityName}
           communityId={communityId}
           levels={levels}
           onSaved={() => router.refresh()}
           parents={parents}
         />
+        </details>
       )}
 
       <section aria-labelledby="student-list-heading">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h2 className="text-lg font-semibold" id="student-list-heading">Daftar Rider</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <h2 className="text-sm font-black" id="student-list-heading">Rider komunitas</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
               Menampilkan {filteredStudents.length} dari {students.length} Rider
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <input
               aria-label="Cari Rider"
-              className="h-10 w-full rounded-xl border border-input bg-background px-3.5 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring sm:w-56"
+              className="h-11 w-full rounded-xl border border-input bg-white px-3.5 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring dark:bg-background sm:w-56"
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Cari nama atau no. plat…"
               type="search"
@@ -728,7 +854,7 @@ export function StudentManager({
             />
             <select
               aria-label="Filter status Rider"
-              className="h-10 rounded-xl border border-input bg-background px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-11 rounded-xl border border-input bg-white px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring dark:bg-background"
               onChange={(event) => setStatusFilter(event.target.value as "all" | "active" | "inactive")}
               value={statusFilter}
             >
@@ -737,6 +863,20 @@ export function StudentManager({
               <option value="inactive">Nonaktif</option>
             </select>
           </div>
+        </div>
+
+        <div aria-label="Filter level Rider" className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          {[{ id: "all", name: "Semua" }, ...levels].map((level) => (
+            <button
+              aria-pressed={levelFilter === level.id}
+              className={`min-h-10 shrink-0 rounded-full px-4 text-xs font-bold transition ${levelFilter === level.id ? "bg-[#21452f] text-white" : "border border-[#eae4d9] bg-white text-[#3c493f] hover:bg-[#f0eee8] dark:border-border dark:bg-card dark:text-foreground"}`}
+              key={level.id}
+              onClick={() => setLevelFilter(level.id)}
+              type="button"
+            >
+              {level.name}
+            </button>
+          ))}
         </div>
 
         {errorMessage && (
@@ -750,29 +890,30 @@ export function StudentManager({
             {filteredStudents.map((student) => {
               const genderLabel = formatGenderLabel(student.gender);
               const ageLabel = formatAgeAndBirthDate(student.birth_date);
+              const shortAgeLabel = ageLabel?.match(/\((\d+ thn)\)$/)?.[1] ?? null;
               const levelLabel = student.current_level_id ? levelNames.get(student.current_level_id) : null;
 
               return (
-                <article className="rounded-2xl border border-border bg-card p-5 sm:p-6" key={student.id}>
+                <article className="rounded-2xl border border-[#eae4d9] bg-white p-3 shadow-[0_2px_8px_rgba(47,39,26,.04)] dark:border-border dark:bg-card sm:p-4" key={student.id}>
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                     <div className="flex items-start gap-4">
                       {student.photo_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           alt={`Foto ${student.name}`}
-                          className="size-12 shrink-0 rounded-full border border-border object-cover"
+                          className="size-11 shrink-0 rounded-full border border-border object-cover"
                           src={student.photo_url}
                         />
                       ) : (
-                        <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-sm font-semibold text-muted-foreground">
+                        <div className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-[#e4f3e9] text-sm font-extrabold text-[#3e7753] dark:bg-muted dark:text-foreground">
                           {getInitials(student.name)}
                         </div>
                       )}
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-semibold">{student.name}</h3>
+                          <h3 className="text-sm font-extrabold">{student.name}{shortAgeLabel ? ` (${shortAgeLabel})` : ""}</h3>
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                               student.is_active
                                 ? "bg-primary/10 text-primary"
                                 : "bg-muted text-muted-foreground"
@@ -781,24 +922,42 @@ export function StudentManager({
                             {student.is_active ? "Aktif" : "Nonaktif"}
                           </span>
                           {student.plate_number && (
-                            <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-foreground">
+                            <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-[10px] font-semibold text-foreground">
                               Plat #{student.plate_number}
                             </span>
                           )}
                           {levelLabel && (
-                            <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                            <span className="rounded-full bg-[#f1eee5] px-2.5 py-0.5 text-[10px] font-semibold text-[#655d4e] dark:bg-muted dark:text-muted-foreground">
                               {levelLabel}
                             </span>
                           )}
                         </div>
 
+                        <details className="mt-2 rounded-xl bg-[#f7f5f0] px-3 py-2 dark:bg-muted">
+                          <summary className="cursor-pointer list-none text-xs font-bold text-foreground/80">
+                            Detail Rider dan wali{student.guardians.length ? ` · ${student.guardians.length} wali` : ""}
+                          </summary>
+                          <div className="mt-3 space-y-2">
+                          <p className="text-xs font-semibold text-foreground/75">Wali</p>
+                          {student.guardians.length > 0 ? (
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              {student.guardians.map((guardian) => (
+                                <ParentInvitationControls
+                                  canWrite={canWrite}
+                                  communityId={communityId}
+                                  guardian={guardian}
+                                  key={guardian.id}
+                                  studentId={student.id}
+                                />
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-sm text-muted-foreground">Belum ada wali yang ditautkan.</p>
+                          )}
+                          </div>
+                        </details>
+
                         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                          <span>
-                            Orang tua:{" "}
-                            {student.parent_user_id
-                              ? parentNames.get(student.parent_user_id) ?? "Akun tertaut"
-                              : "Belum ditautkan"}
-                          </span>
                           {ageLabel && <span>Lahir: {ageLabel}</span>}
                           {genderLabel && <span>{genderLabel}</span>}
                         </div>
@@ -821,29 +980,31 @@ export function StudentManager({
                       </div>
                     </div>
 
-                    {canWrite && editingId !== student.id && (
+                    {editingId !== student.id && (
                       <div className="flex flex-wrap gap-2">
                         <Link
-                          className="inline-flex h-9 items-center justify-center rounded-lg border border-border px-3 text-sm font-medium transition hover:bg-muted"
-                          href={`/communities/${communityId}/progress`}
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-3 text-xs font-bold transition hover:bg-muted"
+                          href={`/communities/${communityId}/students/${student.id}`}
                         >
-                          Progres
+                          Profil Rider
                         </Link>
-                        <button
-                          className="inline-flex h-9 items-center justify-center rounded-lg border border-border px-3 text-sm font-medium transition hover:bg-muted"
-                          onClick={() => setEditingId(student.id)}
-                          type="button"
-                        >
-                          Ubah
-                        </button>
-                        <button
-                          className="inline-flex h-9 items-center justify-center rounded-lg border border-border px-3 text-sm font-medium transition hover:bg-muted disabled:opacity-60"
-                          disabled={isUpdatingId === student.id}
-                          onClick={() => setActive(student)}
-                          type="button"
-                        >
-                          {isUpdatingId === student.id ? "Menyimpan…" : student.is_active ? "Nonaktifkan" : "Aktifkan"}
-                        </button>
+                        {canWrite && <>
+                          <button
+                            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-3 text-xs font-bold transition hover:bg-muted"
+                            onClick={() => setEditingId(student.id)}
+                            type="button"
+                          >
+                            Ubah
+                          </button>
+                          <button
+                            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-3 text-xs font-bold transition hover:bg-muted disabled:opacity-60"
+                            disabled={isUpdatingId === student.id}
+                            onClick={() => setActive(student)}
+                            type="button"
+                          >
+                            {isUpdatingId === student.id ? "Menyimpan…" : student.is_active ? "Nonaktifkan" : "Aktifkan"}
+                          </button>
+                        </>}
                       </div>
                     )}
                   </div>
@@ -852,6 +1013,7 @@ export function StudentManager({
                     <div className="mt-5 border-t border-border pt-5">
                       <StudentForm
                         canWrite={canWrite}
+                        communityName={communityName}
                         communityId={communityId}
                         key={student.id}
                         levels={levels}

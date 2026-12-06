@@ -9,14 +9,17 @@ type CommunityRole = "coach" | "parent";
 
 type CommunityMemberLinkFormProps = {
   communityId: string;
+  communityName: string;
   role: CommunityRole;
   canWrite: boolean;
 };
 
-export function CommunityMemberLinkForm({ communityId, role, canWrite }: CommunityMemberLinkFormProps) {
+export function CommunityMemberLinkForm({ communityId, communityName, role, canWrite }: CommunityMemberLinkFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
+  const [gender, setGender] = useState("");
+  const [originCommunityName, setOriginCommunityName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -41,6 +44,8 @@ export function CommunityMemberLinkForm({ communityId, role, canWrite }: Communi
 
         setEmail("");
         setFullName("");
+        setGender("");
+        setOriginCommunityName("");
         setSuccessMessage(result.status === "invited"
           ? "Undangan terkirim. coach akan menerima email untuk membuat kata sandi."
           : result.status === "resent"
@@ -80,7 +85,7 @@ export function CommunityMemberLinkForm({ communityId, role, canWrite }: Communi
         <h2 className="font-semibold">{title}</h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
           {isCoach
-            ? "Isi nama dan email coach. Akun yang sudah ada akan ditautkan; jika belum ada, kami kirim undangan untuk membuat kata sandi."
+            ? `Coach akan ditambahkan ke ${communityName}. Isi komunitas asal jika coach berasal dari komunitas lain. Akun yang sudah ada akan ditautkan; jika belum ada, kami kirim undangan untuk membuat kata sandi.`
             : "Orang tua perlu membuat akun terlebih dahulu. Formulir ini tidak mengirim undangan email."}
         </p>
       </div>
@@ -100,6 +105,40 @@ export function CommunityMemberLinkForm({ communityId, role, canWrite }: Communi
             value={fullName}
           />
         </label>
+      )}
+
+      {isCoach && (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block space-y-2 text-sm font-medium">
+            Gender coach (opsional)
+            <select
+              className="h-11 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+              disabled={!canWrite || isSubmitting}
+              name="gender"
+              onChange={(event) => setGender(event.target.value)}
+              value={gender}
+            >
+              <option value="">Belum diisi</option>
+              <option value="male">Laki-laki</option>
+              <option value="female">Perempuan</option>
+              <option value="other">Lainnya</option>
+              <option value="undisclosed">Tidak ingin menyebutkan</option>
+            </select>
+          </label>
+
+          <label className="block space-y-2 text-sm font-medium">
+            Komunitas asal (opsional)
+            <input
+              className="h-11 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+              disabled={!canWrite || isSubmitting}
+              maxLength={120}
+              name="originCommunityName"
+              onChange={(event) => setOriginCommunityName(event.target.value)}
+              placeholder="Contoh: komunitas asal coach"
+              value={originCommunityName}
+            />
+          </label>
+        </div>
       )}
 
       <label className="mt-4 block space-y-2 text-sm font-medium">
