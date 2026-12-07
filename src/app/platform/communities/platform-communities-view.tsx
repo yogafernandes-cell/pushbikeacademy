@@ -59,12 +59,12 @@ export function PlatformCommunitiesView({
   );
 
   return (
-    <section aria-labelledby="community-list-heading" className="scroll-mt-4 pt-4" id="community-list">
+    <section aria-labelledby="community-list-heading" className="scroll-mt-4 pt-4 lg:col-span-2 lg:pt-0" id="community-list">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[9px] font-extrabold uppercase tracking-[0.12em]" id="community-list-heading">Komunitas terdaftar</h2>
-        <span className="text-[9px] font-semibold text-muted-foreground">{filtered.length} klub</span>
+        <h2 className="text-[9px] font-extrabold uppercase tracking-[0.12em] lg:text-sm" id="community-list-heading">Komunitas terdaftar</h2>
+        <span className="text-[9px] font-semibold text-muted-foreground lg:text-xs">{filtered.length} klub</span>
       </div>
-      <div aria-label="Filter komunitas" className="mt-2 flex items-center gap-1.5">
+      <div aria-label="Filter komunitas" className="mt-2 flex items-center gap-1.5 lg:gap-2">
         {primaryFilters.map(renderFilter)}
         <details className="group relative ml-auto">
           <summary className="flex min-h-7 cursor-pointer list-none items-center gap-1 rounded-full border border-[#eee7db] bg-card px-2.5 text-[9px] font-bold text-muted-foreground [&::-webkit-details-marker]:hidden">
@@ -92,7 +92,7 @@ export function PlatformCommunitiesView({
       </div>
 
       {filtered.length > 0 ? (
-        <div className="mt-2 space-y-2">
+        <div className="mt-2 space-y-2 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
           {filtered.map((community) => (
             <CommunityControl community={community} key={community.id} plans={plans} />
           ))}
