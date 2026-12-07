@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { AuthForm } from "@/components/auth-form";
-import { AccountPageShell } from "@/components/account-page-shell";
+import { AccountPageShell, AccountPageSkeleton } from "@/components/account-page-shell";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,7 +17,7 @@ export default function LoginPage({
   searchParams: Promise<{ error?: string; next?: string }>;
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AccountPageSkeleton label="Memuat halaman masuk…" />}>
       <LoginContent searchParams={searchParams} />
     </Suspense>
   );

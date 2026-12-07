@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { RupiahInput } from "@/components/rupiah-input";
 import { createClient } from "@/lib/supabase/client";
 import { formatIdr } from "@/lib/pricing";
+import { CalendarDays, CreditCard, Receipt, Wallet, ArrowDownLeft } from "lucide-react";
 
 export type PlatformPaymentRecord = {
   id: string;
@@ -40,20 +42,20 @@ export function PlatformBillingManager({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const totalRevenue = payments.reduce((sum, p) => sum + p.amountIdr, 0);
+  const totalRevenue = payments.reduce((sum, payment) => sum + payment.amountIdr, 0);
   const currentMonth = today.slice(0, 7);
   const monthRevenue = payments
-    .filter((p) => p.paidAt.startsWith(currentMonth))
-    .reduce((sum, p) => sum + p.amountIdr, 0);
+    .filter((payment) => payment.paidAt.startsWith(currentMonth))
+    .reduce((sum, payment) => sum + payment.amountIdr, 0);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setSuccess("");
 
-    const amt = Number(amountIdr);
+    const amount = Number(amountIdr);
     const months = Number(periodMonths);
-    if (!communityId || !Number.isSafeInteger(amt) || amt < 0 || !Number.isSafeInteger(months) || months < 1) {
+    if (!communityId || !Number.isSafeInteger(amount) || amount < 0 || !Number.isSafeInteger(months) || months < 1) {
       setError("Periksa komunitas, nominal, dan durasi bulan.");
       return;
     }
@@ -65,7 +67,7 @@ export function PlatformBillingManager({
         .insert({
           community_id: communityId,
           plan_code: planCode,
-          amount_idr: amt,
+          amount_idr: amount,
           period_months: months,
           paid_at: paidAt,
           notes: notes.trim(),
@@ -87,92 +89,90 @@ export function PlatformBillingManager({
     }
   }
 
+  const fieldClass = "h-10 rounded-xl border border-input bg-background px-3 text-sm";
+
   return (
-    <div className="mt-6 space-y-6">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Pendapatan Bulan Ini</p>
-          <p className="mt-1 text-xl font-bold text-emerald-700 dark:text-emerald-300">{formatIdr(monthRevenue)}</p>
+    <div className="mt-4 space-y-5">
+      <section className="rounded-2xl bg-[#20452f] p-4 text-white shadow-sm sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#f5c766]">Pendapatan platform · bulan ini</p>
+            <p className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">{formatIdr(monthRevenue)}</p>
+          </div>
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f5c766] text-[#263a2e]"><Wallet className="size-5" /></span>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Total Pendapatan Tercatat</p>
-          <p className="mt-1 text-xl font-bold">{formatIdr(totalRevenue)}</p>
+        <div className="mt-3 flex items-center justify-between border-t border-white/15 pt-2.5 text-[10px]">
+          <span className="text-white/75">Total tercatat</span>
+          <strong>{formatIdr(totalRevenue)}</strong>
         </div>
-      </div>
+        <p className="mt-2 text-[10px] text-white/75">{payments.length} pembayaran dalam riwayat terbaru.</p>
+      </section>
 
-      <form className="rounded-2xl border border-border bg-card p-4 sm:p-6" onSubmit={handleSubmit}>
-        <h2 className="font-semibold">Catat pembayaran langganan klub</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1.5 text-sm font-medium">
-            Komunitas
-            <select className="h-11 rounded-xl border border-input bg-background px-3" onChange={(e) => setCommunityId(e.target.value)} required value={communityId}>
-              {communities.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
+      <form className="rounded-2xl border border-[#eee7db] bg-card p-3.5 shadow-sm sm:p-5" onSubmit={handleSubmit}>
+        <div className="flex items-center gap-2 border-b border-border pb-3">
+          <span className="grid size-8 place-items-center rounded-lg bg-[#fff1dc] text-[#92540b]"><Receipt className="size-4" /></span>
+          <div><h2 className="text-sm font-extrabold">Catat pembayaran</h2><p className="text-[10px] text-muted-foreground">Pembayaran paket komunitas</p></div>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="grid gap-1.5 text-xs font-semibold">Komunitas
+            <select className={fieldClass} onChange={(event) => setCommunityId(event.target.value)} required value={communityId}>
+              {communities.map((community) => <option key={community.id} value={community.id}>{community.name}</option>)}
             </select>
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Paket
-            <select
-              className="h-11 rounded-xl border border-input bg-background px-3"
-              onChange={(e) => {
-                const code = e.target.value;
-                setPlanCode(code);
-                const found = plans.find((p) => p.code === code);
-                if (found?.monthlyPriceIdr !== null && found?.monthlyPriceIdr !== undefined) {
-                  setAmountIdr(String(found.monthlyPriceIdr * Math.max(1, Number(periodMonths) || 1)));
-                }
-              }}
-              value={planCode}
-            >
-              {plans.map((p) => (
-                <option key={p.code} value={p.code}>{p.name}</option>
-              ))}
+          <label className="grid gap-1.5 text-xs font-semibold">Paket
+            <select className={fieldClass} onChange={(event) => {
+              const code = event.target.value;
+              setPlanCode(code);
+              const selectedPlan = plans.find((plan) => plan.code === code);
+              if (selectedPlan?.monthlyPriceIdr !== null && selectedPlan?.monthlyPriceIdr !== undefined) {
+                setAmountIdr(String(selectedPlan.monthlyPriceIdr * Math.max(1, Number(periodMonths) || 1)));
+              }
+            }} value={planCode}>
+              {plans.map((plan) => <option key={plan.code} value={plan.code}>{plan.name}</option>)}
             </select>
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Nominal (Rp)
-            <input className="h-11 rounded-xl border border-input bg-background px-3" min={0} onChange={(e) => setAmountIdr(e.target.value)} required step={1} type="number" value={amountIdr} />
+          <label className="grid gap-1.5 text-xs font-semibold">Nominal (Rp)
+            <RupiahInput className={fieldClass} onValueChange={setAmountIdr} required value={amountIdr} />
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Durasi (bulan)
-            <input className="h-11 rounded-xl border border-input bg-background px-3" max={36} min={1} onChange={(e) => setPeriodMonths(e.target.value)} required type="number" value={periodMonths} />
+          <label className="grid gap-1.5 text-xs font-semibold">Durasi (bulan)
+            <input className={fieldClass} max={36} min={1} onChange={(event) => setPeriodMonths(event.target.value)} required type="number" value={periodMonths} />
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Tanggal bayar
-            <input className="h-11 rounded-xl border border-input bg-background px-3" onChange={(e) => setPaidAt(e.target.value)} required type="date" value={paidAt} />
+          <label className="grid gap-1.5 text-xs font-semibold">Tanggal bayar
+            <input className={fieldClass} onChange={(event) => setPaidAt(event.target.value)} required type="date" value={paidAt} />
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
-            Catatan <span className="font-normal text-muted-foreground">(opsional)</span>
-            <input className="h-11 rounded-xl border border-input bg-background px-3" maxLength={200} onChange={(e) => setNotes(e.target.value)} placeholder="Misal: Transfer BCA" value={notes} />
+          <label className="grid gap-1.5 text-xs font-semibold">Catatan <span className="font-normal text-muted-foreground">(opsional)</span>
+            <input className={fieldClass} maxLength={200} onChange={(event) => setNotes(event.target.value)} placeholder="Misal: Transfer BCA" value={notes} />
           </label>
         </div>
 
-        {error && <p className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
-        {success && <p className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{success}</p>}
-
-        <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto" disabled={isSaving} type="submit">
-          {isSaving ? "Menyimpan…" : "Simpan pembayaran"}
+        {error && <p className="mt-3 rounded-xl bg-destructive/10 px-3 py-2.5 text-xs text-destructive">{error}</p>}
+        {success && <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{success}</p>}
+        <button className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#f5c766] px-5 text-sm font-bold text-[#263a2e] disabled:opacity-60 sm:w-auto" disabled={isSaving || communities.length === 0} type="submit">
+          <CreditCard className="size-4" />{isSaving ? "Menyimpan…" : "Simpan pembayaran"}
         </button>
       </form>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Riwayat Pembayaran ({payments.length})</h2>
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <div><h2 className="text-sm font-extrabold">Riwayat pembayaran</h2><p className="text-[10px] text-muted-foreground">Pencatatan terbaru</p></div>
+          <span className="rounded-full bg-muted px-2 py-1 text-[10px] font-bold">{payments.length}</span>
+        </div>
         {payments.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground">
-            Belum ada pembayaran tercatat.
-          </p>
+          <p className="rounded-xl border border-dashed border-border bg-card p-5 text-center text-xs text-muted-foreground">Belum ada pembayaran tercatat.</p>
         ) : (
-          payments.map((p) => (
-            <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4" key={p.id}>
-              <div>
-                <h3 className="font-semibold">{p.communityName} · {p.planCode}</h3>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {new Date(`${p.paidAt}T00:00:00Z`).toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "UTC" })} · {p.periodMonths} bulan
-                  {p.notes && ` · ${p.notes}`}
-                </p>
+          payments.map((payment) => (
+            <article className="flex items-center justify-between gap-3 rounded-xl border border-[#eee7db] bg-card p-3 shadow-sm" key={payment.id}>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#e4f3e9] text-[#35694a]"><ArrowDownLeft className="size-4" /></span>
+                <div className="min-w-0">
+                  <h3 className="truncate text-xs font-extrabold">{payment.communityName} · {payment.planCode}</h3>
+                  <p className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <CalendarDays className="size-3 shrink-0" />{new Date(`${payment.paidAt}T00:00:00Z`).toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "UTC" })} · {payment.periodMonths} bulan
+                  </p>
+                  {payment.notes && <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{payment.notes}</p>}
+                </div>
               </div>
-              <p className="text-base font-bold text-emerald-700 dark:text-emerald-300">{formatIdr(p.amountIdr)}</p>
+              <p className="shrink-0 text-xs font-extrabold text-emerald-700 dark:text-emerald-300">{formatIdr(payment.amountIdr)}</p>
             </article>
           ))
         )}

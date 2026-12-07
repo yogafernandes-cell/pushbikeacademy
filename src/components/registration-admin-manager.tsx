@@ -28,10 +28,12 @@ const STATUS_BADGE: Record<string, { label: string; style: string }> = {
 
 export function RegistrationAdminManager({
   communityId,
+  communityName,
   publicRegistrationEnabled,
   registrations,
 }: {
   communityId: string;
+  communityName: string;
   publicRegistrationEnabled: boolean;
   registrations: AdminRegistrationItem[];
 }) {
@@ -41,6 +43,27 @@ export function RegistrationAdminManager({
   const [filterType, setFilterType] = useState<"all" | "trial" | "regular">("all");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copyMessage, setCopyMessage] = useState<string | null>(null);
+
+  function getRegistrationUrl() {
+    return `${window.location.origin}/communities/${communityId}/register`;
+  }
+
+  async function copyRegistrationLink() {
+    setCopyMessage(null);
+    try {
+      await navigator.clipboard.writeText(getRegistrationUrl());
+      setCopyMessage("Tautan pendaftaran berhasil disalin.");
+    } catch {
+      setCopyMessage("Tautan belum bisa disalin. Buka halaman pendaftaran lalu salin alamatnya dari browser.");
+    }
+  }
+
+  function shareRegistrationLink() {
+    const url = getRegistrationUrl();
+    const text = `Daftarkan anak ke ${communityName} melalui tautan ini: ${url}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  }
 
   const filtered = registrations.filter((r) =>
     filterType === "all" ? true : r.registration_type === filterType
@@ -166,6 +189,33 @@ export function RegistrationAdminManager({
             : "Buka Pendaftaran"}
         </button>
       </div>
+
+      <section className="rounded-2xl border border-[#d7e4d8] bg-[#f1f7f1] p-4 dark:border-[#2c4430] dark:bg-[#18251c]">
+        <h2 className="text-sm font-bold text-[#17211e] dark:text-[#edf2ee]">Alur utama: wali mendaftarkan anak</h2>
+        <p className="mt-1 text-xs leading-relaxed text-[#4a5550] dark:text-[#c7d4cb]">
+          Bagikan tautan ini. Wali masuk atau membuat akun, menambahkan profil anak, lalu memilih kelas. Admin meninjau pendaftaran yang perlu verifikasi. Tambah Rider manual dipakai untuk data lama atau membantu wali yang terkendala.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#21452f] px-4 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#e76245]"
+            disabled={!publicRegistrationEnabled}
+            onClick={copyRegistrationLink}
+            type="button"
+          >
+            Salin tautan pendaftaran
+          </button>
+          <button
+            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#cbd8cb] bg-white px-4 text-xs font-bold text-[#21452f] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#385241] dark:bg-[#1b2420] dark:text-[#d5ead8]"
+            disabled={!publicRegistrationEnabled}
+            onClick={shareRegistrationLink}
+            type="button"
+          >
+            Bagikan via WhatsApp
+          </button>
+        </div>
+        {!publicRegistrationEnabled && <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">Aktifkan pendaftaran mandiri di atas sebelum membagikan tautan.</p>}
+        {copyMessage && <p aria-live="polite" className="mt-2 text-xs text-[#355f39] dark:text-[#9bd598]">{copyMessage}</p>}
+      </section>
 
       <div className="flex flex-wrap items-center gap-2">
         {(

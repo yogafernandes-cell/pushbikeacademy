@@ -22,9 +22,10 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
    - Landing membaca harga dan batas paket aktif dari `subscription_plans`; harga tidak disalin sebagai angka tetap di kode landing.
 10. Admin komunitas mengajukan paket dan durasi. Super Admin mengonfirmasi pembayaran manual sebelum permintaan disetujui dan paket menjadi aktif; aktivasi manual dari panel Super Admin juga harus memilih durasi. Tidak ada pembayaran otomatis. Paket yang sama boleh diminta untuk memperpanjang langganan.
 11. Paket dengan batas lebih rendah hanya dapat diaktifkan jika jumlah Rider aktif dan pelatih tidak melewati batasnya.
-12. Komunitas yang diarsipkan tidak dapat diakses anggotanya, tetapi semua data disimpan. Super Admin dapat memulihkan komunitas.
+12. Komunitas yang diarsipkan tidak dapat diakses anggotanya, tetapi semua data disimpan dan Super Admin dapat memulihkannya. Super Admin juga dapat menghapus komunitas secara permanen setelah mengetik nama yang persis; ini menghapus data operasional, file klub, dan catatan pembayaran paket komunitas. Akun login wali/admin dan profil anak yang dimiliki wali tetap ada. Audit penghapusan dan klaim trial tetap dipertahankan. Tindakan ini tidak dapat dibatalkan.
 13. Setiap akun hanya mendapat satu kali trial gratis untuk membuat satu komunitas. Jatah tetap terpakai setelah trial berakhir, komunitas diarsipkan, atau paketnya ditingkatkan.
 14. Klub yang dibuat Super Admin tetap mendapat trial 30 hari, tetapi tidak memakai `community_trial_claims` milik Super Admin.
+15. Tombol paket berbayar pada landing menyimpan pilihan `komunitas` atau `akademi` melewati daftar/masuk. Jika akun punya satu komunitas yang owner-nya, langsung buka halaman Langganan dengan pilihan itu terpilih; jika punya beberapa, minta akun memilih komunitas. Jika belum punya komunitas, buat komunitas Trial terlebih dahulu selama jatah trial tersedia, lalu lanjutkan ke pengajuan paket. Admin yang bukan owner meminta owner komunitas mengajukan paket. Paket tetap menunggu konfirmasi pembayaran manual Super Admin.
 
 ## 2. Peran dan keanggotaan
 1. Satu akun boleh punya peran berbeda di komunitas berbeda, dan lebih dari satu peran di satu komunitas (misal coach sekaligus parent).
@@ -33,7 +34,9 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 4. Admin dapat menautkan akun wali yang sudah ada atau mengundang akun baru saat membuat Rider. Admin dapat menautkan atau mengundang pelatih dari halaman Anggota, lalu mencatat gender opsional dan nama komunitas asal secara bebas pada keanggotaan coach itu. Penulisan komunitas asal hanya mengubah keanggotaan di komunitas yang sedang dibuka. Tautan undangan yang kedaluwarsa dapat dikirim ulang sebagai magic link untuk akun yang belum terverifikasi.
 5. Admin dapat mencabut peran anggota di komunitas. Pencabutan wali melepas tautan ke Rider; pencabutan pelatih melepas penugasan kelas. Akun Auth dan riwayat tetap tersimpan. Admin tidak dapat mencabut perannya sendiri atau menghapus admin terakhir komunitas.
 6. Orang tua perlu akun terverifikasi dan nomor WhatsApp sebelum mendaftar. Mereka hanya dapat memilih kelas yang dibuka komunitas. Trial dan pendaftaran berbayar perlu tindak lanjut admin; pendaftaran reguler gratis langsung aktif bila masih ada kapasitas.
-7. Setelah login, akun dengan beberapa konteks akses memilih Super Admin, Admin, Coach, atau Orang tua/Wali beserta komunitasnya. Akun dengan satu konteks langsung diarahkan ke halaman awal konteks tersebut. Pilihan ini tidak mengubah role atau hak akses.
+7. **Alur utama Rider baru:** wali membuat akun/profil anak lalu mendaftarkan anak ke kelas komunitas melalui pendaftaran mandiri. Admin membagikan tautan pendaftaran dan meninjau antrean; admin tidak perlu membuat ulang Rider yang sudah didaftarkan wali.
+8. **Tambah Rider manual oleh admin** hanya untuk data lama atau membantu wali yang terkendala. Admin memeriksa Pendaftaran Masuk lebih dulu agar tidak membuat data ganda, lalu menautkan akun wali yang ada atau mengundang wali. Tanpa wali tertaut, data Rider tidak terlihat dari akun wali. Coach tidak membuat Rider; Rider tidak memiliki akun login sendiri.
+9. Setelah login, akun dengan beberapa konteks akses memilih Super Admin, Admin, Coach, atau Orang tua/Wali beserta komunitasnya. Akun dengan satu konteks langsung diarahkan ke halaman awal konteks tersebut. Pilihan ini tidak mengubah role atau hak akses.
 
 ### Pendaftaran kelas dan Free Trial
 1. Jenis pendaftaran (`regular` atau `trial`) ditetapkan saat permintaan dibuat dan tidak dapat diubah sesudahnya.
@@ -82,12 +85,14 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 3. Admin/coach mengelompokkan Rider yang ikut dengan label kategori lapangan bebas per sesi dan mencatat kehadiran (`present`, `excused`, `sick`, `absent`). Wali tidak dapat mengubah kategori atau kehadiran.
 4. Setelah waktu mulai lewat, sesi berpindah dari daftar mendatang ke riwayat secara otomatis. Detail sesi lampau tidak dapat diubah atau dihapus; admin/coach tetap dapat melengkapi kategori dan kehadiran. Sesi mendatang dapat dibatalkan dengan mempertahankan RSVP.
 5. Undangan dapat dibagikan secara manual ke WhatsApp. Tidak ada pesan WhatsApp otomatis.
+6. Admin memilih satu Coach aktif dari komunitas sebagai penanggung jawab setiap jadwal baru dan dapat mengganti penugasan pada jadwal mendatang. Coach yang membuat jadwal otomatis menjadi penanggung jawabnya sendiri. Coach hanya dapat melihat dan mengelola jadwal serta roster yang ditugaskan kepadanya; wali dapat melihat nama Coach pada jadwal. Jadwal lama yang belum memiliki Coach tetap terlihat oleh seluruh Coach sampai admin menugaskannya.
 
 ## 7. Iuran
 1. Admin membuat tagihan per anak (judul, jumlah dalam rupiah, jatuh tempo).
 2. Status: `unpaid`, `paid`, `void`. Admin mengubah ke `paid` setelah konfirmasi manual dan `paid_at` diisi.
 3. **Terlambat** = `unpaid` dan `due_date` sudah lewat (dihitung).
 4. Orang tua hanya melihat tagihan anaknya. Pengingat lewat WhatsApp: MVP berupa tombol yang membuka WhatsApp dengan pesan siap kirim (belum otomatis).
+5. Semua admin komunitas dapat melihat dan mengelola Buku Kas serta bukti transaksi kas. Pengaturan komunitas dan langganan tetap dikelola owner komunitas.
 
 ## 8. Catatan pelatih dan rekomendasi latihan
 1. Catatan pelatih punya penanda `visible_to_parent`. Default **terlihat**; pelatih dapat menyembunyikannya (catatan internal).

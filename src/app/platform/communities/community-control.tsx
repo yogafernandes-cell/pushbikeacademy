@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Bike, Check, ChevronDown } from "lucide-react";
+import { DeleteCommunityDialog } from "./delete-community-dialog";
 import {
   archivePlatformCommunity,
   restoreArchivedCommunity,
@@ -332,6 +333,9 @@ export function CommunityControl({
           )}
         </>
       )}
+      <div className="border-t border-border pt-3">
+        <DeleteCommunityDialog communityId={community.id} communityName={community.name} />
+      </div>
       {whatsAppUrl && (
         <a
           className="inline-flex min-h-8 items-center rounded-lg border border-emerald-600/30 px-2.5 text-[9px] font-semibold text-emerald-800 transition hover:bg-emerald-50 dark:text-emerald-200 dark:hover:bg-emerald-950/40"

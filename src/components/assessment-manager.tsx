@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { InlineLoader } from "@/components/page-loader";
 import { createClient } from "@/lib/supabase/client";
+import { FormModal } from "@/components/form-modal";
 
 export type AssessmentIndicatorType = "score" | "checklist" | "rubric" | "measured";
 export type AssessmentDirection = "higher_better" | "lower_better";
@@ -244,6 +245,7 @@ function AssessmentEntry({ communityId, student, indicator, userId, isAdmin, can
   const [value, setValue] = useState("");
   const [conditionNote, setConditionNote] = useState("");
   const [editingResult, setEditingResult] = useState<AssessmentResult | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [history, setHistory] = useState<AssessmentResult[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -332,6 +334,7 @@ function AssessmentEntry({ communityId, student, indicator, userId, isAdmin, can
     setConditionNote(result.condition_note ?? "");
     setErrorMessage("");
     setSuccessMessage("");
+    setFormOpen(true);
   }
 
   function cancelCorrection() {
@@ -339,6 +342,7 @@ function AssessmentEntry({ communityId, student, indicator, userId, isAdmin, can
     setValue("");
     setConditionNote("");
     setErrorMessage("");
+    setFormOpen(false);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -382,6 +386,7 @@ function AssessmentEntry({ communityId, student, indicator, userId, isAdmin, can
       setEditingResult(null);
       setValue("");
       setConditionNote("");
+      setFormOpen(false);
       await refreshHistory();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
@@ -437,7 +442,10 @@ function AssessmentEntry({ communityId, student, indicator, userId, isAdmin, can
         )}
       </div>
 
-      <form className="rounded-2xl border border-border bg-card p-5 sm:p-6" onSubmit={handleSubmit}>
+      {canWrite && <button className={`${buttonClassName} mt-5`} onClick={() => setFormOpen(true)} type="button">Catat penilaian</button>}
+      {successMessage && <p aria-live="polite" className="mt-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{successMessage}</p>}
+      <FormModal open={formOpen} onClose={() => setFormOpen(false)} title={editingResult ? "Koreksi penilaian" : "Catat penilaian"} description={`${student.name} · ${indicator.name}`}>
+      <form className="p-1" onSubmit={handleSubmit}>
         <h3 className="font-semibold">{editingResult ? "Koreksi penilaian" : "Catat penilaian"}</h3>
         {editingResult && <p className="mt-1 text-sm text-muted-foreground">Waktu asli penilaian tetap dipakai saat koreksi.</p>}
 
@@ -496,6 +504,7 @@ function AssessmentEntry({ communityId, student, indicator, userId, isAdmin, can
           {editingResult && <button className={secondaryButtonClassName} disabled={isSaving} onClick={cancelCorrection} type="button">Batal koreksi</button>}
         </div>
       </form>
+      </FormModal>
 
       <section aria-labelledby="assessment-history-heading" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -629,6 +638,7 @@ type BulkValueMap = Record<string, string>; // studentId -> value string
 function BulkAssessmentForm({ communityId, classes, indicators, userId, canWrite }: BulkAssessmentFormProps) {
   const [bulkClassId, setBulkClassId] = useState("");
   const [bulkIndicatorId, setBulkIndicatorId] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
   const [values, setValues] = useState<BulkValueMap>({});
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -733,6 +743,7 @@ function BulkAssessmentForm({ communityId, classes, indicators, userId, canWrite
       }
       setSuccessMessage(`${rows.length} penilaian berhasil disimpan.`);
       setValues({});
+      setFormOpen(false);
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
     } finally {
@@ -810,7 +821,11 @@ function BulkAssessmentForm({ communityId, classes, indicators, userId, canWrite
               Belum ada Rider aktif di kelas ini.
             </p>
           ) : configReady && canWrite ? (
-            <form className="mt-4" onSubmit={handleBulkSave}>
+            <>
+            <button className={`${buttonClassName} mt-4`} onClick={() => setFormOpen(true)} type="button">Input nilai Rider</button>
+            {successMessage && <p aria-live="polite" className="mt-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{successMessage}</p>}
+            <FormModal open={formOpen} onClose={() => setFormOpen(false)} title="Penilaian massal" description={`${selectedClass.name} · ${selectedIndicator.name}`}>
+            <form className="p-1" onSubmit={handleBulkSave}>
               <div className="mb-3 flex items-center justify-between gap-2">
                 <p className="text-sm font-medium">
                   {indicatorTypeLabel(selectedIndicator.type)}
@@ -896,6 +911,8 @@ function BulkAssessmentForm({ communityId, classes, indicators, userId, canWrite
               </div>
               <p className="mt-3 text-xs text-muted-foreground">Rider yang kolom nilainya kosong tidak akan disimpan.</p>
             </form>
+            </FormModal>
+            </>
           ) : null}
         </>
       )}

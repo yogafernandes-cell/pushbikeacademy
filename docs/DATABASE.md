@@ -12,10 +12,12 @@ Durasi pengajuan paket 1/3/6/12 bulan, snapshot harga, dan masa akhir langganan 
 Gender profil dan komunitas asal coach per keanggotaan ditambahkan di `supabase/migrations/20261205110000_add_coach_profile_details.sql`.
 Paket harga publik untuk landing dibaca melalui `get_public_subscription_plans()`; trial tanpa biaya di kelas dan promosi waitlist ditangani oleh `supabase/migrations/20261203090000_align_trial_and_public_plan_pricing.sql`.
 Latihan komunitas per tanggal, RSVP per Rider, kategori lapangan, dan kehadiran ditambahkan di `supabase/migrations/20261203130000_community_training_events.sql`.
-Policy tulis kas owner-only dan pembaruan invoice beserta entri kas atomik ditambahkan di `supabase/migrations/20261206160000_restore_cashbook_owner_access_and_atomic_invoice_posting.sql`.
+Coach penanggung jawab per latihan komunitas, pembatasan akses roster ke Coach yang ditugaskan, dan direktori Coach aman per komunitas ditambahkan di `supabase/migrations/20261207140000_assign_community_training_coach.sql`.
+Pembaruan invoice beserta entri kas atomik ditambahkan di `supabase/migrations/20261206160000_restore_cashbook_owner_access_and_atomic_invoice_posting.sql`; akses Buku Kas untuk semua admin komunitas menggantikan policy owner-only melalui `supabase/migrations/20261207130000_community_admin_cashbook_access.sql`.
 Hubungan banyak-ke-banyak wali–Rider, status undangan per hubungan, dan fungsi akses wali ditambahkan di `supabase/migrations/20261206110000_parent_guardian_links_and_invitations.sql`.
 Pembatasan baca profil wali dan penegakan mode hanya-baca untuk perubahan relasi wali ditambahkan di `supabase/migrations/20261206130000_harden_guardian_profile_access.sql`.
 Check-in absensi kelas melalui QR wali ditambahkan di `supabase/migrations/20261206140000_guardian_qr_attendance_checkin.sql`; kode mentah tidak disimpan dan tabel kode QR tidak dapat dibaca langsung oleh pengguna.
+Penghapusan permanen komunitas oleh Super Admin dengan konfirmasi nama dan audit log ditambahkan di `supabase/migrations/20261207120000_delete_community_platform_admin.sql`; data tenant dihapus, tetapi akun Auth, profil anak milik wali, klaim trial, dan audit event tetap dipertahankan. File bucket klub dihapus server-side sebelum RPC penghapusan permanen.
 Batas akses Coach ke kelas yang ditugaskan, sesi pengganti, Rider, dan foto privat diperketat di `supabase/migrations/20261206150000_limit_coach_access_to_assigned_classes.sql`.
 Jatah satu trial komunitas per akun dan pencatatan pemakaiannya di `community_trial_claims` ditambahkan di `supabase/migrations/20261203110000_limit_trial_community_to_one_per_account.sql`.
 Provisioning klub oleh Super Admin melalui email admin pertama ditambahkan di `supabase/migrations/20261207100000_platform_admin_community_provisioning.sql`; klub memakai trial standar 30 hari dan tidak mengurangi jatah trial Super Admin.
@@ -62,7 +64,7 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | `sessions` | Pertemuan kelas pada tanggal tertentu (unik per kelas dan tanggal) |
 | `attendances` | Absensi per pertemuan per anak (unik per pertemuan dan anak) |
 | `attendance_checkin_codes` | Hash kode QR sesi yang kedaluwarsa dalam dua jam; hanya fungsi database yang dapat membuat atau memvalidasinya |
-| `community_trainings` | Latihan komunitas satu kali dengan waktu, lokasi, detail, dan status pembatalan; sesi lampau tetap menjadi riwayat |
+| `community_trainings` | Latihan komunitas satu kali dengan waktu, lokasi, detail, status pembatalan, dan satu `coach_user_id` penanggung jawab; sesi lampau tetap menjadi riwayat |
 | `community_training_participants` | RSVP per sesi per Rider, kategori lapangan bebas, dan status kehadiran; wali hanya dapat membaca data Rider miliknya |
 
 ### Inventaris dan event
@@ -75,7 +77,7 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | `cash_transactions` | Pemasukan dan pengeluaran komunitas, termasuk kategori, nominal, tanggal, bukti transaksi, dan kaitan ke tagihan |
 
 Catatan: `memberships` mengatur keanggotaan akun dan perannya di komunitas (`admin`, `coach`, atau `parent`). Skema saat ini belum punya status member/non-member untuk Rider. `students.is_active` hanya menandai Rider aktif atau nonaktif.
-`communities.archived_at` menyimpan waktu arsip. Baris komunitas dan seluruh data turunannya tidak dihapus; anggota kehilangan akses sampai Super Admin memulihkan komunitas.
+`communities.archived_at` menyimpan waktu arsip yang bisa dipulihkan. Penghapusan permanen hanya melalui `delete_community(uuid, text)` dengan role Super Admin dan nama yang cocok; fungsi menghapus consent, pendaftaran, hasil penilaian, level/kurikulum, lalu menghapus baris komunitas agar data turunan tenant ikut cascade. Klaim trial menjadi tidak terkait komunitas, audit event tetap ada tanpa target FK, dan akun/profil anak milik wali tidak dihapus.
 Logo disimpan sebagai WebP di bucket publik `community-logos`, pada folder berdasarkan ID komunitas. Aplikasi menerima PNG, JPEG, atau WebP hingga 20 MB sebelum mengompresnya; file hasil maksimal 2 MB. URL logo dapat dibuka publik; hanya admin komunitas yang aktif dan dapat menulis yang boleh mengunggah atau menghapus file.
 
 ### Iuran

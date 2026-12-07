@@ -20,6 +20,7 @@ Kode aksi: **R** = baca, **C** = tambah, **U** = ubah, **D** = hapus, **–** = 
 - `update_coach_member_details(community_id, coach_user_id, gender, origin_community_name)`: hanya admin komunitas yang masih bisa menulis dapat memperbarui gender profil coach dan komunitas asal pada keanggotaannya. Gender dapat dibaca mengikuti aturan baca profil anggota; komunitas asal hanya dapat dibaca melalui keanggotaan komunitasnya.
 - `create_attendance_checkin_code(community_id, class_id)`: coach yang ditugaskan ke kelas atau admin komunitas membuat QR sesi hari ini; kode acak hanya dikembalikan sekali dan kedaluwarsa maksimal dua jam.
 - `get_attendance_checkin_students(checkin_code)` dan `submit_attendance_checkin(checkin_code, student_id)`: wali yang sudah login hanya melihat Rider tertaut dan terdaftar di kelas sesi yang sama. Fungsi pencatatan memeriksa ulang kode, hubungan wali, pendaftaran kelas, tanggal sesi, dan status komunitas; wali tidak mendapat izin tulis langsung ke tabel absensi.
+- `get_community_training_coaches(community_id)`: admin, Coach, dan wali yang menjadi anggota komunitas dapat melihat nama Coach komunitas untuk memilih atau mengenali penanggung jawab jadwal. Fungsi hanya mengembalikan ID dan nama Coach dalam komunitas yang dapat dibaca.
 - Undangan akun baru hanya boleh diproses di server setelah memeriksa sesi admin komunitas dan status komunitas. Supabase service-role key hanya berada di environment server dan tidak boleh dikirim ke browser.
 - Logo dikompres menjadi WebP lalu disimpan di bucket publik `community-logos`: URL gambar dapat dibaca publik, tetapi upload dan hapus file dibatasi melalui RLS Storage ke admin komunitas yang masih dapat menulis di komunitas tersebut. File harus berada di folder ID komunitasnya sendiri.
 Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tidak boleh membocorkan data.
@@ -36,7 +37,7 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 |---|---|---|---|---|
 | `profiles` | R U | R (anggota komunitasnya) | R (miliknya sendiri) | R U (miliknya sendiri) |
 | `platform_admins` | R C D | – | – | – |
-| `communities` | R C U (arsip/pulih, tanpa hapus permanen) | R U (hanya nama, logo, settings; arsip lewat fungsi khusus) | R | R |
+| `communities` | R C U D (hapus permanen hanya lewat RPC nama-terkonfirmasi) | R U (hanya nama, logo, settings; arsip lewat fungsi khusus) | R | R |
 | `storage.objects` (bucket `community-logos`) | – | C D (folder komunitas sendiri, saat komunitas dapat ditulis) | – | – |
 | `memberships` | R C U D | R C U D (komunitasnya; tidak boleh membuat Super Admin) | R (miliknya) | R (miliknya) |
 | `curricula` | R C U | R C U (komunitasnya) | R | R |
@@ -49,13 +50,13 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 | `enrollments` | R C U D | R C U D | R (kelasnya) | R (anaknya) |
 | `sessions` | R C U D | R C U D | R C U (kelasnya) | R (kelas anaknya) |
 | `attendances` | R C U D | R C U D | R C U (kelasnya atau sesi pengganti yang ditetapkan) | R (anaknya), C (hanya lewat check-in QR) |
-| `community_trainings` | R | R C U | R C U | R |
-| `community_training_participants` | R | R U (komunitasnya) | R U (komunitasnya) | R C U (Rider sendiri; hanya RSVP) |
+| `community_trainings` | R | R C U | R C U (jadwal yang ditugaskan; jadwal lama tanpa Coach tetap terlihat) | R |
+| `community_training_participants` | R | R U (komunitasnya) | R U (jadwal yang ditugaskan; jadwal lama tanpa Coach tetap terlihat) | R C U (Rider sendiri; hanya RSVP) |
 | `community_inventory`, `inventory_loans`, `community_borrowed_items` | â€“ | R C U D | R C U D | â€“ |
 | `race_events` | â€“ | R C U D | R C U D | R |
 | `invoices` | R C U D | R C U D | – | R (anaknya) |
-| `cash_transactions` | – | R C U D (hanya pemilik komunitas) | – | – |
-| `storage.objects` (bucket `cash-receipts`) | – | R C D (hanya pemilik komunitas; tulis saat komunitas aktif) | – | – |
+| `cash_transactions` | – | R C U D (admin komunitas; tulis saat komunitas aktif) | – | – |
+| `storage.objects` (bucket `cash-receipts`) | – | R C D (admin komunitas; tulis saat komunitas aktif) | – | – |
 | `assessment_results` | R C U D | R C U D | R C U D (anak di kelasnya; D hanya miliknya) | R (anaknya) |
 | `coach_notes` | R C U D | R C U D | R C U D (anak di kelasnya; U dan D hanya miliknya) | R (anaknya, **hanya** `visible_to_parent = true`) |
 | `exercises` | R C U D | R C U D | R C U D (komunitasnya) | R |
@@ -67,6 +68,7 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 - Profil anggota lain hanya dapat dibaca admin dan coach yang berbagi komunitas dengannya; wali hanya dapat membaca profil akunnya sendiri. `student_guardians` tetap menampilkan hanya relasi wali yang sedang masuk, dan perubahan relasi admin ditolak saat komunitas hanya-baca.
 - Coach hanya dapat membaca dan mengubah data Rider yang terdaftar di kelas yang ditugaskan kepadanya atau sesi yang mencatatnya sebagai coach pengganti. Hanya admin yang dapat mengelola struktur kurikulum dan membaca direktori profil anggota.
 - Orang tua dapat melihat semua undangan latihan komunitas, tetapi hanya melihat dan mengubah RSVP Rider yang tertaut ke akunnya. Admin/coach dapat melihat daftar peserta dan mengatur kategori lapangan serta kehadiran; nama peserta untuk roster coach hanya dibuka melalui fungsi database yang memeriksa peran dan komunitas.
+- Setiap jadwal baru memiliki satu Coach penanggung jawab dari komunitasnya. Coach hanya mengelola jadwal dan roster yang ditugaskan kepadanya; admin dapat memilih atau mengganti Coach. Wali dapat melihat nama Coach yang ditugaskan. Jadwal lama tanpa penugasan tetap terlihat bagi semua Coach sampai admin menetapkannya.
 - Check-in QR untuk absensi kelas hanya menerima sesi tanggal hari ini. Kode lama dicabut ketika QR baru dibuat untuk sesi yang sama; foto QR tetap memerlukan login wali dan hanya mengizinkan Rider tertaut yang terdaftar di kelas.
 - Data Rider tidak dihapus permanen. Admin dan Super Admin menonaktifkan Rider dengan `is_active = false`.
 - **Orang tua tidak boleh mengubah** apa pun selain profilnya sendiri (MVP).
@@ -81,6 +83,8 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 - **Tautan RacePushbike (nanti):** `students.racepushbike_rider_id` hanya boleh diisi atas persetujuan orang tua.
 - Kolom sensitif (`communities.status`, `trial_ends_at`, `plan`) hanya bisa diubah Super Admin atau fungsi sistem.
 - Arsip komunitas dilakukan melalui fungsi server yang memeriksa admin komunitas atau Super Admin. Pemulihan hanya dapat dilakukan Super Admin.
+- Penghapusan permanen komunitas hanya lewat `delete_community(community_id, expected_name)`, yang memeriksa Super Admin dan kecocokan nama di database, mempertahankan audit event serta klaim trial, dan menghapus data tenant. File Storage dibersihkan server-side sebelum pemanggilan RPC penghapusan permanen; akses ini tidak memakai client browser.
+- Semua admin komunitas dapat membaca dan mengelola Buku Kas serta bukti transaksi kas. Pengaturan komunitas dan langganan tetap khusus owner.
 - Batas Rider dan pelatih diperiksa trigger database; perubahan paket diproses Super Admin melalui fungsi review dan konfirmasi manual.
 
 ## Tes wajib (checklist kebocoran antar komunitas)

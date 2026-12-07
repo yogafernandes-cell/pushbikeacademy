@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { FormModal } from "@/components/form-modal";
 
 export type InventoryItemRecord = {
   id: string;
@@ -59,6 +60,7 @@ export function InventoryManager({
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<"items" | "loans" | "community-borrowed">(initialTab);
+  const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [totalQty, setTotalQty] = useState("1");
@@ -117,6 +119,7 @@ export function InventoryManager({
       setTotalQty("1");
       setNotes("");
       setSuccess("Alat berhasil ditambahkan ke inventaris.");
+      setCreateOpen(false);
       router.refresh();
     } finally {
       setIsSaving(false);
@@ -160,6 +163,7 @@ export function InventoryManager({
       setLoanQty("1");
       setLoanNotes("");
       setSuccess("Peminjaman alat berhasil dicatat.");
+      setCreateOpen(false);
       router.refresh();
     } finally {
       setIsSaving(false);
@@ -210,6 +214,7 @@ export function InventoryManager({
       setEventOrSource("");
       setBorrowedItemNotes("");
       setSuccess("Barang pinjaman komunitas berhasil dicatat.");
+      setCreateOpen(false);
       router.refresh();
     } finally {
       setIsSaving(false);
@@ -278,7 +283,11 @@ export function InventoryManager({
       {tab === "items" ? (
         <>
           {canWrite && (
-            <form className="rounded-2xl border border-border bg-card p-4 sm:p-6" onSubmit={handleAddItem}>
+            <>
+            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setCreateOpen(true)} type="button">Tambah alat</button>
+            <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Tambah alat inventaris">
+            {error && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
+            <form className="p-1" onSubmit={handleAddItem}>
               <h2 className="font-semibold">Tambah alat inventaris</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="grid gap-1.5 text-sm font-medium">
@@ -304,6 +313,8 @@ export function InventoryManager({
                 {isSaving ? "Menyimpan…" : "Tambah alat"}
               </button>
             </form>
+            </FormModal>
+            </>
           )}
 
           <div className="space-y-3">
@@ -345,7 +356,11 @@ export function InventoryManager({
       ) : tab === "loans" ? (
         <>
           {canWrite && items.length > 0 && (
-            <form className="rounded-2xl border border-border bg-card p-4 sm:p-6" onSubmit={handleAddLoan}>
+            <>
+            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setCreateOpen(true)} type="button">Catat peminjaman alat</button>
+            <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Catat peminjaman alat">
+            {error && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
+            <form className="p-1" onSubmit={handleAddLoan}>
               <h2 className="font-semibold">Catat peminjaman alat</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="grid gap-1.5 text-sm font-medium">
@@ -380,6 +395,8 @@ export function InventoryManager({
                 {isSaving ? "Menyimpan…" : "Catat pinjaman"}
               </button>
             </form>
+            </FormModal>
+            </>
           )}
 
           <div className="space-y-3">
@@ -419,7 +436,11 @@ export function InventoryManager({
       ) : (
         <>
           {canWrite && (
-            <form className="rounded-2xl border border-border bg-card p-4 sm:p-6" onSubmit={handleAddCommunityBorrowedItem}>
+            <>
+            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setCreateOpen(true)} type="button">Catat barang pinjaman</button>
+            <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Catat barang pinjaman komunitas">
+            {error && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
+            <form className="p-1" onSubmit={handleAddCommunityBorrowedItem}>
               <h2 className="font-semibold">Catat barang pinjaman untuk komunitas</h2>
               <p className="mt-1 text-sm text-muted-foreground">Untuk barang yang dipinjam atau disewa komunitas, misalnya untuk event atau lomba.</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -448,6 +469,8 @@ export function InventoryManager({
                 {isSaving ? "Menyimpan…" : "Catat barang"}
               </button>
             </form>
+            </FormModal>
+            </>
           )}
 
           <div className="space-y-3">

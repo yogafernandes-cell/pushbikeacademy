@@ -39,14 +39,14 @@ export function MemberControls({ communityId, member, canWrite, canRevoke, servi
   const invitationPending = roleIsInvitable && member.emailConfirmed === false;
 
   return (
-    <article className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+    <article className="rounded-xl border border-[#eee7db] bg-[#faf9f6] p-3 shadow-sm dark:border-border dark:bg-background sm:p-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="break-words font-semibold">{member.fullName || "Nama belum diisi"}</h2>
-            <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{roleLabels[member.role]}</span>
-            {invitationPending && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-950 dark:bg-amber-950 dark:text-amber-100">Menunggu verifikasi</span>}
-            {member.emailConfirmed === true && <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">Akun aktif</span>}
+            <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold dark:bg-card">{roleLabels[member.role]}</span>
+            {invitationPending && <span className="rounded-full bg-[#fff1dc] px-2.5 py-1 text-[10px] font-bold text-[#92540b] dark:bg-amber-950 dark:text-amber-100">Menunggu verifikasi</span>}
+            {member.emailConfirmed === true && <span className="rounded-full bg-[#e4f3e9] px-2.5 py-1 text-[10px] font-bold text-[#35694a] dark:bg-emerald-950 dark:text-emerald-100">Akun aktif</span>}
           </div>
           <p className="mt-2 break-all text-sm text-muted-foreground">{member.email ?? "Email/status akun tidak tersedia"}</p>
           {member.role === "coach" && (member.gender || member.originCommunityName) && (

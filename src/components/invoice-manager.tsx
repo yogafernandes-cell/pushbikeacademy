@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { downloadCsv } from "@/lib/csv";
 import { prepareProofFile } from "@/lib/images/prepare-proof-file";
+import { FormModal } from "@/components/form-modal";
+import { RupiahInput } from "@/components/rupiah-input";
 
 export type InvoiceStatus = "unpaid" | "paid" | "void";
 
@@ -100,6 +102,7 @@ export function InvoiceManager({
 }: InvoiceManagerProps) {
   const router = useRouter();
   const [tab, setTab] = useState<"single" | "bulk">("single");
+  const [createOpen, setCreateOpen] = useState(false);
   const [studentId, setStudentId] = useState("");
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
@@ -109,6 +112,20 @@ export function InvoiceManager({
   const [uploadingProofId, setUploadingProofId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+
+  useEffect(() => {
+    const syncFromHash = () => setCreateOpen(window.location.hash === "#add-invoice");
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
+  }, []);
+
+  function closeCreateModal() {
+    setCreateOpen(false);
+    if (window.location.hash === "#add-invoice") {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    }
+  }
 
   async function createInvoice(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -148,6 +165,7 @@ export function InvoiceManager({
       setAmount("");
       setDueDate("");
       setSuccessMessage("Tagihan berhasil dibuat.");
+      closeCreateModal();
       router.refresh();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
@@ -277,7 +295,18 @@ export function InvoiceManager({
   return (
     <div className="mt-8 space-y-8">
       {isAdmin && canWrite && (
-        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <>
+        <button
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+          id="add-invoice"
+          onClick={() => setCreateOpen(true)}
+          type="button"
+        >
+          Catat iuran
+        </button>
+        <FormModal open={createOpen} onClose={closeCreateModal} title="Catat iuran" description="Buat tagihan untuk satu Rider atau beberapa Rider sekaligus.">
+        <div className="rounded-2xl border border-border bg-card p-2 sm:p-4">
+          {errorMessage && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
           <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
             <button
               className={`rounded-lg px-4 py-2 text-sm font-medium transition ${tab === "single" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
@@ -330,14 +359,11 @@ export function InvoiceManager({
 
                   <label className="grid gap-2 text-sm font-medium">
                     Jumlah (rupiah)
-                    <input
+                    <RupiahInput
                       className="h-11 rounded-xl border border-input bg-background px-3"
                       disabled={isCreating}
-                      min={1}
-                      onChange={(event) => setAmount(event.target.value)}
+                      onValueChange={setAmount}
                       required
-                      step={1}
-                      type="number"
                       value={amount}
                     />
                   </label>
@@ -371,6 +397,7 @@ export function InvoiceManager({
             <BulkInvoiceForm
               classes={classes}
               communityId={communityId}
+              onCreated={closeCreateModal}
               router={router}
               setErrorMessage={setErrorMessage}
               setSuccessMessage={setSuccessMessage}
@@ -378,6 +405,8 @@ export function InvoiceManager({
             />
           )}
         </div>
+        </FormModal>
+        </>
       )}
 
       <section aria-labelledby="invoice-list-heading">
@@ -538,6 +567,7 @@ function BulkInvoiceForm({
   communityId,
   students,
   classes,
+  onCreated,
   setErrorMessage,
   setSuccessMessage,
   router,
@@ -545,6 +575,7 @@ function BulkInvoiceForm({
   communityId: string;
   students: InvoiceStudentOption[];
   classes: InvoiceClassOption[];
+  onCreated: () => void;
   setErrorMessage: (v: string) => void;
   setSuccessMessage: (v: string) => void;
   router: ReturnType<typeof useRouter>;
@@ -600,6 +631,7 @@ function BulkInvoiceForm({
       setBulkDueDate("");
       setBulkTarget("all");
       setSuccessMessage(`${targetStudentIds.length} tagihan berhasil dibuat.`);
+      onCreated();
       router.refresh();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
@@ -648,14 +680,11 @@ function BulkInvoiceForm({
 
             <label className="grid gap-2 text-sm font-medium">
               Jumlah (rupiah)
-              <input
+              <RupiahInput
                 className="h-11 rounded-xl border border-input bg-background px-3"
                 disabled={isSaving}
-                min={1}
-                onChange={(event) => setBulkAmount(event.target.value)}
+                onValueChange={setBulkAmount}
                 required
-                step={1}
-                type="number"
                 value={bulkAmount}
               />
             </label>

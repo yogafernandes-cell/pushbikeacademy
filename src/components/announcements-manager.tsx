@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { FormModal } from "@/components/form-modal";
 
 export type AnnouncementItem = {
   id: string;
@@ -31,6 +32,7 @@ export function AnnouncementsManager({
   announcements: AnnouncementItem[];
 }) {
   const router = useRouter();
+  const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [classId, setClassId] = useState("");
@@ -64,6 +66,7 @@ export function AnnouncementsManager({
     setContent("");
     setClassId("");
     setMessage("Pengumuman dipublikasikan.");
+    setCreateOpen(false);
     setSaving(false);
     router.refresh();
   }
@@ -96,10 +99,12 @@ export function AnnouncementsManager({
       )}
 
       {canWrite && (
-        <section className="rounded-2xl border border-[#e5e2db] bg-white p-5 dark:border-[#28352e] dark:bg-[#161f1b] sm:p-6">
-          <h2 className="mb-4 text-lg font-semibold text-[#17211e] dark:text-[#edf2ee]">
-            Buat Pengumuman Baru
-          </h2>
+        <>
+          <button className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90" onClick={() => setCreateOpen(true)} type="button">
+            Buat pengumuman
+          </button>
+          <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Buat pengumuman" description="Tulis informasi untuk seluruh komunitas atau kelas tertentu.">
+          {error && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -157,7 +162,8 @@ export function AnnouncementsManager({
               {saving ? "Mengirim..." : "Publikasikan Pengumuman"}
             </button>
           </form>
-        </section>
+          </FormModal>
+        </>
       )}
 
       <section className="space-y-3">

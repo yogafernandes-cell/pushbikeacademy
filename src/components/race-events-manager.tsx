@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { FormModal } from "@/components/form-modal";
 
 export type RaceEventItem = {
   id: string;
@@ -26,6 +27,7 @@ export function RaceEventsManager({
   userId: string;
 }) {
   const router = useRouter();
+  const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [location, setLocation] = useState("");
@@ -68,6 +70,7 @@ export function RaceEventsManager({
       setCategoryInfo("");
       setRegistrationUrl("");
       setNotes("");
+      setCreateOpen(false);
       router.refresh();
     } finally {
       setIsSaving(false);
@@ -90,7 +93,12 @@ export function RaceEventsManager({
       </div>
 
       {canWrite && (
-        <form className="rounded-2xl border border-border bg-card p-4 sm:p-5" onSubmit={handleSubmit}>
+        <>
+        <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90" onClick={() => setCreateOpen(true)} type="button">
+          Tambah agenda lomba
+        </button>
+        <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Tambah agenda lomba" description="Bagikan tanggal dan informasi lomba kepada wali Rider.">
+        <form className="p-1" onSubmit={handleSubmit}>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-sm font-medium">
               Nama Event / Lomba *
@@ -122,6 +130,8 @@ export function RaceEventsManager({
             {isSaving ? "Menyimpan…" : "Tambah agenda lomba"}
           </button>
         </form>
+        </FormModal>
+        </>
       )}
 
       {events.length === 0 ? (

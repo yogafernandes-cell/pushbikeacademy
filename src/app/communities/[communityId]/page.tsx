@@ -55,6 +55,12 @@ function formatIdr(amount: number) {
   }).format(amount);
 }
 
+function getDaysOverdue(dueDate: string, today: string) {
+  const dueAt = Date.parse(`${dueDate}T00:00:00Z`);
+  const todayAt = Date.parse(`${today}T00:00:00Z`);
+  return Math.max(1, Math.floor((todayAt - dueAt) / 86_400_000));
+}
+
 function getStudentAge(birthDate: string | null, today: string) {
   if (!birthDate) return null;
   const birth = new Date(`${birthDate}T00:00:00Z`);
@@ -261,6 +267,7 @@ async function CommunityContent({
   type AdminTrainingRow = {
     id: string;
     title: string;
+    details: string;
     starts_at: string;
     location: string;
   };
@@ -268,6 +275,16 @@ async function CommunityContent({
     training_id: string;
     rsvp_status: string;
     attendance_status: string | null;
+    field_category: string | null;
+  };
+  type AdminCashTransactionRow = {
+    id: string;
+    type: "income" | "expense";
+    amount: number;
+    category: string;
+    description: string;
+    transaction_date: string;
+    invoice_id: string | null;
   };
   type AdminStudentRow = {
     id: string;
@@ -287,6 +304,14 @@ async function CommunityContent({
   });
   const todayStartIso = new Date(`${todayJakarta}T00:00:00+07:00`).toISOString();
   const tomorrowStartIso = new Date(new Date(todayStartIso).getTime() + 24 * 60 * 60 * 1000).toISOString();
+  const todayJakartaDate = new Date(`${todayJakarta}T00:00:00Z`);
+  const daysSinceMonday = (todayJakartaDate.getUTCDay() + 6) % 7;
+  const weekStartDate = new Date(todayJakartaDate.getTime() - daysSinceMonday * 24 * 60 * 60 * 1000);
+  const weekEndDate = new Date(weekStartDate.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const weekStartJakarta = weekStartDate.toISOString().slice(0, 10);
+  const weekEndJakarta = weekEndDate.toISOString().slice(0, 10);
+  const weeklyTrainingStartIso = new Date(`${weekStartJakarta}T00:00:00+07:00`).toISOString();
+  const weeklyTrainingEndIso = new Date(`${weekEndJakarta}T00:00:00+07:00`).toISOString();
   const todayLabel = new Date(`${todayJakarta}T00:00:00+07:00`).toLocaleDateString("id-ID", {
     timeZone: "Asia/Jakarta",
     weekday: "long",
@@ -294,11 +319,20 @@ async function CommunityContent({
     month: "long",
     year: "numeric",
   });
+  const todayCommunityLabel = new Date(`${todayJakarta}T00:00:00+07:00`).toLocaleDateString("id-ID", {
+    timeZone: "Asia/Jakarta",
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+  });
 
   let monthlyInvoiceRows: { student_id: string; status: string; amount: number }[] = [];
   let overdueInvoiceRows: AdminInvoiceRow[] = [];
   let proofInvoiceRows: AdminInvoiceRow[] = [];
+  let recentCashInvoiceRows: AdminInvoiceRow[] = [];
+  let recentCashRows: AdminCashTransactionRow[] = [];
   let todayTrainingRows: AdminTrainingRow[] = [];
+  let weeklyTrainingCount = 0;
   let trainingParticipantRows: AdminTrainingParticipantRow[] = [];
   let adminStudentRows: AdminStudentRow[] = [];
   let guardianRows: { student_id: string; parent_user_id: string; created_at: string }[] = [];
@@ -308,9 +342,10 @@ async function CommunityContent({
   let adminDashboardLoadError = false;
   let monthlyInvoiceLoadError = false;
   let cashBalanceLoadError = false;
+  let recentCashLoadError = false;
 
   if (isAdmin) {
-    const [monthlyResult, overdueResult, proofResult, trainingResult, cashResult] = await Promise.all([
+    const [monthlyResult, overdueResult, proofResult, trainingResult, weeklyTrainingResult, cashResult, recentCashResult] = await Promise.all([
       supabase
         .from("invoices")
         .select("student_id, status, amount")
@@ -337,17 +372,33 @@ async function CommunityContent({
         .limit(4),
       supabase
         .from("community_trainings")
-        .select("id, title, starts_at, location")
+        .select("id, title, details, starts_at, location")
         .eq("community_id", communityId)
         .is("cancelled_at", null)
         .gte("starts_at", todayStartIso)
         .lt("starts_at", tomorrowStartIso)
         .order("starts_at", { ascending: true }),
-      isOwner
+      supabase
+        .from("community_trainings")
+        .select("id", { count: "exact", head: true })
+        .eq("community_id", communityId)
+        .is("cancelled_at", null)
+        .gte("starts_at", weeklyTrainingStartIso)
+        .lt("starts_at", weeklyTrainingEndIso),
+      isAdmin
         ? supabase
           .from("cash_transactions")
           .select("type, amount")
           .eq("community_id", communityId)
+        : Promise.resolve({ data: [], error: null }),
+      isAdmin
+        ? supabase
+          .from("cash_transactions")
+          .select("id, type, amount, category, description, transaction_date, invoice_id")
+          .eq("community_id", communityId)
+          .order("transaction_date", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(3)
         : Promise.resolve({ data: [], error: null }),
     ]);
 
@@ -355,9 +406,12 @@ async function CommunityContent({
     overdueInvoiceRows = overdueResult.data ?? [];
     proofInvoiceRows = proofResult.data ?? [];
     todayTrainingRows = trainingResult.data ?? [];
-    adminDashboardLoadError = Boolean(monthlyResult.error || overdueResult.error || proofResult.error || trainingResult.error || cashResult.error);
+    weeklyTrainingCount = weeklyTrainingResult.count ?? 0;
+    recentCashRows = (recentCashResult.data ?? []) as AdminCashTransactionRow[];
+    adminDashboardLoadError = Boolean(monthlyResult.error || overdueResult.error || proofResult.error || trainingResult.error || weeklyTrainingResult.error || cashResult.error || recentCashResult.error);
     monthlyInvoiceLoadError = Boolean(monthlyResult.error);
     cashBalanceLoadError = Boolean(cashResult.error);
+    recentCashLoadError = Boolean(recentCashResult.error);
     for (const transaction of cashResult.data ?? []) {
       cashBalance += transaction.type === "income" ? Number(transaction.amount) : -Number(transaction.amount);
     }
@@ -366,14 +420,27 @@ async function CommunityContent({
     if (trainingIds.length > 0) {
       const { data, error } = await supabase
         .from("community_training_participants")
-        .select("training_id, rsvp_status, attendance_status")
+        .select("training_id, rsvp_status, attendance_status, field_category")
         .eq("community_id", communityId)
         .in("training_id", trainingIds);
       trainingParticipantRows = data ?? [];
       adminDashboardLoadError ||= Boolean(error);
     }
 
-    const dashboardInvoiceRows = [...overdueInvoiceRows, ...proofInvoiceRows];
+    const recentInvoiceIds = recentCashRows
+      .map((transaction) => transaction.invoice_id)
+      .filter((id): id is string => Boolean(id));
+    if (recentInvoiceIds.length > 0) {
+      const { data, error } = await supabase
+        .from("invoices")
+        .select("id, student_id, title, amount, due_date, proof_path")
+        .eq("community_id", communityId)
+        .in("id", recentInvoiceIds);
+      recentCashInvoiceRows = data ?? [];
+      adminDashboardLoadError ||= Boolean(error);
+    }
+
+    const dashboardInvoiceRows = [...overdueInvoiceRows, ...proofInvoiceRows, ...recentCashInvoiceRows];
     const dashboardStudentIds = [...new Set(dashboardInvoiceRows.map((invoice) => invoice.student_id))];
     if (dashboardStudentIds.length > 0) {
       const [{ data: studentData, error: studentError }, { data: guardianData, error: guardianError }] = await Promise.all([
@@ -413,11 +480,9 @@ async function CommunityContent({
   }
 
   const monthlyStudents = new Map<string, boolean>();
-  let monthlyCollectedAmount = 0;
   for (const invoice of monthlyInvoiceRows) {
     const alreadyPaid = monthlyStudents.get(invoice.student_id) ?? true;
     monthlyStudents.set(invoice.student_id, alreadyPaid && invoice.status === "paid");
-    if (invoice.status === "paid") monthlyCollectedAmount += Number(invoice.amount);
   }
   const monthlyPaidRidersCount = [...monthlyStudents.values()].filter(Boolean).length;
 
@@ -448,7 +513,7 @@ async function CommunityContent({
   type ParentHomeTraining = { id: string; title: string; starts_at: string; location: string | null };
   type ParentHomeRsvp = { training_id: string; student_id: string; rsvp_status: string };
   let parentHomeStudents: ParentHomeStudent[] = [];
-  let parentHomeInvoices: ParentHomeInvoice[] = [];
+  const parentHomeInvoices: ParentHomeInvoice[] = [];
   let parentHomeTrainings: ParentHomeTraining[] = [];
   let parentHomeRsvps: ParentHomeRsvp[] = [];
   let parentHomeLoadError = false;
@@ -559,7 +624,7 @@ async function CommunityContent({
     const financialItems: MenuItem[] = [
       { href: `${route}/billing`, title: "Iuran", icon: WalletCards, iconStyle: "bg-[#fbf4df] text-[#a78333] dark:bg-[#332a17] dark:text-[#ebc367]", badge: pendingProofBadge },
     ];
-    if (isOwner) financialItems.push({ href: `${route}/cashbook`, title: "Kas Komunitas", icon: Landmark, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" });
+    financialItems.push({ href: `${route}/cashbook`, title: "Kas Komunitas", icon: Landmark, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" });
     staffGroups.push({ label: "Keuangan", items: financialItems });
     const otherItems: MenuItem[] = [
       { href: `${route}/announcements`, title: "Pengumuman", icon: Megaphone, iconStyle: "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
@@ -636,8 +701,8 @@ async function CommunityContent({
   ];
   const quickActions = trialState.isReadOnly ? [] : [
     { href: `${route}/attendance`, label: "Absensi", icon: CalendarCheck2 },
-    { href: `${route}/students#add-rider`, label: "Tambah Rider", icon: UsersRound },
-    { href: `${route}/billing`, label: "Catat Iuran", icon: WalletCards },
+    { href: `${route}/registrations`, label: "Pendaftaran wali", icon: UserCheck },
+    { href: `${route}/billing#add-invoice`, label: "Catat Iuran", icon: WalletCards },
   ];
 
   if (isAdmin) {
@@ -656,26 +721,31 @@ async function CommunityContent({
     }
 
     const trainingAttendanceById = new Map<string, { expected: number; present: number }>();
+    const trainingCategoriesById = new Map<string, Set<string>>();
     for (const participant of trainingParticipantRows) {
       const counts = trainingAttendanceById.get(participant.training_id) ?? { expected: 0, present: 0 };
       if (participant.rsvp_status === "attending") counts.expected += 1;
       if (participant.rsvp_status === "attending" && participant.attendance_status === "present") counts.present += 1;
       trainingAttendanceById.set(participant.training_id, counts);
+      if (participant.rsvp_status === "attending" && participant.field_category) {
+        const categories = trainingCategoriesById.get(participant.training_id) ?? new Set<string>();
+        categories.add(participant.field_category);
+        trainingCategoriesById.set(participant.training_id, categories);
+      }
     }
+    const recentCashInvoiceById = new Map(recentCashInvoiceRows.map((invoice) => [invoice.id, invoice]));
 
     const communityLocation = typeof settingsObj.training_location === "string" && settingsObj.training_location.trim()
       ? settingsObj.training_location.trim()
-      : "Lokasi latihan belum diatur";
+      : "Lokasi belum diatur";
     const adminPendingCount = (pendingRegistrationsCount ?? 0)
       + (pendingProofInvoicesCount ?? 0)
       + (overdueInvoicesCount ?? 0)
       + pendingInvitationsCount
       + todayTrainingRows.length;
     const menuItems = [
-      { href: `${route}/training`, label: "Jadwal", detail: `${todayTrainingRows.length} sesi hari ini`, icon: CalendarDays, color: "bg-[#fff0e8] text-[#c85034]" },
-      isOwner
-        ? { href: `${route}/cashbook`, label: "Buku Kas", detail: "Masuk & keluar", icon: Landmark, color: "bg-[#e4f3e9] text-[#3e7753]" }
-        : { href: `${route}/classes`, label: "Kelas", detail: "Jadwal kelas", icon: BookOpenCheck, color: "bg-[#e4f3e9] text-[#3e7753]" },
+      { href: `${route}/training`, label: "Jadwal", detail: `${weeklyTrainingCount} sesi pekan ini`, icon: CalendarDays, color: "bg-[#fff0e8] text-[#c85034]" },
+      { href: `${route}/cashbook`, label: "Buku Kas", detail: "Masuk & keluar", icon: Landmark, color: "bg-[#e4f3e9] text-[#3e7753]" },
       { href: `${route}/billing`, label: "Iuran", detail: monthlyInvoiceLoadError ? "Data belum tersedia" : `${monthlyPaidRidersCount}/${monthlyStudents.size} lunas`, icon: WalletCards, color: "bg-[#f0eafa] text-[#77579c]" },
       { href: `${route}/students`, label: "Daftar Rider", detail: `${activeRidersCount ?? 0} Rider aktif`, icon: UsersRound, color: "bg-[#e6f2fb] text-[#467a9d]" },
     ];
@@ -687,11 +757,6 @@ async function CommunityContent({
       const level = student?.current_level_id ? levelNames.get(student.current_level_id) : null;
       const guardianPhone = guardianPhoneByStudentId.get(invoice.student_id) ?? null;
       const reminderUrl = buildInvoiceReminderUrl(guardianPhone, riderName, invoice.title, Number(invoice.amount), invoice.due_date);
-      const dueLabel = new Date(`${invoice.due_date}T00:00:00Z`).toLocaleDateString("id-ID", {
-        timeZone: "UTC",
-        day: "numeric",
-        month: "short",
-      });
       const isOverdue = kind === "overdue";
 
       return (
@@ -699,17 +764,21 @@ async function CommunityContent({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h3 className="truncate text-sm font-extrabold text-[#1e2922] dark:text-foreground">{riderName}{age ? ` (${age})` : ""}{level ? ` · ${level}` : ""}</h3>
-              <p className="mt-1 truncate text-xs text-muted-foreground">{invoice.title} {isOverdue ? `· Lewat ${dueLabel}` : `· Bukti transfer ${formatIdr(Number(invoice.amount))}`}</p>
-              {isOverdue && <p className="mt-1 text-xs font-semibold text-[#7b6451]">Tagihan {formatIdr(Number(invoice.amount))}</p>}
+              <p className="mt-1 truncate text-xs text-muted-foreground">
+                {isOverdue
+                  ? `${invoice.title} ${formatIdr(Number(invoice.amount))} · Lewat ${getDaysOverdue(invoice.due_date, todayJakarta)} hari`
+                  : `Bukti transfer ${formatIdr(Number(invoice.amount))} masuk`}
+              </p>
             </div>
             <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${isOverdue ? "bg-[#fff0e7] text-[#b64d31]" : "bg-[#fff3dc] text-[#8a5e11]"}`}>
               {isOverdue ? "Terlambat" : "Menunggu"}
             </span>
           </div>
-          <div className="mt-3 flex justify-end border-t border-[#eee8de] pt-2 dark:border-border">
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#eee8de] pt-2 dark:border-border">
+            {isOverdue && <p className="text-[11px] text-muted-foreground">Kirim pengingat ke Wali</p>}
             {isOverdue && reminderUrl && !trialState.isReadOnly ? (
               <a className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c]" href={reminderUrl} rel="noopener noreferrer" target="_blank">
-                Ingatkan via WA <ArrowRight aria-hidden="true" size={13} />
+                Ingatkan <ArrowRight aria-hidden="true" size={13} />
               </a>
             ) : (
               <Link className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#e9e1d5] px-3 text-xs font-bold text-[#29342d] transition hover:bg-[#f8f5ef] dark:border-border dark:text-foreground dark:hover:bg-muted" href={`${route}/billing`}>
@@ -738,9 +807,9 @@ async function CommunityContent({
                 <h1 className="truncate text-lg font-black tracking-tight sm:text-2xl">{community.name}</h1>
                 <p className="mt-0.5 flex items-center gap-1 text-[11px] leading-4 text-muted-foreground">
                   <MapPin aria-hidden="true" className="shrink-0" size={12} />
-                  <span className="truncate">{communityLocation}</span>
+                  <span className="min-w-0 truncate">{communityLocation}</span>
                   <span aria-hidden="true">·</span>
-                  <span className="shrink-0">{todayLabel}</span>
+                  <span className="shrink-0">{todayCommunityLabel}</span>
                 </p>
               </div>
               <span className="shrink-0 rounded-full border border-[#eae4da] bg-[#f7f5f0] px-2.5 py-1 text-[10px] font-bold text-[#544c40] dark:border-border dark:bg-muted dark:text-foreground">Admin</span>
@@ -752,43 +821,34 @@ async function CommunityContent({
             )}
           </section>
 
-          <section aria-label={isOwner ? "Ringkasan kas komunitas" : "Ringkasan iuran"} className="mt-3 rounded-2xl bg-[#21452f] p-3.5 text-white shadow-[0_14px_28px_-20px_rgba(20,56,36,.7)] sm:p-5">
+          <section aria-label="Ringkasan kas komunitas" className="mt-3 rounded-2xl bg-[#21452f] p-3.5 text-white shadow-[0_14px_28px_-20px_rgba(20,56,36,.7)] sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[10px] font-extrabold uppercase tracking-[.12em] text-[#c4d5c8]">
-                  {isOwner ? "Kas Komunitas" : "Iuran Terkumpul"} · {monthLabel}
+                  Kas Komunitas · {monthLabel}
                 </p>
                 <p className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">
-                  {isOwner
-                    ? cashBalanceLoadError ? "Belum tersedia" : formatIdr(cashBalance)
-                    : monthlyInvoiceLoadError ? "Belum tersedia" : formatIdr(monthlyCollectedAmount)}
+                  {cashBalanceLoadError ? "Belum tersedia" : formatIdr(cashBalance)}
                 </p>
               </div>
               <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f4c66d] text-[#43300d]">
-                {isOwner ? <Landmark size={18} /> : <WalletCards size={18} />}
+                <Landmark size={18} />
               </span>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-2.5">
-              <p className="text-[11px] font-medium text-white/85">
+              <p className="text-[11px] font-medium leading-4 text-white/85">
                 {monthlyInvoiceLoadError
                   ? "Ringkasan tagihan belum dapat dimuat."
-                  : `${monthlyPaidRidersCount} dari ${monthlyStudents.size} Rider lunas bulan ini.`}
+                  : `${monthlyPaidRidersCount} dari ${monthlyStudents.size} Rider sudah lunas. Ada ${(overdueInvoicesCount ?? 0) + (pendingProofInvoicesCount ?? 0)} iuran perlu ditindaklanjuti dan ${todayTrainingRows.length} sesi latihan hari ini.`}
               </p>
-              {overdueInvoicesCount ? <p className="text-[11px] font-semibold text-[#ffe3a8]">{overdueInvoicesCount} tagihan terlambat</p> : null}
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <Link className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c]" href={`${route}/billing`}>
+              <Link className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c]" href={`${route}/billing#add-invoice`}>
                 <WalletCards aria-hidden="true" size={14} /> Catat Iuran
               </Link>
-              {isOwner ? (
-                <Link className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#1f2a23] transition hover:bg-[#f4f1eb]" href={`${route}/cashbook`}>
-                  Buku Kas <ArrowRight aria-hidden="true" size={14} />
-                </Link>
-              ) : (
-                <Link className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#1f2a23] transition hover:bg-[#f4f1eb]" href={`${route}/students`}>
-                  Daftar Rider <ArrowRight aria-hidden="true" size={14} />
-                </Link>
-              )}
+              <Link className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#1f2a23] transition hover:bg-[#f4f1eb]" href={`${route}/cashbook`}>
+                Buku Kas <ArrowRight aria-hidden="true" size={14} />
+              </Link>
             </div>
           </section>
 
@@ -831,6 +891,7 @@ async function CommunityContent({
               )}
               {todayTrainingRows.slice(0, 1).map((training) => {
                 const attendance = trainingAttendanceById.get(training.id) ?? { expected: 0, present: 0 };
+                const categories = [...(trainingCategoriesById.get(training.id) ?? [])];
                 const startsAt = new Date(training.starts_at).toLocaleTimeString("id-ID", {
                   timeZone: "Asia/Jakarta",
                   hour: "2-digit",
@@ -842,6 +903,11 @@ async function CommunityContent({
                       <div className="min-w-0">
                         <h3 className="truncate text-sm font-extrabold">{training.title}</h3>
                         <p className="mt-1 truncate text-xs text-muted-foreground">{startsAt}{training.location ? ` · ${training.location}` : ""}</p>
+                        {(training.details.trim() || categories.length > 0) && (
+                          <p className="mt-1 truncate text-xs text-muted-foreground">
+                            {[training.details.trim(), categories.join(" & ")].filter(Boolean).join(" · ")}
+                          </p>
+                        )}
                       </div>
                       <span className="shrink-0 rounded-full bg-[#e1f5e8] px-2 py-1 text-[10px] font-bold text-[#32724c]">Hadir {attendance.present}/{attendance.expected}</span>
                     </div>
@@ -854,7 +920,7 @@ async function CommunityContent({
                 );
               })}
               {adminPendingCount === 0 && !adminDashboardLoadError && (
-                <p className="rounded-2xl border border-dashed border-[#d8d1c5] bg-white/70 px-3 py-4 text-center text-xs text-muted-foreground dark:border-border dark:bg-card">
+                <p className="rounded-2xl border border-dashed border-[#d8d1c5] bg-white/70 px-3 py-3 text-center text-[11px] leading-4 text-muted-foreground dark:border-border dark:bg-card">
                   Tidak ada tindakan tertunda. Data terbaru komunitas sudah diperiksa.
                 </p>
               )}
@@ -865,8 +931,8 @@ async function CommunityContent({
             <h2 className="mb-2 text-[10px] font-black uppercase tracking-[.13em] text-[#55584f] dark:text-foreground/80" id="admin-menu-heading">Menu kelola</h2>
             <div className="grid grid-cols-2 gap-2">
               {menuItems.map(({ href, label, detail, icon: Icon, color }) => (
-                <Link className="flex min-h-[74px] items-center gap-2.5 rounded-2xl border border-[#eae4d9] bg-white p-2.5 transition hover:border-primary/40 dark:border-border dark:bg-card" href={href} key={label}>
-                  <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${color}`}><Icon aria-hidden="true" size={17} /></span>
+                <Link className="flex min-h-[72px] flex-col items-start justify-center gap-1.5 rounded-2xl border border-[#eae4d9] bg-white p-2.5 transition hover:border-primary/40 dark:border-border dark:bg-card" href={href} key={label}>
+                  <span className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${color}`}><Icon aria-hidden="true" size={15} /></span>
                   <span className="min-w-0"><span className="block truncate text-xs font-extrabold">{label}</span><span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{detail}</span></span>
                 </Link>
               ))}
@@ -874,15 +940,53 @@ async function CommunityContent({
           </section>
 
           <Link className="mt-2 flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-[#eae4d9] bg-white px-3 py-2.5 dark:border-border dark:bg-card" href={`${route}/progress`}>
-            <span className="flex min-w-0 items-center gap-2.5"><span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#fff1d0] text-[#946e1b]"><Trophy aria-hidden="true" size={16} /></span><span className="min-w-0"><span className="block text-xs font-extrabold">Progres Rider</span><span className="block truncate text-[10px] text-muted-foreground">Evaluasi dan perkembangan Rider</span></span></span>
+            <span className="flex min-w-0 items-center gap-2.5"><span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#fff1d0] text-[#946e1b]"><Trophy aria-hidden="true" size={16} /></span><span className="min-w-0"><span className="block text-xs font-extrabold">Progres Rider</span><span className="block truncate text-[10px] text-muted-foreground">Lihat evaluasi dan perkembangan Rider</span></span></span>
             <ChevronRight aria-hidden="true" className="shrink-0 text-muted-foreground" size={17} />
           </Link>
+
+          <section aria-labelledby="recent-cash-heading" className="mt-4">
+              <h2 className="mb-2 text-[10px] font-black uppercase tracking-[.13em] text-[#55584f] dark:text-foreground/80" id="recent-cash-heading">Kas terbaru</h2>
+              {recentCashRows.length > 0 ? (
+                <div className="overflow-hidden rounded-2xl border border-[#eae4d9] bg-white dark:border-border dark:bg-card">
+                  {recentCashRows.map((transaction, index) => {
+                    const invoice = transaction.invoice_id ? recentCashInvoiceById.get(transaction.invoice_id) : undefined;
+                    const student = invoice ? adminStudentById.get(invoice.student_id) : undefined;
+                    const age = getStudentAge(student?.birth_date ?? null, todayJakarta);
+                    const level = student?.current_level_id ? levelNames.get(student.current_level_id) : null;
+                    const riderLabel = student
+                      ? `${student.name}${age ? ` (${age})` : ""}${level ? ` · ${level}` : ""}`
+                      : transaction.category;
+                    const detail = invoice?.title || transaction.description || transaction.category;
+                    return (
+                      <Link className={`flex min-h-[66px] items-center justify-between gap-3 px-3 py-2.5 transition hover:bg-[#faf8f3] dark:hover:bg-muted/40 ${index > 0 ? "border-t border-[#eee8de] dark:border-border" : ""}`} href={`${route}/cashbook`} key={transaction.id}>
+                        <span className="min-w-0">
+                          <span className="block truncate text-xs font-extrabold">{riderLabel}</span>
+                          <span className="mt-1 block truncate text-[10px] text-muted-foreground">{detail}</span>
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <span className={`block text-[11px] font-black ${transaction.type === "income" ? "text-[#287346]" : "text-[#c3543a]"}`}>
+                            {transaction.type === "income" ? "+" : "−"}{formatIdr(Number(transaction.amount))}
+                          </span>
+                          <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[9px] font-bold ${invoice ? "bg-[#e1f5e8] text-[#32724c]" : "bg-[#f2f0eb] text-[#6d675e]"}`}>
+                            {invoice ? "Lunas" : transaction.type === "income" ? "Masuk" : "Keluar"}
+                          </span>
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="rounded-2xl border border-dashed border-[#d8d1c5] bg-white px-3 py-3 text-xs text-muted-foreground dark:border-border dark:bg-card">
+                  {recentCashLoadError ? "Transaksi kas belum dapat dimuat." : "Belum ada transaksi kas."}
+                </p>
+              )}
+          </section>
 
           {activeRidersCount === 0 && (
             <div className="mt-3 rounded-2xl border border-dashed border-primary/40 bg-primary/5 p-3">
               <h2 className="text-sm font-extrabold">Belum ada Rider</h2>
-              <p className="mt-1 text-xs text-muted-foreground">Tambahkan Rider pertama agar komunitas bisa mulai mencatat latihan dan iuran.</p>
-              <Link className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground" href={`${route}/students#add-rider`}>Tambah Rider</Link>
+              <p className="mt-1 text-xs text-muted-foreground">Arahkan wali untuk mendaftarkan anaknya. Admin dapat meninjau pendaftaran dari halaman Pendaftaran Masuk.</p>
+              <Link className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground" href={`${route}/registrations`}>Buka pendaftaran wali</Link>
             </div>
           )}
         </div>
@@ -1182,10 +1286,10 @@ async function CommunityContent({
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-primary/40 bg-primary/5 p-4 sm:p-5">
               <div>
                 <h2 className="font-bold">Belum ada Rider</h2>
-                <p className="mt-1 text-sm text-foreground/75">Tambahkan Rider pertama agar komunitas bisa mulai mencatat latihan dan iuran.</p>
+                <p className="mt-1 text-sm text-foreground/75">Bagikan tautan pendaftaran agar wali membuat profil anak dan mendaftarkannya sendiri. Admin meninjau permintaan dari halaman Pendaftaran Masuk.</p>
               </div>
               {!trialState.isReadOnly
-                ? <Link className="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90" href={`${route}/students#add-rider`}>Tambah Rider</Link>
+                ? <Link className="inline-flex min-h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90" href={`${route}/registrations`}>Buka Pendaftaran Masuk</Link>
                 : <span className="text-sm font-semibold text-foreground/75">Komunitas sedang dalam mode baca saja.</span>}
             </div>
           )}

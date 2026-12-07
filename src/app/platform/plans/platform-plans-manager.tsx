@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { RupiahInput } from "@/components/rupiah-input";
 import { createClient } from "@/lib/supabase/client";
 
 export type PlatformPlanRecord = {
@@ -78,11 +79,11 @@ function PlanEditorCard({ plan }: { plan: PlatformPlanRecord }) {
         </label>
         <label className="grid gap-1.5 text-sm font-medium">
           Harga promo / bulan (Rp)
-          <input className="h-11 rounded-xl border border-input bg-background px-3" min={0} onChange={(e) => setPromoPrice(e.target.value)} type="number" value={promoPrice} />
+          <RupiahInput className="h-11 rounded-xl border border-input bg-background px-3" onValueChange={setPromoPrice} value={promoPrice} />
         </label>
         <label className="grid gap-1.5 text-sm font-medium">
           Harga normal / bulan (Rp)
-          <input className="h-11 rounded-xl border border-input bg-background px-3" min={0} onChange={(e) => setRegularPrice(e.target.value)} type="number" value={regularPrice} />
+          <RupiahInput className="h-11 rounded-xl border border-input bg-background px-3" onValueChange={setRegularPrice} value={regularPrice} />
         </label>
         <label className="grid gap-1.5 text-sm font-medium">
           Maks. Rider <span className="font-normal text-muted-foreground">(kosong = tanpa batas)</span>

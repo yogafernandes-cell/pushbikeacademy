@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import type { AssessmentClass, AssessmentIndicator } from "@/components/assessment-manager";
+import { FormModal } from "@/components/form-modal";
 import { createClient } from "@/lib/supabase/client";
 
 type ValueMap = Record<string, string>;
@@ -23,6 +24,7 @@ export function QuickAssessmentManager({
   const [studentId, setStudentId] = useState("");
   const [skillId, setSkillId] = useState("");
   const [values, setValues] = useState<ValueMap>({});
+  const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -130,7 +132,8 @@ export function QuickAssessmentManager({
       <h2 className="text-lg font-bold">Penilaian cepat</h2>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">Pilih kelas, Rider, dan skill. Isi indikator yang dinilai, lalu simpan sekaligus.</p>
       {!canWrite && <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">Komunitas hanya-baca; nilai baru tidak dapat disimpan.</p>}
-
+      {canWrite && <button className="mt-4 min-h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground" onClick={() => setFormOpen(true)} type="button">Input nilai cepat</button>}
+      <FormModal open={formOpen} onClose={() => setFormOpen(false)} title="Penilaian cepat" description="Pilih kelas, Rider, dan skill. Isi indikator yang dinilai, lalu simpan sekaligus.">
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         <label className="grid gap-1.5 text-sm font-semibold">Kelas
           <select className="h-11 rounded-xl border border-input bg-background px-3 font-normal" onChange={(event) => choose("class", event.target.value)} value={classId}>
@@ -197,6 +200,7 @@ export function QuickAssessmentManager({
           <button className="min-h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60" disabled={!canWrite || saving} type="submit">{saving ? "Menyimpan…" : "Simpan nilai"}</button>
         </form>
       )}
+      </FormModal>
     </section>
   );
 }

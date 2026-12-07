@@ -11,16 +11,28 @@ import { FALLBACK_PLAN_PRICES } from "@/lib/pricing";
 
 export const metadata: Metadata = { title: "Langganan komunitas | Pushbike Academy Indonesia" };
 
-export default function CommunitySubscriptionPage({ params }: { params: Promise<{ communityId: string }> }) {
+export default function CommunitySubscriptionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ communityId: string }>;
+  searchParams: Promise<{ plan?: string }>;
+}) {
   return (
     <Suspense fallback={<PageLoader label="Memuat langganan…" />}>
-      <SubscriptionContent params={params} />
+      <SubscriptionContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function SubscriptionContent({ params }: { params: Promise<{ communityId: string }> }) {
-  const { communityId } = await params;
+async function SubscriptionContent({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ communityId: string }>;
+  searchParams: Promise<{ plan?: string }>;
+}) {
+  const [{ communityId }, query] = await Promise.all([params, searchParams]);
   const { supabase, community, canWrite, userId } = await requireCommunityAdmin(communityId);
   const isOwner = await isCommunityOwner(supabase, communityId, userId);
   if (!isOwner) {
@@ -103,7 +115,7 @@ async function SubscriptionContent({ params }: { params: Promise<{ communityId: 
         {!canWrite && <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">Komunitas baca-saja. Anda tetap dapat meminta perubahan paket.</p>}
         {pendingRequest && <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">Permintaan paket {pendingRequest.requested_plan} untuk {pendingRequest.duration_months} bulan sedang menunggu konfirmasi.</p>}
         {plans.length > 0
-          ? <PlanRequestForm communityId={communityId} currentPlan={currentPlan} hasPending={Boolean(pendingRequest)} plans={plans} />
+          ? <PlanRequestForm communityId={communityId} currentPlan={currentPlan} hasPending={Boolean(pendingRequest)} plans={plans} initialPlanCode={query.plan} />
           : <p className="mt-6 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">Daftar paket belum dapat dimuat.</p>}
       </div>
     </main>

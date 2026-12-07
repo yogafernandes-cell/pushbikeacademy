@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requirePlatformAdmin } from "@/lib/platform-admin";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export type CommunityControlState = {
   ok: boolean;
@@ -175,6 +176,110 @@ export async function archivePlatformCommunity(
   revalidatePath("/platform/communities");
   revalidatePath("/dashboard");
   return { ok: true, message: "Komunitas diarsipkan. Semua data tetap tersimpan." };
+}
+
+export async function deletePlatformCommunity(
+  _previousState: CommunityControlState,
+  formData: FormData,
+): Promise<CommunityControlState> {
+  const communityId = String(formData.get("communityId") ?? "").trim();
+  const expectedName = String(formData.get("expectedName") ?? "").trim();
+  const confirmationName = String(formData.get("confirmationName") ?? "").trim();
+  if (!isUuid(communityId)) return { ok: false, message: "Komunitas tidak valid." };
+  if (!expectedName || confirmationName !== expectedName) {
+    return { ok: false, message: "Nama klub belum cocok. Tidak ada data yang dihapus." };
+  }
+
+  const { supabase } = await requirePlatformAdmin();
+  const { data: community, error: readError } = await supabase
+    .from("communities")
+    .select("id, name")
+    .eq("id", communityId)
+    .maybeSingle();
+  if (readError || !community) return { ok: false, message: "Komunitas tidak ditemukan atau tidak dapat dimuat." };
+  if (community.name !== expectedName) {
+    return { ok: false, message: "Nama komunitas sudah berubah. Muat ulang halaman sebelum menghapus." };
+  }
+
+  const { error: validationError } = await supabase.rpc("delete_community", {
+    p_community_id: communityId,
+    p_expected_name: expectedName,
+    p_validate_only: true,
+  });
+  if (validationError) {
+    if (validationError.code === "P0002") return { ok: false, message: "Komunitas sudah tidak ditemukan." };
+    if (validationError.code === "22023") return { ok: false, message: "Nama komunitas tidak cocok. Muat ulang halaman." };
+    return { ok: false, message: "Fitur hapus belum siap di database. Terapkan migrasi terbaru dahulu; file belum disentuh." };
+  }
+
+  const adminClient = createSupabaseAdminClient();
+  if (!adminClient) {
+    return { ok: false, message: "Penghapusan file belum aktif. Periksa konfigurasi SUPABASE_SERVICE_ROLE_KEY di server." };
+  }
+
+  const storageBuckets = ["community-logos", "payment-proofs", "student-photos", "invoice-proofs", "cash-receipts"];
+  const storagePaths = new Map<string, string[]>();
+  try {
+    for (const bucket of storageBuckets) {
+      storagePaths.set(bucket, await listCommunityStoragePaths(adminClient, bucket, communityId));
+    }
+  } catch {
+    return { ok: false, message: "Daftar file klub belum dapat diperiksa. Tidak ada data database yang dihapus; coba lagi." };
+  }
+
+  try {
+    for (const [bucket, paths] of storagePaths) {
+      for (let index = 0; index < paths.length; index += 100) {
+        const { error } = await adminClient.storage.from(bucket).remove(paths.slice(index, index + 100));
+        if (error) throw error;
+      }
+    }
+  } catch {
+    return { ok: false, message: "Sebagian file mungkin sudah terhapus, tetapi klub masih ada. Coba ulangi penghapusan." };
+  }
+
+  const { error } = await supabase.rpc("delete_community", {
+    p_community_id: communityId,
+    p_expected_name: expectedName,
+    p_validate_only: false,
+  });
+  if (error) {
+    if (error.code === "22023") return { ok: false, message: "Nama komunitas tidak cocok. Tidak ada data database yang dihapus." };
+    if (error.code === "P0002") return { ok: false, message: "Komunitas sudah tidak ditemukan." };
+    return { ok: false, message: "Database belum berhasil menghapus klub. File yang sudah dihapus tidak dapat dipulihkan; coba periksa data dan ulangi." };
+  }
+
+  revalidatePath("/platform/communities");
+  revalidatePath("/dashboard");
+  return { ok: true, message: `Komunitas ${expectedName} dan seluruh data klubnya berhasil dihapus.` };
+}
+
+async function listCommunityStoragePaths(
+  adminClient: NonNullable<ReturnType<typeof createSupabaseAdminClient>>,
+  bucket: string,
+  prefix: string,
+): Promise<string[]> {
+  const paths: string[] = [];
+  const storage = adminClient.storage.from(bucket);
+  let offset = 0;
+  const limit = 100;
+
+  while (true) {
+    const { data, error } = await storage.list(prefix, { limit, offset });
+    if (error) {
+      if (error.message.toLowerCase().includes("bucket not found")) return [];
+      throw error;
+    }
+    for (const item of data) {
+      const path = `${prefix}/${item.name}`;
+      if (item.id || item.metadata) paths.push(path);
+      else paths.push(...await listCommunityStoragePaths(adminClient, bucket, path));
+    }
+    if (data.length < limit) break;
+    offset += limit;
+  }
+
+  return paths;
 }
 
 export async function togglePublicRegistrationApproval(

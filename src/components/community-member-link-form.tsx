@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { addCoachToCommunity } from "@/app/actions/community-members";
 import { createClient } from "@/lib/supabase/client";
+import { FormModal } from "@/components/form-modal";
 
 type CommunityRole = "coach" | "parent";
 
@@ -16,6 +17,7 @@ type CommunityMemberLinkFormProps = {
 
 export function CommunityMemberLinkForm({ communityId, communityName, role, canWrite }: CommunityMemberLinkFormProps) {
   const router = useRouter();
+  const [createOpen, setCreateOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [gender, setGender] = useState("");
@@ -80,7 +82,12 @@ export function CommunityMemberLinkForm({ communityId, communityName, role, canW
   }
 
   return (
-    <form className="rounded-2xl border border-border bg-card p-5 sm:p-6" onSubmit={handleSubmit}>
+    <>
+    <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setCreateOpen(true)} type="button">
+      {isCoach ? "Tambah coach" : "Tautkan akun wali"}
+    </button>
+    <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title={title} description={isCoach ? "Undang coach atau tautkan akun yang sudah terdaftar." : "Tautkan akun wali yang sudah terdaftar ke komunitas ini."}>
+    <form className="p-1" onSubmit={handleSubmit}>
       <div>
         <h2 className="font-semibold">{title}</h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
@@ -174,5 +181,7 @@ export function CommunityMemberLinkForm({ communityId, communityName, role, canW
         {isSubmitting ? (isCoach ? "Memproses…" : "Menautkan…") : (isCoach ? "Tambahkan coach" : "Tautkan akun")}
       </button>
     </form>
+    </FormModal>
+    </>
   );
 }

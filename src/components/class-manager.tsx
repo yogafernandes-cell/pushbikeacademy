@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { FormModal } from "@/components/form-modal";
 
 export type CoachOption = {
   id: string;
@@ -192,6 +193,7 @@ type ClassRosterProps = {
 
 function ClassRoster({ communityId, classId, students, enrolledStudentIds, canWrite }: ClassRosterProps) {
   const router = useRouter();
+  const [rosterOpen, setRosterOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState(() => new Set(enrolledStudentIds));
   const [pendingIds, setPendingIds] = useState(() => new Set<string>());
   const [errorMessage, setErrorMessage] = useState("");
@@ -239,12 +241,13 @@ function ClassRoster({ communityId, classId, students, enrolledStudentIds, canWr
   }
 
   return (
-    <details className="mt-5 border-t border-border pt-4">
-      <summary className="cursor-pointer text-sm font-medium">
+    <div className="mt-5 border-t border-border pt-4">
+      <button className="min-h-10 rounded-xl border border-border px-3 text-sm font-medium hover:bg-muted" onClick={() => setRosterOpen(true)} type="button">
         Rider kelas ({selectedIds.size})
-      </summary>
+      </button>
+      <FormModal open={rosterOpen} onClose={() => setRosterOpen(false)} title={`Rider kelas (${selectedIds.size})`} description="Pilih Rider yang terdaftar di kelas ini.">
       {students.length > 0 ? (
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 p-1 sm:grid-cols-2">
           {students.map((student) => {
             const isEnrolled = selectedIds.has(student.id);
             return (
@@ -262,14 +265,15 @@ function ClassRoster({ communityId, classId, students, enrolledStudentIds, canWr
           })}
         </div>
       ) : (
-        <p className="mt-3 text-sm text-muted-foreground">Tambahkan Rider terlebih dahulu untuk mengisi kelas.</p>
+        <p className="p-1 text-sm text-muted-foreground">Tambahkan Rider terlebih dahulu untuk mengisi kelas.</p>
       )}
       {errorMessage && (
         <p aria-live="polite" className="mt-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {errorMessage}
         </p>
       )}
-    </details>
+      </FormModal>
+    </div>
   );
 }
 
@@ -282,6 +286,7 @@ export function ClassManager({
   canWrite,
 }: ClassManagerProps) {
   const router = useRouter();
+  const [createOpen, setCreateOpen] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
   const [classActionId, setClassActionId] = useState<string | null>(null);
   const [classActionError, setClassActionError] = useState<string | null>(null);
@@ -312,12 +317,19 @@ export function ClassManager({
   return (
     <div className="space-y-8">
       {canWrite && (
-        <ClassForm
-          canWrite={canWrite}
-          coaches={coaches}
-          communityId={communityId}
-          onCreated={() => router.refresh()}
-        />
+        <>
+          <button className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90" onClick={() => setCreateOpen(true)} type="button">
+            Buat kelas
+          </button>
+          <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Buat kelas" description="Atur nama kelas, coach, jadwal, lokasi, dan kapasitas.">
+            <ClassForm
+              canWrite={canWrite}
+              coaches={coaches}
+              communityId={communityId}
+              onCreated={() => { setCreateOpen(false); router.refresh(); }}
+            />
+          </FormModal>
+        </>
       )}
 
       <section aria-labelledby="class-list-heading">

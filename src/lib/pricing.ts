@@ -46,6 +46,7 @@ const PLAN_MARKETING_COPY: Record<
     ],
     ctaLabel: "Mulai Gratis 30 Hari",
     ctaHref: "/register",
+    highlighted: true,
   },
   komunitas: {
     badge: "Harga Perintis",
@@ -54,9 +55,8 @@ const PLAN_MARKETING_COPY: Record<
       "Tagihan iuran & pengingat WhatsApp",
       "Grafik progres yang diperbarui otomatis",
     ],
-    ctaLabel: "Coba Gratis Dulu",
-    ctaHref: "/register",
-    highlighted: true,
+    ctaLabel: "Ajukan Paket Komunitas",
+    ctaHref: "/plans/continue?plan=komunitas",
   },
   akademi: {
     badge: "Skala Besar",
@@ -65,8 +65,8 @@ const PLAN_MARKETING_COPY: Record<
       "Semua fitur pendaftaran, lomba, & pengumuman",
       "Prioritas pendampingan tim RacePushbike",
     ],
-    ctaLabel: "Coba Gratis Dulu",
-    ctaHref: "/register",
+    ctaLabel: "Ajukan Paket Akademi",
+    ctaHref: "/plans/continue?plan=akademi",
   },
 };
 

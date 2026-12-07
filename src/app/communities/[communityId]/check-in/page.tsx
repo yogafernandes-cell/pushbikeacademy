@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { PageLoader } from "@/components/page-loader";
 import { createClient } from "@/lib/supabase/server";
 import { GuardianAttendanceCheckin, type CheckinRider } from "@/components/guardian-attendance-checkin";
 
@@ -12,7 +13,7 @@ export default function GuardianCheckinPage(props: {
   searchParams: Promise<{ code?: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground">Membuka halaman absensi…</main>}>
+    <Suspense fallback={<PageLoader label="Membuka halaman absensi…" />}>
       <GuardianCheckinContent {...props} />
     </Suspense>
   );

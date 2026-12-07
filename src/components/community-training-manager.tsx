@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { CalendarDays, ExternalLink, Flag, MapPin, PlusCircle, Trophy, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { FormModal } from "@/components/form-modal";
 
 type TrainingEvent = {
   id: string;
@@ -11,9 +14,12 @@ type TrainingEvent = {
   startsAt: string;
   location: string;
   cancelledAt: string | null;
+  coachUserId: string | null;
+  coachName: string | null;
 };
 
 type TrainingStudent = { id: string; name: string; isActive: boolean };
+type CoachOption = { userId: string; fullName: string };
 type RsvpStatus = "attending" | "not_attending";
 type AttendanceStatus = "present" | "excused" | "sick" | "absent";
 type ParentResponse = {
@@ -21,6 +27,7 @@ type ParentResponse = {
   studentId: string;
   rsvpStatus: RsvpStatus;
   attendanceStatus: AttendanceStatus | null;
+  fieldCategory: string | null;
 };
 type RosterParticipant = {
   trainingId: string;
@@ -51,6 +58,67 @@ function formatTrainingDate(value: string) {
   }).format(new Date(value));
 }
 
+function jakartaDateKey(value: string | number) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(value));
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "00";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+function jakartaMonthKey(value: string | number) {
+  return jakartaDateKey(value).slice(0, 7);
+}
+
+function formatTrainingCardDate(value: string) {
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
+function formatTrainingClock(value: string) {
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(value)).replace(":", ".");
+}
+
+function formatTrainingDayAndTime(value: string) {
+  const weekday = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    weekday: "long",
+  }).format(new Date(value));
+  return `${weekday}, ${formatTrainingClock(value)}`;
+}
+
+function getDisplayedMonths(now: number, events: TrainingEvent[]) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "numeric",
+  }).formatToParts(new Date(now));
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  return [0, 1].map((offset) => {
+    const date = new Date(Date.UTC(year, month - 1 + offset, 1));
+    const key = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+    return {
+      key,
+      label: date.toLocaleDateString("id-ID", { month: "long", timeZone: "UTC" }),
+      count: events.filter((event) => jakartaMonthKey(event.startsAt) === key).length,
+    };
+  });
+}
+
 function formatJakartaInput(value: string) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Jakarta",
@@ -67,31 +135,43 @@ function formatJakartaInput(value: string) {
 
 export function CommunityTrainingManager({
   communityId,
+  communityLocation,
+  coaches,
+  currentUserId,
   events,
   students,
   parentResponses,
   roster,
   isStaff,
-  isParent,
   canWrite,
+  canManageLocation,
+  canAssignCoach,
   nowIso,
 }: {
   communityId: string;
+  communityLocation: string;
+  coaches: CoachOption[];
+  currentUserId: string;
   events: TrainingEvent[];
   students: TrainingStudent[];
   parentResponses: ParentResponse[];
   roster: RosterParticipant[];
   isStaff: boolean;
-  isParent: boolean;
   canWrite: boolean;
+  canManageLocation: boolean;
+  canAssignCoach: boolean;
   nowIso: string;
 }) {
   const router = useRouter();
+  const [createOpen, setCreateOpen] = useState(false);
   const [now, setNow] = useState(Date.parse(nowIso));
+  const [monthOffset, setMonthOffset] = useState(0);
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [location, setLocation] = useState("");
+  const [selectedCoachUserId, setSelectedCoachUserId] = useState(canAssignCoach ? "" : currentUserId);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [categoryDrafts, setCategoryDrafts] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<string | null>(null);
@@ -120,11 +200,38 @@ export function CommunityTrainingManager({
     }
     return grouped;
   }, [roster]);
+  const displayedMonths = useMemo(() => getDisplayedMonths(now, upcomingEvents), [now, upcomingEvents]);
+  const selectedMonth = displayedMonths[monthOffset] ?? displayedMonths[0];
+  const eventsInSelectedMonth = upcomingEvents.filter((event) => jakartaMonthKey(event.startsAt) === selectedMonth.key);
+  const availableCategories = useMemo(() => {
+    const categories = new Set<string>();
+    for (const event of eventsInSelectedMonth) {
+      const rows = isStaff
+        ? rosterByEvent.get(event.id) ?? []
+        : parentResponses.filter((response) => response.trainingId === event.id);
+      for (const row of rows) {
+        if (row.fieldCategory?.trim()) categories.add(row.fieldCategory.trim());
+      }
+    }
+    return [...categories].sort((a, b) => a.localeCompare(b, "id"));
+  }, [eventsInSelectedMonth, isStaff, parentResponses, rosterByEvent]);
+  const visibleEvents = eventsInSelectedMonth.filter((event) => {
+    if (categoryFilter === "all") return true;
+    const rows = isStaff
+      ? rosterByEvent.get(event.id) ?? []
+      : parentResponses.filter((response) => response.trainingId === event.id);
+    return rows.some((row) => row.fieldCategory?.trim() === categoryFilter);
+  });
 
   async function createTraining(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice(null);
     setErrorMessage(null);
+    const coachUserId = canAssignCoach ? selectedCoachUserId : currentUserId;
+    if (!coachUserId) {
+      setErrorMessage("Pilih Coach penanggung jawab untuk jadwal ini.");
+      return;
+    }
     const startsAtDate = new Date(`${startsAt}:00+07:00`);
     if (!Number.isFinite(startsAtDate.getTime()) || startsAtDate.getTime() <= Date.now()) {
       setErrorMessage("Pilih tanggal dan waktu latihan yang masih akan datang.");
@@ -138,6 +245,7 @@ export function CommunityTrainingManager({
       details: details.trim(),
       starts_at: startsAtDate.toISOString(),
       location: location.trim(),
+      coach_user_id: coachUserId,
     });
     if (error) {
       setErrorMessage("Latihan belum tersimpan. Periksa isian dan akses komunitas, lalu coba lagi.");
@@ -149,6 +257,26 @@ export function CommunityTrainingManager({
     setStartsAt("");
     setLocation("");
     setNotice("Latihan dibuat. Bagikan undangannya ke grup wali lewat tombol WhatsApp.");
+    setCreateOpen(false);
+    setBusyKey(null);
+    router.refresh();
+  }
+
+  async function assignTrainingCoach(training: TrainingEvent, coachUserId: string) {
+    if (!canAssignCoach || !coachUserId || coachUserId === training.coachUserId) return;
+    setNotice(null);
+    setErrorMessage(null);
+    setBusyKey(training.id);
+    const supabase = createClient();
+    const { error } = await supabase.from("community_trainings")
+      .update({ coach_user_id: coachUserId })
+      .eq("community_id", communityId)
+      .eq("id", training.id);
+    if (error) {
+      setErrorMessage("Coach belum berhasil ditugaskan. Pastikan Coach masih aktif di komunitas ini.");
+    } else {
+      setNotice("Coach penanggung jawab jadwal berhasil diubah.");
+    }
     setBusyKey(null);
     router.refresh();
   }
@@ -219,6 +347,7 @@ export function CommunityTrainingManager({
     const message = [
       `*Undangan ${training.title}*`,
       `Waktu: ${formatTrainingDate(training.startsAt)} WIB`,
+      training.coachName ? `Coach: ${training.coachName}` : "",
       training.location ? `Lokasi: ${training.location}` : "",
       training.details ? `Info: ${training.details}` : "",
       `Silakan konfirmasi keikutsertaan Rider di: ${url}`,
@@ -293,50 +422,96 @@ export function CommunityTrainingManager({
   }
 
   function renderStaffEvent(training: TrainingEvent, history = false) {
+    const participants = rosterByEvent.get(training.id) ?? [];
+    const attendingCount = participants.filter((participant) => participant.rsvpStatus === "attending").length;
+    const categories = [...new Set(participants.map((participant) => participant.fieldCategory?.trim()).filter((value): value is string => Boolean(value)))];
+    const startedToday = history && !training.cancelledAt && jakartaDateKey(training.startsAt) === jakartaDateKey(now);
+    const EventIcon = training.cancelledAt ? Flag : history ? Trophy : CalendarDays;
+    const statusLabel = training.cancelledAt ? "Dibatalkan" : startedToday ? "Berjalan" : history ? "Selesai" : jakartaDateKey(training.startsAt) === jakartaDateKey(now) ? "Hari ini" : "Terjadwal";
+    const statusClass = training.cancelledAt
+      ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
+      : startedToday
+        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+        : history
+          ? "bg-muted text-muted-foreground"
+          : jakartaDateKey(training.startsAt) === jakartaDateKey(now)
+            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+            : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200";
     return (
       <article className="rounded-2xl border border-[#eae4d9] bg-white p-3 shadow-[0_2px_8px_rgba(47,39,26,.04)] dark:border-border dark:bg-card sm:p-4" key={training.id}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold">{training.title}</h2>
-              {training.cancelledAt && <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive">Dibatalkan</span>}
-              {history && !training.cancelledAt && <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">Selesai</span>}
+        <div className="flex gap-3">
+          <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${training.cancelledAt ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200" : "bg-[#e0f2fe] text-[#0c4a6e] dark:bg-sky-950 dark:text-sky-200"}`}>
+            <EventIcon aria-hidden="true" size={18} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <h2 className="font-bold">{formatTrainingCardDate(training.startsAt)}</h2>
+              <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusClass}`}>{statusLabel}</span>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">{formatTrainingDate(training.startsAt)} WIB</p>
-            {training.location && <p className="mt-1 text-sm text-muted-foreground">Lokasi: {training.location}</p>}
-            {training.details && <p className="mt-3 whitespace-pre-line text-sm leading-6">{training.details}</p>}
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            {!history && !training.cancelledAt && (
-              <button className="inline-flex min-h-10 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted" onClick={() => shareToWhatsApp(training)} type="button">Bagikan ke WhatsApp</button>
+            <p className="mt-1 text-xs text-muted-foreground">{formatTrainingClock(training.startsAt)} WIB{training.location ? ` · ${training.location}` : " · Lokasi belum diatur"}</p>
+            <p className="mt-1 text-sm font-semibold">{training.title}</p>
+            <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><UserRound aria-hidden="true" size={13} /> Coach: {training.coachName || (training.coachUserId ? "Coach tidak aktif" : "Belum ditentukan")}</p>
+            {training.details && <p className="mt-1 line-clamp-2 whitespace-pre-line text-xs leading-5 text-muted-foreground">{training.details}</p>}
+            {canAssignCoach && canWrite && !history && !training.cancelledAt && (
+              <label className="mt-2 grid gap-1 text-xs font-semibold text-muted-foreground">
+                Coach penanggung jawab
+                <select
+                  className="h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground"
+                  disabled={busyKey === training.id}
+                  onChange={(event) => void assignTrainingCoach(training, event.target.value)}
+                  value={training.coachUserId ?? ""}
+                >
+                  <option disabled value="">Pilih Coach</option>
+                  {training.coachUserId && !coaches.some((coach) => coach.userId === training.coachUserId) && <option value={training.coachUserId}>Coach tidak aktif</option>}
+                  {coaches.map((coach) => <option key={coach.userId} value={coach.userId}>{coach.fullName}</option>)}
+                </select>
+              </label>
             )}
-            {canWrite && !history && !training.cancelledAt && (
-              <button className="inline-flex min-h-10 items-center rounded-lg border border-destructive/30 px-3 text-sm font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50" disabled={busyKey === training.id} onClick={() => void cancelTraining(training)} type="button">Batalkan</button>
-            )}
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#eee8de] pt-2 dark:border-border">
+              <span className="text-xs text-muted-foreground">
+                {categories.length > 0 ? categories.join(" · ") : `${attendingCount} Rider konfirmasi ikut`}
+                {categories.length > 0 ? ` · ${attendingCount} Rider ikut` : ""}
+              </span>
+              <div className="flex flex-wrap items-center gap-3">
+                {!history && !training.cancelledAt && (
+                  <button className="text-xs font-bold text-[#af3017] hover:underline dark:text-[#e8593c]" onClick={() => shareToWhatsApp(training)} type="button">Ingatkan</button>
+                )}
+                {canWrite && !history && !training.cancelledAt && (
+                  <button className="text-xs font-bold text-muted-foreground hover:text-destructive disabled:opacity-50" disabled={busyKey === training.id} onClick={() => void cancelTraining(training)} type="button">Batalkan</button>
+                )}
+              </div>
+            </div>
+            <details className="mt-2 border-t border-[#eee8de] pt-2 dark:border-border">
+              <summary className="min-h-9 cursor-pointer list-none py-2 text-right text-xs font-bold text-[#af3017] dark:text-[#e8593c]">
+                {startedToday ? "Cek Absensi" : `Peserta dan kehadiran (${participants.length})`}
+              </summary>
+              {renderParticipantList(training)}
+            </details>
           </div>
         </div>
-        {renderParticipantList(training)}
       </article>
     );
   }
 
   function renderParentEvent(training: TrainingEvent, history = false) {
     const canRespond = canWrite && !history && !training.cancelledAt;
+    const EventIcon = training.cancelledAt ? Flag : history ? Trophy : CalendarDays;
     return (
       <article className="rounded-2xl border border-[#eae4d9] bg-white p-3 shadow-[0_2px_8px_rgba(47,39,26,.04)] dark:border-border dark:bg-card sm:p-4" key={training.id}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold">{training.title}</h2>
-              {training.cancelledAt && <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive">Dibatalkan</span>}
-              {history && !training.cancelledAt && <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">Selesai</span>}
+        <div className="flex gap-3">
+          <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-xl ${training.cancelledAt ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200" : "bg-[#e0f2fe] text-[#0c4a6e] dark:bg-sky-950 dark:text-sky-200"}`}><EventIcon aria-hidden="true" size={18} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <h2 className="font-bold">{formatTrainingCardDate(training.startsAt)}</h2>
+              {training.cancelledAt ? <span className="rounded-full bg-rose-100 px-2.5 py-1 text-[11px] font-semibold text-rose-800 dark:bg-rose-950 dark:text-rose-200">Dibatalkan</span> : history ? <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">Selesai</span> : <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Terjadwal</span>}
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">{formatTrainingDate(training.startsAt)} WIB</p>
-            {training.location && <p className="mt-1 text-sm text-muted-foreground">Lokasi: {training.location}</p>}
-            {training.details && <p className="mt-3 whitespace-pre-line text-sm leading-6">{training.details}</p>}
+            <p className="mt-1 text-xs text-muted-foreground">{formatTrainingClock(training.startsAt)} WIB{training.location ? ` · ${training.location}` : " · Lokasi belum diatur"}</p>
+            <p className="mt-1 text-sm font-semibold">{training.title}</p>
+            <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><UserRound aria-hidden="true" size={13} /> Coach: {training.coachName || (training.coachUserId ? "Coach tidak aktif" : "Belum ditentukan")}</p>
+            {training.details && <p className="mt-1 whitespace-pre-line text-xs leading-5 text-muted-foreground">{training.details}</p>}
           </div>
         </div>
-        <div className="mt-4 space-y-3 border-t border-border pt-4">
+        <div className="mt-3 space-y-3 border-t border-[#eee8de] pt-3 dark:border-border">
           {students.map((student) => {
             const key = `${training.id}:${student.id}`;
             const response = responses.get(key);
@@ -348,6 +523,7 @@ export function CommunityTrainingManager({
                   <p className="font-medium">{student.name}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {status ? `Jawaban: ${rsvpLabels[status]}` : "Belum memberi jawaban"}
+                    {response?.fieldCategory ? ` · ${response.fieldCategory}` : ""}
                     {response?.attendanceStatus ? ` · Kehadiran: ${attendanceLabels[response.attendanceStatus]}` : ""}
                     {!student.isActive ? " · Rider nonaktif" : ""}
                   </p>
@@ -377,91 +553,159 @@ export function CommunityTrainingManager({
     );
   }
 
+  const nearestTraining = upcomingEvents[0];
+  const nearestLocation = nearestTraining?.location || communityLocation;
+  const nearestMapUrl = nearestLocation
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(nearestLocation)}`
+    : null;
+  const nearestAttendingCount = nearestTraining
+    ? (rosterByEvent.get(nearestTraining.id) ?? []).filter((participant) => participant.rsvpStatus === "attending").length
+    : 0;
+
   return (
     <div className="space-y-4">
       {notice && <p aria-live="polite" className="rounded-xl border border-emerald-300/60 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-100">{notice}</p>}
-      {errorMessage && <p aria-live="assertive" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
+      {errorMessage && !createOpen && <p aria-live="assertive" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
+      {!canWrite && (
+        <p className="rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
+          Komunitas sedang baca-saja. Jadwal dan jawaban yang tersimpan tetap bisa dilihat.
+        </p>
+      )}
 
-      {isStaff ? (
-        <>
-          {canWrite ? (
-            <section className="rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card sm:p-4">
-              <details>
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl bg-[#f5f2eb] px-3 text-sm font-extrabold dark:bg-muted">
-                  <span>Buat jadwal latihan</span><span aria-hidden="true" className="text-lg text-primary">+</span>
-                </summary>
-                <div className="pt-3">
-                  <p className="text-xs text-muted-foreground">Latihan ini bisa diikuti Rider dari berbagai usia. Pembagian kategori dilakukan per sesi.</p>
-              <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={createTraining}>
-                <label className="grid gap-2 text-sm font-medium">
-                  Nama latihan *
-                  <input className="h-11 rounded-xl border border-input bg-background px-3" maxLength={120} onChange={(event) => setTitle(event.target.value)} required value={title} />
-                </label>
-                <label className="grid gap-2 text-sm font-medium">
-                  Tanggal dan waktu (WIB) *
-                  <input className="h-11 rounded-xl border border-input bg-background px-3" min={formatJakartaInput(nowIso)} onChange={(event) => setStartsAt(event.target.value)} required type="datetime-local" value={startsAt} />
-                </label>
-                <label className="grid gap-2 text-sm font-medium sm:col-span-2">
-                  Lokasi
-                  <input className="h-11 rounded-xl border border-input bg-background px-3" maxLength={200} onChange={(event) => setLocation(event.target.value)} value={location} />
-                </label>
-                <label className="grid gap-2 text-sm font-medium sm:col-span-2">
-                  Informasi untuk wali
-                  <textarea className="min-h-24 rounded-xl border border-input bg-background px-3 py-2" maxLength={2000} onChange={(event) => setDetails(event.target.value)} value={details} />
-                </label>
-                <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-                  <button className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-50" disabled={busyKey === "create"} type="submit">{busyKey === "create" ? "Menyimpan…" : "Buat latihan"}</button>
-                  <p className="text-xs text-muted-foreground">Setelah dibuat, bagikan pesan undangan ke grup WhatsApp wali.</p>
-                </div>
-              </form>
-                </div>
-              </details>
-            </section>
+      <section className="rounded-2xl bg-[#21452f] p-4 text-white shadow-[0_14px_28px_-20px_rgba(20,56,36,.7)] sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10px] font-extrabold uppercase tracking-[.14em] text-[#f4c66d]">Sesi terdekat</p>
+            <h2 className="mt-1 text-2xl font-black tracking-tight">
+              {nearestTraining ? formatTrainingDayAndTime(nearestTraining.startsAt) : "Belum ada sesi"}
+            </h2>
+          </div>
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#f4c66d] text-[#352711]">
+            <CalendarDays aria-hidden="true" size={19} />
+          </span>
+        </div>
+        {nearestTraining ? (
+          <div className="mt-3 border-t border-white/15 pt-3">
+            <p className="text-sm font-semibold">{nearestTraining.location || communityLocation || "Lokasi belum diatur"} · {nearestTraining.title}</p>
+            <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-white/80"><UserRound aria-hidden="true" size={13} /> Coach: {nearestTraining.coachName || (nearestTraining.coachUserId ? "Coach tidak aktif" : "Belum ditentukan")}</p>
+            {nearestTraining.details && <p className="mt-1 line-clamp-2 text-xs leading-5 text-white/75">{nearestTraining.details}</p>}
+            {isStaff && <p className="mt-2 text-xs text-white/75">{nearestAttendingCount} Rider konfirmasi ikut</p>}
+          </div>
+        ) : (
+          <p className="mt-3 border-t border-white/15 pt-3 text-xs leading-5 text-white/75">
+            {isStaff ? "Buat jadwal latihan agar wali dapat melihat dan menjawab undangannya." : "Jadwal latihan akan muncul di sini setelah komunitas membuat undangan."}
+          </p>
+        )}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {isStaff && canWrite ? (
+            <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4c66d] px-3 text-sm font-bold text-[#352711] transition hover:brightness-95" onClick={() => { setErrorMessage(null); setCreateOpen(true); }} type="button">
+              <PlusCircle aria-hidden="true" size={16} /> Buat Jadwal
+            </button>
           ) : (
-            <p className="rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">Komunitas sedang baca-saja. Data latihan dan riwayat tetap bisa dilihat.</p>
+            <a className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4c66d] px-3 text-sm font-bold text-[#352711] transition hover:brightness-95" href="#upcoming-training-list">Lihat Jadwal</a>
           )}
+          {canManageLocation ? (
+            <Link className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#1f2a23] transition hover:bg-[#f6f4ef]" href={`/communities/${communityId}/settings`}>
+              <MapPin aria-hidden="true" size={16} /> Atur Lokasi
+            </Link>
+          ) : nearestMapUrl ? (
+            <a className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#1f2a23] transition hover:bg-[#f6f4ef]" href={nearestMapUrl} rel="noopener noreferrer" target="_blank">
+              <MapPin aria-hidden="true" size={16} /> Buka Lokasi <ExternalLink aria-hidden="true" size={14} />
+            </a>
+          ) : (
+            <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white/70 px-3 text-sm font-semibold text-[#1f2a23]/65" disabled type="button">
+              <MapPin aria-hidden="true" size={16} /> Lokasi belum diatur
+            </button>
+          )}
+        </div>
+      </section>
 
-          {isParent && (
-            <section aria-labelledby="staff-parent-rsvp-heading" className="space-y-3">
-              <div>
-                <h2 className="text-xl font-semibold" id="staff-parent-rsvp-heading">Jawab undangan untuk Rider saya</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Akun ini juga terhubung sebagai wali.</p>
+      <nav aria-label="Pilih bulan latihan" className="grid grid-cols-2 gap-1 rounded-xl border border-[#eae4d9] bg-[#f0eee8] p-1 dark:border-border dark:bg-muted">
+        {displayedMonths.map((month, index) => (
+          <button
+            aria-pressed={monthOffset === index}
+            className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-lg px-3 text-sm font-bold transition ${monthOffset === index ? "bg-white text-[#1f2a23] shadow-sm dark:bg-card dark:text-foreground" : "text-muted-foreground hover:bg-white/70 dark:hover:bg-card"}`}
+            key={month.key}
+            onClick={() => { setMonthOffset(index); setCategoryFilter("all"); }}
+            type="button"
+          >
+            {month.label} <span className="text-xs font-semibold">({month.count})</span>
+          </button>
+        ))}
+      </nav>
+
+      <div aria-label="Filter kategori latihan" className="flex flex-wrap gap-2" role="group">
+        <button aria-pressed={categoryFilter === "all"} className={`min-h-10 rounded-full px-4 text-sm font-bold transition ${categoryFilter === "all" ? "bg-[#21452f] text-white" : "border border-[#eae4d9] bg-white text-[#1f2a23] dark:border-border dark:bg-card dark:text-foreground"}`} onClick={() => setCategoryFilter("all")} type="button">Semua</button>
+        {availableCategories.map((category) => (
+          <button aria-pressed={categoryFilter === category} className={`min-h-10 rounded-full px-4 text-sm font-bold transition ${categoryFilter === category ? "bg-[#21452f] text-white" : "border border-[#eae4d9] bg-white text-[#1f2a23] dark:border-border dark:bg-card dark:text-foreground"}`} key={category} onClick={() => setCategoryFilter(category)} type="button">{category}</button>
+        ))}
+      </div>
+
+      <section aria-label={`Jadwal latihan ${selectedMonth.label}`} className="space-y-3" id="upcoming-training-list">
+        <h2 className="sr-only">Jadwal latihan {selectedMonth.label}</h2>
+        {visibleEvents.length > 0 ? visibleEvents.map((event) => isStaff ? renderStaffEvent(event) : renderParentEvent(event)) : (
+          <div className="rounded-2xl border border-dashed border-[#d8d1c5] bg-white p-5 dark:border-border dark:bg-card">
+            <div className="flex items-start gap-3">
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#e0f2fe] text-[#0c4a6e] dark:bg-sky-950 dark:text-sky-200"><CalendarDays aria-hidden="true" size={18} /></span>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-bold">Belum ada jadwal {selectedMonth.label}</h3>
+                <p className="mt-1 text-sm leading-5 text-muted-foreground">{isStaff ? "Buat jadwal latihan supaya Rider dan wali dapat bersiap." : "Jadwal latihan komunitas akan ditampilkan di sini."}</p>
               </div>
-              {upcomingEvents.length > 0 ? upcomingEvents.map((event) => renderParentEvent(event)) : <p className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">Belum ada undangan latihan mendatang.</p>}
-            </section>
-          )}
+            </div>
+            {isStaff && canWrite && <button className="mt-4 min-h-11 rounded-xl bg-[#f4c66d] px-4 text-sm font-bold text-[#352711]" onClick={() => { setErrorMessage(null); setCreateOpen(true); }} type="button">Buat Jadwal</button>}
+          </div>
+        )}
+      </section>
 
-          <section aria-labelledby="upcoming-training-heading" className="space-y-3">
-            <div>
-              <h2 className="text-xl font-semibold" id="upcoming-training-heading">Latihan mendatang</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Peserta yang menjawab ikut dapat dikelompokkan dan dicatat kehadirannya.</p>
-            </div>
-            {upcomingEvents.length > 0 ? upcomingEvents.map((event) => renderStaffEvent(event)) : <p className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">Belum ada latihan mendatang.</p>}
-          </section>
+      <section aria-labelledby="training-history-heading" className="space-y-3 pt-2">
+        <div>
+          <h2 className="text-lg font-bold" id="training-history-heading">Riwayat latihan</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Sesi yang sudah dimulai atau dibatalkan tersimpan di sini.</p>
+        </div>
+        {historyEvents.length > 0 ? historyEvents.map((event) => isStaff ? renderStaffEvent(event, true) : renderParentEvent(event, true)) : (
+          <p className="rounded-2xl border border-dashed border-border bg-white p-4 text-sm text-muted-foreground dark:bg-card">Belum ada riwayat latihan.</p>
+        )}
+      </section>
 
-          <section aria-labelledby="training-history-heading" className="space-y-3">
-            <div>
-              <h2 className="text-xl font-semibold" id="training-history-heading">Riwayat latihan</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Latihan yang sudah dimulai atau dibatalkan tersimpan di sini.</p>
+      {isStaff && canWrite && (
+        <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Buat jadwal latihan" description="Buat undangan latihan untuk Rider dan wali komunitas.">
+          <p className="text-xs text-muted-foreground">Latihan ini terbuka untuk Rider komunitas. Kategori lapangan dapat diatur per peserta setelah wali menjawab.</p>
+          {errorMessage && <p aria-live="assertive" className="mt-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
+          <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={createTraining}>
+            <label className="grid gap-2 text-sm font-medium">
+              Nama latihan *
+              <input className="h-11 rounded-xl border border-input bg-background px-3" maxLength={120} onChange={(event) => setTitle(event.target.value)} required value={title} />
+            </label>
+            <label className="grid gap-2 text-sm font-medium">
+              Tanggal dan waktu (WIB) *
+              <input className="h-11 rounded-xl border border-input bg-background px-3" min={formatJakartaInput(nowIso)} onChange={(event) => setStartsAt(event.target.value)} required type="datetime-local" value={startsAt} />
+            </label>
+            {canAssignCoach ? (
+              <label className="grid gap-2 text-sm font-medium sm:col-span-2">
+                Coach penanggung jawab *
+                <select className="h-11 rounded-xl border border-input bg-background px-3" onChange={(event) => setSelectedCoachUserId(event.target.value)} required value={selectedCoachUserId}>
+                  <option disabled value="">Pilih satu Coach komunitas</option>
+                  {coaches.map((coach) => <option key={coach.userId} value={coach.userId}>{coach.fullName}</option>)}
+                </select>
+                {coaches.length === 0 && <span className="text-xs font-normal text-destructive">Belum ada Coach di komunitas. Tambahkan Coach lewat menu Anggota sebelum membuat jadwal.</span>}
+              </label>
+            ) : (
+              <p className="flex min-h-11 items-center gap-2 rounded-xl bg-muted px-3 text-sm sm:col-span-2"><UserRound aria-hidden="true" size={16} /> Coach penanggung jawab: {coaches.find((coach) => coach.userId === currentUserId)?.fullName || "Anda"}</p>
+            )}
+            <label className="grid gap-2 text-sm font-medium sm:col-span-2">
+              Lokasi
+              <input className="h-11 rounded-xl border border-input bg-background px-3" maxLength={200} onChange={(event) => setLocation(event.target.value)} value={location} />
+            </label>
+            <label className="grid gap-2 text-sm font-medium sm:col-span-2">
+              Informasi untuk wali
+              <textarea className="min-h-24 rounded-xl border border-input bg-background px-3 py-2" maxLength={2000} onChange={(event) => setDetails(event.target.value)} value={details} />
+            </label>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+              <button className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-50" disabled={busyKey === "create"} type="submit">{busyKey === "create" ? "Menyimpan…" : "Buat latihan"}</button>
+              <p className="text-xs text-muted-foreground">Setelah dibuat, undangan dapat dibagikan ke grup WhatsApp wali.</p>
             </div>
-            {historyEvents.length > 0 ? historyEvents.map((event) => renderStaffEvent(event, true)) : <p className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">Belum ada riwayat latihan.</p>}
-          </section>
-        </>
-      ) : (
-        <>
-          {!canWrite && <p className="rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">Komunitas sedang baca-saja. Jadwal dan jawaban yang tersimpan tetap bisa dilihat.</p>}
-          <section aria-labelledby="parent-upcoming-training-heading" className="space-y-3">
-            <div>
-              <h2 className="text-xl font-semibold" id="parent-upcoming-training-heading">Undangan latihan</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Pilih Ikut atau Tidak ikut untuk setiap Rider yang Anda dampingi.</p>
-            </div>
-            {upcomingEvents.length > 0 ? upcomingEvents.map((event) => renderParentEvent(event)) : <p className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">Belum ada undangan latihan mendatang.</p>}
-          </section>
-          <section aria-labelledby="parent-training-history-heading" className="space-y-3">
-            <h2 className="text-xl font-semibold" id="parent-training-history-heading">Riwayat latihan</h2>
-            {historyEvents.length > 0 ? historyEvents.map((event) => renderParentEvent(event, true)) : <p className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">Belum ada riwayat latihan.</p>}
-          </section>
-        </>
+          </form>
+        </FormModal>
       )}
     </div>
   );

@@ -46,3 +46,24 @@ export function AccountPageShell({
     </main>
   );
 }
+
+export function AccountPageSkeleton({ label = "Memuat halaman akun…" }: { label?: string }) {
+  return (
+    <main aria-label={label} aria-live="polite" className="community-theme flex min-h-[100svh] items-center justify-center bg-background px-4 py-6 text-foreground" role="status">
+      <section className="w-full max-w-md rounded-[1.75rem] border border-border bg-card p-5 shadow-[0_24px_70px_-38px_rgba(35,57,45,.18)] sm:p-9">
+        <div className="flex items-center justify-between gap-3">
+          <div className="h-10 w-48 animate-pulse rounded-lg bg-muted" />
+          <div className="size-9 animate-pulse rounded-xl bg-muted" />
+        </div>
+        <p className="community-section-label mt-7">{label}</p>
+        <div className="mt-3 h-8 w-3/4 animate-pulse rounded-lg bg-muted" />
+        <div className="mt-3 h-4 w-full animate-pulse rounded bg-muted/70" />
+        <div className="mt-6 space-y-3">
+          <div className="h-11 animate-pulse rounded-xl bg-muted" />
+          <div className="h-11 animate-pulse rounded-xl bg-muted" />
+          <div className="h-11 animate-pulse rounded-xl bg-primary/20" />
+        </div>
+      </section>
+    </main>
+  );
+}

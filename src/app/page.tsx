@@ -400,11 +400,7 @@ async function PricingCards() {
 
       <Link
         href={plan.ctaHref}
-        className={`mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition ${
-          plan.highlighted
-            ? "bg-[#e76245] text-white shadow-[0_10px_24px_-12px_#bd4934] hover:bg-[#d65337]"
-            : "border border-[#d9ded8] bg-[#fbfaf7] text-[#17211e] hover:border-[#aab9aa] dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee] dark:hover:border-[#496154]"
-        }`}
+        className="mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#e76245] px-5 text-sm font-bold text-white shadow-[0_10px_24px_-12px_#bd4934] transition hover:bg-[#d65337]"
       >
         {plan.ctaLabel} <ArrowRight size={16} />
       </Link>

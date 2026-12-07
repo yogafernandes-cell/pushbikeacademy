@@ -88,6 +88,7 @@ async function CommunityRegistrationsContent({
 
         <RegistrationAdminManager
           communityId={communityId}
+          communityName={community.name}
           publicRegistrationEnabled={Boolean(community.public_registration_enabled)}
           registrations={registrations}
         />

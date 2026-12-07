@@ -11,16 +11,22 @@ export const metadata: Metadata = {
   title: "Buat komunitas | Pushbike Academy Indonesia",
 };
 
-export default function NewCommunityPage() {
+export default function NewCommunityPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string }>;
+}) {
   return (
     <Suspense fallback={<PageLoader label="Memuat…" />}>
-      <NewCommunityContent />
+      <NewCommunityContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function NewCommunityContent() {
+async function NewCommunityContent({ searchParams }: { searchParams: Promise<{ plan?: string }> }) {
   await connection();
+  const { plan: planParam } = await searchParams;
+  const requestedPlan = planParam === "komunitas" || planParam === "akademi" ? planParam : undefined;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims.sub;
@@ -45,7 +51,7 @@ async function NewCommunityContent() {
       title={isPlatformAdmin ? "Tambah klub" : "Mulai akademi Anda"}
       width="wide"
     >
-      <CommunityCreateForm canCreateTrial={canCreateCommunity} isPlatformAdmin={isPlatformAdmin} />
+      <CommunityCreateForm canCreateTrial={canCreateCommunity} isPlatformAdmin={isPlatformAdmin} requestedPlan={requestedPlan} />
     </AccountPageShell>
   );
 }

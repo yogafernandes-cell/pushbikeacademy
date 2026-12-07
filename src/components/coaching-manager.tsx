@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { InlineLoader } from "@/components/page-loader";
 import { createClient } from "@/lib/supabase/client";
+import { FormModal } from "@/components/form-modal";
 
 export type CoachingStudent = {
   id: string;
@@ -228,6 +229,7 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
   const [body, setBody] = useState("");
   const [visibleToParent, setVisibleToParent] = useState(true);
   const [editing, setEditing] = useState<CoachNote | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
@@ -239,12 +241,14 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
     setVisibleToParent(note.visible_to_parent);
     setErrorMessage("");
     setSuccessMessage("");
+    setFormOpen(true);
   }
 
   function cancelEdit() {
     setEditing(null);
     setBody("");
     setVisibleToParent(true);
+    setFormOpen(false);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -301,7 +305,10 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
         <h3 className="text-lg font-semibold">Catatan coach</h3>
         <p className="mt-1 text-sm text-muted-foreground">Pilih apakah catatan terlihat oleh orang tua.</p>
       </div>
-      <form className="mt-4 space-y-4" onSubmit={submit}>
+      {canWrite && <button className={`${primaryButtonClassName} mt-4`} onClick={() => setFormOpen(true)} type="button">Tambah catatan</button>}
+      <FormModal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? "Ubah catatan coach" : "Tambah catatan coach"} description="Pilih apakah catatan dapat dilihat oleh orang tua.">
+      {errorMessage && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
+      <form className="space-y-4" onSubmit={submit}>
         <label className="block space-y-2 text-sm font-medium">
           Isi catatan
           <textarea className="min-h-28 w-full rounded-xl border border-input bg-background px-4 py-3 outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60" disabled={!canWrite || isSaving} maxLength={3000} required value={body} onChange={(event) => setBody(event.target.value)} />
@@ -315,6 +322,7 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
           {editing && <button className={secondaryButtonClassName} disabled={isSaving} onClick={cancelEdit} type="button">Batal</button>}
         </div>
       </form>
+      </FormModal>
       {errorMessage && <p aria-live="polite" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
       {successMessage && <p aria-live="polite" className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{successMessage}</p>}
       <div className="mt-5 space-y-3">
@@ -358,6 +366,7 @@ function RecommendationSection({ communityId, student, exercises, recommendation
   const [customText, setCustomText] = useState("");
   const [note, setNote] = useState("");
   const [editing, setEditing] = useState<ExerciseRecommendation | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
@@ -373,6 +382,7 @@ function RecommendationSection({ communityId, student, exercises, recommendation
     setNote(recommendation.note ?? "");
     setErrorMessage("");
     setSuccessMessage("");
+    setFormOpen(true);
   }
 
   function cancelEdit() {
@@ -380,6 +390,7 @@ function RecommendationSection({ communityId, student, exercises, recommendation
     setExerciseId("");
     setCustomText("");
     setNote("");
+    setFormOpen(false);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -450,7 +461,10 @@ function RecommendationSection({ communityId, student, exercises, recommendation
         <h3 className="text-lg font-semibold">Rekomendasi latihan di rumah</h3>
         <p className="mt-1 text-sm text-muted-foreground">Pilih latihan yang sesuai usia Rider atau tulis instruksi sendiri.</p>
       </div>
-      <form className="mt-4 space-y-4" onSubmit={submit}>
+      {canWrite && <button className={`${primaryButtonClassName} mt-4`} onClick={() => setFormOpen(true)} type="button">Kirim rekomendasi</button>}
+      <FormModal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? "Ubah rekomendasi latihan" : "Rekomendasi latihan di rumah"} description="Pilih latihan dari pustaka atau tulis instruksi untuk wali.">
+      {errorMessage && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
+      <form className="space-y-4" onSubmit={submit}>
         <label className={labelClassName}>
           Latihan dari pustaka <span className="font-normal text-muted-foreground">(opsional)</span>
           <select className={inputClassName} disabled={!canWrite || isSaving} onChange={(event) => {
@@ -476,6 +490,7 @@ function RecommendationSection({ communityId, student, exercises, recommendation
           {editing && <button className={secondaryButtonClassName} disabled={isSaving} onClick={cancelEdit} type="button">Batal</button>}
         </div>
       </form>
+      </FormModal>
       {errorMessage && <p aria-live="polite" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
       {successMessage && <p aria-live="polite" className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{successMessage}</p>}
       <div className="mt-5 space-y-3">
@@ -512,20 +527,22 @@ function ExerciseLibraryEditor({ communityId, exercises, indicators, canWrite }:
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState<CoachingExercise | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
 
   return (
     <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
       <h2 className="text-lg font-semibold">Pustaka latihan komunitas</h2>
       <p className="mt-1 text-sm text-muted-foreground">Latihan yang ditambahkan di sini bisa dipilih saat mengirim rekomendasi.</p>
-      {canWrite && <details className="mt-4" open={Boolean(editing)}>
-        <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted">{editing ? "Ubah latihan" : "Tambah latihan"}</summary>
-        <div className="mt-3">
-          <ExerciseForm canWrite={canWrite} communityId={communityId} exercise={editing ?? undefined} indicators={indicators} onCancel={editing ? () => setEditing(null) : undefined} onSaved={() => {
+      {canWrite && <>
+        <button className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted" onClick={() => { setEditing(null); setFormOpen(true); }} type="button">Tambah latihan</button>
+        <FormModal open={formOpen} onClose={() => { setFormOpen(false); setEditing(null); }} title={editing ? "Ubah latihan" : "Tambah latihan"}>
+          <ExerciseForm canWrite={canWrite} communityId={communityId} exercise={editing ?? undefined} indicators={indicators} onCancel={editing ? () => { setEditing(null); setFormOpen(false); } : undefined} onSaved={() => {
             setEditing(null);
+            setFormOpen(false);
             router.refresh();
           }} />
-        </div>
-      </details>}
+        </FormModal>
+      </>}
       <div className="mt-4 space-y-2">
         {exercises.length > 0 ? exercises.map((exercise) => (
           <article className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-border p-4" key={exercise.id}>
@@ -536,7 +553,7 @@ function ExerciseLibraryEditor({ communityId, exercises, indicators, canWrite }:
                 {exercise.dosage ?? "Dosis belum diatur"}{exercise.minAge !== null || exercise.maxAge !== null ? ` · Usia ${exercise.minAge ?? "—"}–${exercise.maxAge ?? "—"} tahun` : ""}
               </p>
             </div>
-            {exercise.communityId === communityId && canWrite && <button className={secondaryButtonClassName} onClick={() => setEditing(exercise)} type="button">Ubah</button>}
+            {exercise.communityId === communityId && canWrite && <button className={secondaryButtonClassName} onClick={() => { setEditing(exercise); setFormOpen(true); }} type="button">Ubah</button>}
           </article>
         )) : <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">Belum ada latihan di pustaka. Tambahkan latihan komunitas atau tunggu template platform.</p>}
       </div>

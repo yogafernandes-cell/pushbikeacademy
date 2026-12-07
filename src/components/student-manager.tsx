@@ -6,6 +6,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { inviteParentToStudent, resendParentStudentInvite, updateStudentGuardians } from "@/app/actions/community-members";
 import { compressImage } from "@/lib/images/compress-image";
 import { createClient } from "@/lib/supabase/client";
+import { FormModal } from "@/components/form-modal";
 
 export type StudentRecord = {
   id: string;
@@ -377,7 +378,7 @@ function StudentForm({
 
   return (
     <form className="rounded-2xl border border-border bg-card p-4 sm:p-5" onSubmit={handleSubmit}>
-      <h2 className="font-semibold">{isEditing ? "Ubah data Rider" : "Tambah Rider"}</h2>
+      <h2 className="font-semibold">{isEditing ? "Ubah data Rider" : "Tambah Rider manual"}</h2>
 
       {/* Foto Rider */}
       <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-background/60 p-4">
@@ -570,6 +571,11 @@ function StudentForm({
           <span className="block text-xs font-normal text-muted-foreground">
             Satu Rider dapat terhubung ke beberapa wali. Satu wali juga dapat terhubung ke beberapa Rider.
           </span>
+          {!isEditing && parentUserIds.length === 0 && !inviteParent && (
+            <span className="block text-xs font-normal text-amber-800 dark:text-amber-300">
+              Belum ada wali yang ditautkan. Rider ini belum dapat dilihat dari akun wali.
+            </span>
+          )}
         </label>
 
         <fieldset className="space-y-3 rounded-xl border border-border p-4 sm:col-span-2">
@@ -643,7 +649,7 @@ function StudentForm({
           disabled={!canWrite || isSubmitting}
           type="submit"
         >
-          {isSubmitting ? "Menyimpan…" : inviteParent ? "Simpan Rider & undang wali" : isEditing ? "Simpan perubahan" : "Tambah Rider"}
+          {isSubmitting ? "Menyimpan…" : inviteParent ? "Simpan Rider & undang wali" : isEditing ? "Simpan perubahan" : "Tambah Rider manual"}
         </button>
         {onCancel && (
           <button
@@ -745,11 +751,26 @@ export function StudentManager({
 }: StudentManagerProps) {
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const [isUpdatingId, setIsUpdatingId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [levelFilter, setLevelFilter] = useState("all");
+
+  useEffect(() => {
+    const syncFromHash = () => setCreateOpen(window.location.hash === "#add-rider");
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
+  }, []);
+
+  function closeCreateModal() {
+    setCreateOpen(false);
+    if (window.location.hash === "#add-rider") {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    }
+  }
 
   const levelNames = new Map(levels.map((level) => [level.id, level.name]));
   const activeCount = students.filter((student) => student.is_active).length;
@@ -820,20 +841,29 @@ export function StudentManager({
       </div>
 
       {canWrite && (
-        <details className="rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card" id="add-rider">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl bg-[#f5f2eb] px-3 text-sm font-extrabold dark:bg-muted">
-            <span>Tambah Rider baru</span><span aria-hidden="true" className="text-lg text-primary">+</span>
-          </summary>
+        <button
+          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-[#f5f2eb] px-3 text-sm font-extrabold transition hover:bg-[#eee9dd] dark:bg-muted dark:hover:bg-muted/80"
+          id="add-rider"
+          onClick={() => setCreateOpen(true)}
+          type="button"
+        >
+          <span className="text-left">
+            <span className="block">Tambah Rider manual</span>
+            <span className="mt-0.5 block text-xs font-normal text-muted-foreground">Untuk data lama atau membantu wali yang tidak bisa mendaftar sendiri.</span>
+          </span>
+          <span aria-hidden="true" className="text-lg text-primary">+</span>
+        </button>
+      )}
+      <FormModal open={createOpen} onClose={closeCreateModal} title="Tambah Rider manual" description="Gunakan untuk data lama atau membantu wali. Periksa Pendaftaran Masuk agar tidak membuat Rider ganda. Tautkan atau undang wali agar mereka dapat melihat progres anak.">
         <StudentForm
           canWrite={canWrite}
           communityName={communityName}
           communityId={communityId}
           levels={levels}
-          onSaved={() => router.refresh()}
+          onSaved={() => { closeCreateModal(); router.refresh(); }}
           parents={parents}
         />
-        </details>
-      )}
+      </FormModal>
 
       <section aria-labelledby="student-list-heading">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">

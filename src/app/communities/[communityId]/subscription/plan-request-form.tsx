@@ -21,13 +21,20 @@ export function PlanRequestForm({
   currentPlan,
   plans,
   hasPending,
+  initialPlanCode,
 }: {
   communityId: string;
   currentPlan: string;
   plans: SubscriptionPlanOption[];
   hasPending: boolean;
+  initialPlanCode?: string;
 }) {
-  const [selectedPlan, setSelectedPlan] = useState(plans.find((plan) => plan.code === currentPlan)?.code ?? plans[0]?.code ?? "");
+  const [selectedPlan, setSelectedPlan] = useState(
+    plans.find((plan) => plan.code === initialPlanCode)?.code
+      ?? plans.find((plan) => plan.code === currentPlan)?.code
+      ?? plans[0]?.code
+      ?? "",
+  );
   const [durationMonths, setDurationMonths] = useState(1);
   const [state, action, pending] = useActionState(requestPlanChange, initialState);
   const selectedPlanDetails = plans.find((plan) => plan.code === selectedPlan);

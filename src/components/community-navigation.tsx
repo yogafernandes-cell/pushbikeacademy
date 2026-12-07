@@ -101,6 +101,7 @@ export function CommunityNavigation({
     addItem("Anggota", `${base}/members`, "Coach & wali", UserCog);
     addItem("Latihan", `${base}/classes`, "Kelas", CalendarDays);
     addItem("Keuangan", `${base}/billing`, "Iuran", WalletCards);
+    addItem("Keuangan", `${base}/cashbook`, "Kas komunitas", Landmark);
   }
 
   if (isAdmin) {
@@ -138,7 +139,6 @@ export function CommunityNavigation({
   }
 
   if (isOwner) {
-    addItem("Keuangan", `${base}/cashbook`, "Kas komunitas", Landmark);
     addItem("Lainnya", `${base}/settings`, "Pengaturan komunitas", Settings);
     addItem("Lainnya", `${base}/subscription`, "Langganan", CreditCard);
   }
@@ -148,9 +148,9 @@ export function CommunityNavigation({
   const quickItems = isAdmin
     ? [
         allItems.find((item) => item.href === base)!,
-        allItems.find((item) => item.href === `${base}/students`)!,
-        allItems.find((item) => item.href === `${base}/attendance`)!,
+        allItems.find((item) => item.href === `${base}/training`)!,
         allItems.find((item) => item.href === `${base}/billing`)!,
+        allItems.find((item) => item.href === `${base}/cashbook`)!,
       ]
     : isCoach
       ? [
@@ -260,11 +260,13 @@ export function CommunityNavigation({
       </div>
 
       <nav aria-label="Navigasi utama mobile" className="community-theme fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 lg:hidden print:hidden">
-        <div className="border-b border-border px-3 py-1 text-center text-[10px] font-semibold text-primary">
-          <span className="block truncate" title={`${communityName} · Mode aktif: ${roleSummary}`}>
-            {communityName} · Mode aktif: {roleSummary}
-          </span>
-        </div>
+        {!isAdmin && (
+          <div className="border-b border-border px-3 py-1 text-center text-[10px] font-semibold text-primary">
+            <span className="block truncate" title={`${communityName} · Mode aktif: ${roleSummary}`}>
+              {communityName} · Mode aktif: {roleSummary}
+            </span>
+          </div>
+        )}
         <div className="mx-auto grid max-w-md grid-cols-5 pb-[env(safe-area-inset-bottom)]">
           {quickItems.map((item) => {
             const active = isActiveItem(pathname, item, searchParams);
@@ -277,7 +279,11 @@ export function CommunityNavigation({
                 onClick={() => setMenuOpen(false)}
               >
                 <item.icon aria-hidden="true" size={20} strokeWidth={active ? 2.4 : 1.9} />
-                <span className="max-w-full truncate">{item.href === `${base}/training` ? "Latihan" : item.label}</span>
+                <span className="max-w-full truncate">
+                  {item.href === `${base}/training`
+                    ? isAdmin ? "Jadwal" : "Latihan"
+                    : isAdmin && item.href === `${base}/cashbook` ? "Kas" : item.label}
+                </span>
               </Link>
             );
           })}

@@ -5,7 +5,6 @@ import { Suspense } from "react";
 import { CommunityPageHeader } from "@/components/community-page-header";
 import { CashbookManager, type CashTransactionRecord, type CashTransactionType } from "@/components/cashbook-manager";
 import { requireCommunityBillingAccess } from "@/lib/communities/billing";
-import { isCommunityOwner } from "@/lib/communities/owner";
 
 export const metadata: Metadata = {
   title: "Kas Komunitas | Pushbike Academy Indonesia",
@@ -39,11 +38,8 @@ async function CashbookContent({
   const { supabase, community, isAdmin, canWrite } = await requireCommunityBillingAccess(communityId);
 
   if (!isAdmin) notFound();
-
   const { data: authData } = await supabase.auth.getClaims();
   const userId = authData?.claims.sub ?? "";
-  const isOwner = userId ? await isCommunityOwner(supabase, communityId, userId) : false;
-  if (!isOwner) notFound();
 
   const nowInJakarta = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
@@ -129,7 +125,7 @@ async function CashbookContent({
   return (
     <main className="community-theme min-h-screen bg-[#f7f5f0] px-3 py-2 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5">
       <div className="mx-auto max-w-5xl">
-        <div className="print:hidden"><CommunityPageHeader communityId={communityId} communityName={community.name} section="Keuangan komunitas" title="Keuangan" description={`Kas komunitas · ${monthLabel}`} /></div>
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Keuangan komunitas" title="Keuangan" description={monthLabel} stickyBrand />
 
         {!canWrite && (
           <p className="mt-6 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100 print:hidden">

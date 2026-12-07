@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/auth-form";
-import { AccountPageShell } from "@/components/account-page-shell";
+import { AccountPageShell, AccountPageSkeleton } from "@/components/account-page-shell";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ export default function RegisterPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AccountPageSkeleton label="Memuat halaman pendaftaran…" />}>
       <RegisterContent searchParams={searchParams} />
     </Suspense>
   );

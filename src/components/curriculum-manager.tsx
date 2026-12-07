@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { CurriculumIndicator, CurriculumLevel, CurriculumSkill, IndicatorDirection, IndicatorType } from "@/lib/curriculum";
+import { FormModal } from "@/components/form-modal";
 export type { CurriculumIndicator, CurriculumLevel, CurriculumSkill } from "@/lib/curriculum";
 
 type ManagerProps = {
@@ -360,6 +361,7 @@ function TemplateCopyForm({
   onCopied: () => void;
 }) {
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
+  const [formOpen, setFormOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [isCopying, setIsCopying] = useState(false);
   const selectedTemplate = templates.find((template) => template.id === templateId);
@@ -423,6 +425,7 @@ function TemplateCopyForm({
         }
       }
 
+      setFormOpen(false);
       onCopied();
     } catch {
       if (copiedLevelId) {
@@ -446,6 +449,8 @@ function TemplateCopyForm({
     <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
       <h2 className="font-semibold">Salin template platform</h2>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">Level, skill, dan indikator tersalin ke kurikulum ini sebagai data komunitas yang bisa diedit.</p>
+      <button className={`${secondaryButtonClassName} mt-4`} disabled={!canWrite || !selectedTemplate} onClick={() => setFormOpen(true)} type="button">Salin template</button>
+      <FormModal open={formOpen} onClose={() => setFormOpen(false)} title="Salin template platform" description="Pilih template untuk disalin ke kurikulum komunitas.">
       <div className="mt-4 flex flex-col gap-3 sm:flex-row">
         <select className={inputClassName} disabled={!canWrite || isCopying} onChange={(event) => setTemplateId(event.target.value)} value={templateId}>
           {templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
@@ -454,6 +459,8 @@ function TemplateCopyForm({
           {isCopying ? "Menyalin…" : "Salin ke komunitas"}
         </button>
       </div>
+      {errorMessage && <p aria-live="assertive" className="mt-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
+      </FormModal>
       {errorMessage && <p aria-live="polite" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
     </section>
   );
@@ -461,6 +468,7 @@ function TemplateCopyForm({
 
 function CurriculumPackageForm({ communityId, curriculum, onSaved }: { communityId: string; curriculum: { id: string; name: string } | null; onSaved: () => void }) {
   const [name, setName] = useState(curriculum?.name ?? "");
+  const [formOpen, setFormOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -482,6 +490,7 @@ function CurriculumPackageForm({ communityId, curriculum, onSaved }: { community
         setErrorMessage("Kurikulum belum berhasil disimpan. Nama mungkin sudah digunakan; periksa koneksi lalu coba lagi.");
         return;
       }
+      setFormOpen(false);
       onSaved();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
@@ -494,14 +503,14 @@ function CurriculumPackageForm({ communityId, curriculum, onSaved }: { community
     <form className="rounded-2xl border border-border bg-card p-5 sm:p-6" onSubmit={handleSubmit}>
       <h2 className="font-semibold">{curriculum ? curriculum.name : "Buat kurikulum sendiri"}</h2>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">Mulai dari kurikulum kosong. Template hanya pilihan dan bisa ditambahkan nanti.</p>
-      <details className="mt-4" open={!curriculum}>
-        <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted">{curriculum ? "Ubah nama kurikulum" : "Buat kurikulum"}</summary>
+      <button className={`${secondaryButtonClassName} mt-4`} onClick={() => setFormOpen(true)} type="button">{curriculum ? "Ubah nama kurikulum" : "Buat kurikulum"}</button>
+      <FormModal open={formOpen} onClose={() => setFormOpen(false)} title={curriculum ? "Ubah nama kurikulum" : "Buat kurikulum"} description="Mulai dari kurikulum kosong. Template bisa ditambahkan setelahnya.">
         <div className="mt-3 flex flex-col gap-3 sm:flex-row">
           <label className="sr-only" htmlFor="community-curriculum-name">Nama kurikulum</label>
           <input autoComplete="off" className={inputClassName} disabled={isSubmitting} id="community-curriculum-name" maxLength={120} minLength={1} onChange={(event) => setName(event.target.value)} placeholder="Contoh: Kurikulum pemula" required value={name} />
           <button className={primaryButtonClassName} disabled={isSubmitting} type="submit">{isSubmitting ? "Menyimpan…" : curriculum ? "Simpan nama" : "Buat kurikulum"}</button>
         </div>
-      </details>
+      </FormModal>
       {errorMessage && <p aria-live="polite" className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
     </form>
   );
@@ -512,6 +521,9 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
   const [editingLevelId, setEditingLevelId] = useState<string | null>(null);
   const [editingSkillId, setEditingSkillId] = useState<string | null>(null);
   const [editingIndicatorId, setEditingIndicatorId] = useState<string | null>(null);
+  const [levelCreateOpen, setLevelCreateOpen] = useState(false);
+  const [skillCreateOpenId, setSkillCreateOpenId] = useState<string | null>(null);
+  const [indicatorCreateOpenId, setIndicatorCreateOpenId] = useState<string | null>(null);
   const [indicatorHasResults, setIndicatorHasResults] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
@@ -520,6 +532,9 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
     setEditingLevelId(null);
     setEditingSkillId(null);
     setEditingIndicatorId(null);
+    setLevelCreateOpen(false);
+    setSkillCreateOpenId(null);
+    setIndicatorCreateOpenId(null);
     router.refresh();
   }
 
@@ -806,7 +821,12 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
       {communityId === null && <p className="rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">Setiap level platform menjadi satu template yang dapat disalin komunitas beserta skill dan indikatornya.</p>}
       {communityId !== null && canWrite && <CurriculumPackageForm communityId={communityId} curriculum={curriculum} onSaved={saved} />}
       {communityId !== null && curriculum && templates.length > 0 && <TemplateCopyForm canWrite={canWrite} communityId={communityId} curriculumId={curriculum.id} nextOrder={nextSortOrder(levels)} onCopied={() => router.refresh()} templates={templates} />}
-      {(communityId === null || curriculum) && canWrite && <LevelForm canWrite={canWrite} communityId={communityId} curriculumId={curriculum?.id} nextOrder={nextSortOrder(levels)} onSaved={saved} />}
+      {(communityId === null || curriculum) && canWrite && <>
+        <button className={secondaryButtonClassName} onClick={() => setLevelCreateOpen(true)} type="button">Tambah level</button>
+        <FormModal open={levelCreateOpen} onClose={() => setLevelCreateOpen(false)} title="Tambah level kurikulum">
+          <LevelForm canWrite={canWrite} communityId={communityId} curriculumId={curriculum?.id} nextOrder={nextSortOrder(levels)} onSaved={saved} />
+        </FormModal>
+      </>}
       {errorMessage && <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
 
       <section aria-labelledby="curriculum-list-heading">
@@ -875,18 +895,22 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
                         ))}
                       </div>
 
-                      {canWrite && <details className="mt-3">
-                        <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted">Tambah indikator</summary>
-                        <div className="mt-3"><IndicatorForm canWrite={canWrite} communityId={communityId} nextOrder={nextSortOrder(skill.indicators)} onSaved={saved} skillId={skill.id} /></div>
-                      </details>}
+                      {canWrite && <>
+                        <button className={`${secondaryButtonClassName} mt-3`} onClick={() => setIndicatorCreateOpenId(skill.id)} type="button">Tambah indikator</button>
+                        <FormModal open={indicatorCreateOpenId === skill.id} onClose={() => setIndicatorCreateOpenId(null)} title="Tambah indikator">
+                          <IndicatorForm canWrite={canWrite} communityId={communityId} nextOrder={nextSortOrder(skill.indicators)} onSaved={saved} skillId={skill.id} />
+                        </FormModal>
+                      </>}
                     </div>
                   ))}
                 </div>
 
-                {canWrite && <details className="mt-4">
-                  <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted">Tambah skill</summary>
-                  <div className="mt-3"><SkillForm canWrite={canWrite} communityId={communityId} levelId={level.id} nextOrder={nextSortOrder(level.skills)} onSaved={saved} /></div>
-                </details>}
+                {canWrite && <>
+                  <button className={`${secondaryButtonClassName} mt-4`} onClick={() => setSkillCreateOpenId(level.id)} type="button">Tambah skill</button>
+                  <FormModal open={skillCreateOpenId === level.id} onClose={() => setSkillCreateOpenId(null)} title="Tambah skill">
+                    <SkillForm canWrite={canWrite} communityId={communityId} levelId={level.id} nextOrder={nextSortOrder(level.skills)} onSaved={saved} />
+                  </FormModal>
+                </>}
               </article>
             ))}
           </div>

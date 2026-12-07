@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { FormModal } from "@/components/form-modal";
 
 export type RaceResultItem = {
   id: string;
@@ -35,6 +36,7 @@ export function RaceResultsManager({
   initialStudentId?: string;
 }) {
   const router = useRouter();
+  const [createOpen, setCreateOpen] = useState(false);
   const [studentId, setStudentId] = useState(initialStudentId ?? students[0]?.id ?? "");
   const [eventName, setEventName] = useState("");
   const [eventDate, setEventDate] = useState("");
@@ -77,6 +79,7 @@ export function RaceResultsManager({
     setPosition("");
     setNotes("");
     setMessage("Riwayat lomba berhasil disimpan.");
+    setCreateOpen(false);
     setSaving(false);
     router.refresh();
   }
@@ -108,14 +111,16 @@ export function RaceResultsManager({
         </p>
       )}
 
-      <section className="rounded-2xl border border-[#e5e2db] bg-white p-5 dark:border-[#28352e] dark:bg-[#161f1b] sm:p-6">
-        <h2 className="mb-4 text-lg font-semibold text-[#17211e] dark:text-[#edf2ee]">
-          Catat Hasil Lomba Rider
-        </h2>
+      <section>
+        <button className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90" disabled={students.length === 0} onClick={() => setCreateOpen(true)} type="button">
+          Catat hasil lomba
+        </button>
+        <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Catat hasil lomba Rider" description="Simpan hasil lomba pada riwayat Rider.">
+        {error && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
         {students.length === 0 ? (
           <p className="text-sm text-[#748078] dark:text-[#9aa89e]">Belum ada Rider aktif.</p>
         ) : (
-          <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+          <form onSubmit={handleSubmit} className="grid gap-4 p-1 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-[#4a5550] dark:text-[#c7d4cb]">
                 Rider *
@@ -210,6 +215,7 @@ export function RaceResultsManager({
             </div>
           </form>
         )}
+        </FormModal>
       </section>
 
       <section className="space-y-3">

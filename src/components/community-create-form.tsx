@@ -17,7 +17,15 @@ function slugify(value: string) {
     .replace(/-+$/g, "");
 }
 
-export function CommunityCreateForm({ canCreateTrial = true, isPlatformAdmin = false }: { canCreateTrial?: boolean; isPlatformAdmin?: boolean }) {
+export function CommunityCreateForm({
+  canCreateTrial = true,
+  isPlatformAdmin = false,
+  requestedPlan,
+}: {
+  canCreateTrial?: boolean;
+  isPlatformAdmin?: boolean;
+  requestedPlan?: "komunitas" | "akademi";
+}) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -65,7 +73,9 @@ export function CommunityCreateForm({ canCreateTrial = true, isPlatformAdmin = f
         return;
       }
 
-      router.push(`/communities/${data}`);
+      router.push(requestedPlan
+        ? `/plans/continue?plan=${requestedPlan}&communityId=${data}`
+        : `/communities/${data}`);
       router.refresh();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
