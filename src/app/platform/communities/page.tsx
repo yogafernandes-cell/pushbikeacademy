@@ -179,7 +179,7 @@ async function PlatformCommunitiesContent() {
       className="min-h-[100dvh] bg-[#121714] px-3 py-4 text-slate-100 sm:px-6 sm:py-8"
       style={{ backgroundImage: "radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px)", backgroundSize: "16px 16px" }}
     >
-      <div className="mx-auto max-w-[420px] lg:max-w-7xl">
+      <div className="mx-auto w-full max-w-[420px] lg:max-w-none">
         <p className="mb-3 px-1 text-sm font-semibold tracking-wide text-slate-300">Super Admin — Beranda</p>
         <div className="community-theme relative min-h-[calc(100dvh_-_4.5rem)] overflow-hidden rounded-2xl bg-background text-foreground shadow-2xl lg:min-h-[calc(100dvh_-_7rem)] lg:rounded-3xl">
           <div className="px-3 pb-28 pt-3 sm:px-4 lg:px-8 lg:pb-10 lg:pt-6">
