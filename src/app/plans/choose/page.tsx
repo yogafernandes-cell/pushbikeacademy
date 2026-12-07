@@ -1,12 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { PageLoader } from "@/components/page-loader";
 import { createClient } from "@/lib/supabase/server";
 import { isCommunityOwner } from "@/lib/communities/owner";
 
 export const metadata: Metadata = { title: "Pilih komunitas | Pushbike Academy Indonesia" };
 
-export default async function ChooseCommunityPage({
+export default function ChooseCommunityPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string; reason?: string }>;
+}) {
+  return (
+    <Suspense fallback={<PageLoader label="Memuat pilihan komunitas…" />}>
+      <ChooseCommunityContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function ChooseCommunityContent({
   searchParams,
 }: {
   searchParams: Promise<{ plan?: string; reason?: string }>;
