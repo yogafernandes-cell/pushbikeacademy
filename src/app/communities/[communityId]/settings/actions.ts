@@ -1,8 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
 import { getSupabaseConfig } from "@/lib/supabase/config";
+import { WORKSPACE_CONTEXT_COOKIE, workspaceContextValue } from "@/lib/workspace-context";
+import { isCommunityWorkspaceRole } from "@/lib/workspace-types";
 
 export type CommunitySettingsState = { ok: boolean; message: string };
 
@@ -83,6 +87,80 @@ export async function archiveOwnCommunity(
   revalidatePath("/dashboard");
   revalidatePath(`/communities/${communityId}`);
   return { ok: true, message: "Komunitas diarsipkan. Semua data tetap tersimpan." };
+}
+
+export async function saveBillingPreferences(
+  _previousState: CommunitySettingsState,
+  formData: FormData,
+): Promise<CommunitySettingsState> {
+  const communityId = String(formData.get("communityId") ?? "").trim();
+  const monthlyFeeRaw = String(formData.get("monthlyFeeIdr") ?? "0").replace(/\D/g, "");
+  const dueDayRaw = Number(formData.get("billingDueDay") ?? 5);
+  const autoReminder = formData.get("autoBillingReminder") === "true";
+
+  const monthlyFeeIdr = monthlyFeeRaw ? Number(monthlyFeeRaw) : 0;
+  if (
+    !isUuid(communityId)
+    || !Number.isSafeInteger(monthlyFeeIdr)
+    || monthlyFeeIdr < 0
+    || !Number.isInteger(dueDayRaw)
+    || dueDayRaw < 1
+    || dueDayRaw > 28
+  ) {
+    return { ok: false, message: "Periksa nominal iuran dan tanggal jatuh tempo (1–28)." };
+  }
+
+  const { supabase, canWrite } = await requireCommunityAdmin(communityId);
+  if (!canWrite) return { ok: false, message: "Komunitas dalam mode baca saja." };
+
+  const { data: community, error: readError } = await supabase
+    .from("communities")
+    .select("settings")
+    .eq("id", communityId)
+    .single();
+  if (readError || !community) {
+    return { ok: false, message: "Pengaturan komunitas belum dapat dimuat." };
+  }
+
+  const currentSettings = community.settings && typeof community.settings === "object" && !Array.isArray(community.settings)
+    ? (community.settings as Record<string, unknown>)
+    : {};
+
+  const { error } = await supabase
+    .from("communities")
+    .update({
+      settings: {
+        ...currentSettings,
+        monthly_fee_idr: monthlyFeeIdr,
+        billing_due_day: dueDayRaw,
+        auto_billing_reminder: autoReminder,
+      },
+    })
+    .eq("id", communityId);
+
+  if (error) {
+    return { ok: false, message: "Pengaturan iuran belum berhasil disimpan." };
+  }
+
+  revalidatePath(`/communities/${communityId}/settings`);
+  revalidatePath(`/communities/${communityId}/billing`);
+  return { ok: true, message: "Pengaturan iuran disimpan." };
+}
+
+export async function switchCommunityWorkspaceRole(formData: FormData) {
+  const communityId = String(formData.get("communityId") ?? "").trim();
+  const role = String(formData.get("role") ?? "").trim();
+  if (!isUuid(communityId) || !isCommunityWorkspaceRole(role)) return;
+
+  const cookieStore = await cookies();
+  cookieStore.set(WORKSPACE_CONTEXT_COOKIE, workspaceContextValue(communityId, role), {
+    path: "/",
+    sameSite: "lax",
+    httpOnly: true,
+    maxAge: 60 * 60 * 24 * 30,
+  });
+
+  redirect(`/communities/${communityId}`);
 }
 
 function isHttpUrl(value: string) {
