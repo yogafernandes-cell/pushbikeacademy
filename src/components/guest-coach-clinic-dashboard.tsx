@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import { CalendarDays, MapPin, UsersRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
+import { CoachingClinicIndicatorEvaluations } from "@/components/coaching-clinic-indicator-evaluations";
+import type { ClinicAssessmentResult, ClinicAssessmentTemplate } from "@/lib/coaching-clinic-assessment";
 
 export type AssignedClinic = {
   id: string;
@@ -35,6 +37,8 @@ function formatDate(value: string) {
 export function GuestCoachClinicDashboard({ clinics }: { clinics: AssignedClinic[] }) {
   const [selected, setSelected] = useState<AssignedClinic | null>(null);
   const [roster, setRoster] = useState<RosterEntry[]>([]);
+  const [assessmentTemplate, setAssessmentTemplate] = useState<ClinicAssessmentTemplate | null>(null);
+  const [assessmentResults, setAssessmentResults] = useState<ClinicAssessmentResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -42,10 +46,18 @@ export function GuestCoachClinicDashboard({ clinics }: { clinics: AssignedClinic
 
   async function openClinic(clinic: AssignedClinic) {
     setSelected(clinic); setLoading(true); setError(""); setMessage("");
-    const { data, error: loadError } = await createClient().rpc("get_assigned_coaching_clinic_roster", { p_clinic_id: clinic.id });
+    const client = createClient();
+    const [rosterResult, templateResult, assessmentResult] = await Promise.all([
+      client.rpc("get_assigned_coaching_clinic_roster", { p_clinic_id: clinic.id }),
+      client.rpc("get_coaching_clinic_assessment_template", { p_clinic_id: clinic.id }),
+      client.rpc("get_coaching_clinic_assessment_results", { p_clinic_id: clinic.id }),
+    ]);
     setLoading(false);
-    if (loadError) { setRoster([]); setError("Daftar Rider belum dapat dimuat. Akses clinic mungkin sudah dicabut."); return; }
-    setRoster((data ?? []) as RosterEntry[]);
+    if (rosterResult.error) { setRoster([]); setError("Daftar Rider belum dapat dimuat. Akses clinic mungkin sudah dicabut."); return; }
+    setRoster((rosterResult.data ?? []) as RosterEntry[]);
+    setAssessmentTemplate(templateResult.error ? null : templateResult.data as ClinicAssessmentTemplate);
+    setAssessmentResults(assessmentResult.error ? [] : (assessmentResult.data ?? []) as ClinicAssessmentResult[]);
+    if (templateResult.error || assessmentResult.error) setError("Daftar Rider termuat, tetapi materi atau hasil indikator belum dapat dimuat.");
   }
 
   async function setAttendance(entry: RosterEntry, status: "present" | "absent") {
@@ -81,6 +93,25 @@ export function GuestCoachClinicDashboard({ clinics }: { clinics: AssignedClinic
     await openClinic(selected);
   }
 
+  async function saveIndicator(entry: RosterEntry, indicatorId: string, levelIndex: number, note: string) {
+    if (!selected) return;
+    setBusy(true); setError("");
+    const { error: saveError } = await createClient().rpc("save_assigned_coaching_clinic_indicator_result", {
+      p_clinic_id: selected.id,
+      p_registration_id: entry.registration_id,
+      p_indicator_id: indicatorId,
+      p_level_index: levelIndex,
+      p_note: note.trim(),
+    });
+    setBusy(false);
+    if (saveError) {
+      const message = "Nilai indikator belum tersimpan. Pastikan akses klinik masih aktif.";
+      setError(message); notifyActionFeedback({ kind: "error", message }); return;
+    }
+    notifyActionFeedback({ kind: "success", message: `Nilai indikator untuk ${entry.child_name} berhasil disimpan.` });
+    await openClinic(selected);
+  }
+
   return <div className="space-y-5">
     {message && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{message}</p>}
     {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
@@ -92,6 +123,7 @@ export function GuestCoachClinicDashboard({ clinics }: { clinics: AssignedClinic
       <div className="flex items-start justify-between gap-2"><div><h2 className="text-lg font-black">Peserta · {selected.title}</h2><p className="text-sm text-muted-foreground">Tandai kehadiran dan isi evaluasi untuk setiap Rider terdaftar.</p></div><button className="text-sm font-semibold underline" onClick={() => setSelected(null)} type="button">Tutup</button></div>
       {loading ? <p className="text-sm">Memuat peserta…</p> : roster.length === 0 ? <p className="rounded-xl bg-white p-4 text-sm text-muted-foreground">Belum ada peserta terdaftar.</p> : roster.map((entry) => <article className="space-y-4 rounded-xl border border-[#e8e2d8] bg-white p-4 dark:border-border dark:bg-card" key={entry.registration_id}>
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-extrabold">{entry.child_name}{entry.child_age === null ? "" : ` · ${entry.child_age} tahun`}</h3><p className="text-xs text-muted-foreground">Data kesehatan dan tanggal lahir lengkap tidak ditampilkan.</p></div><div className="flex gap-2"><button className={`min-h-10 rounded-lg px-3 text-xs font-bold ${entry.attendance_status === "present" ? "bg-emerald-100 text-emerald-900" : "border"}`} disabled={busy} onClick={() => void setAttendance(entry, "present")} type="button">Hadir</button><button className={`min-h-10 rounded-lg px-3 text-xs font-bold ${entry.attendance_status === "absent" ? "bg-amber-100 text-amber-900" : "border"}`} disabled={busy} onClick={() => void setAttendance(entry, "absent")} type="button">Tidak hadir</button></div></div>
+        <CoachingClinicIndicatorEvaluations registrationId={entry.registration_id} materials={assessmentTemplate?.materials ?? []} results={assessmentResults} busy={busy} onSave={(indicatorId, levelIndex, note) => saveIndicator(entry, indicatorId, levelIndex, note)} />
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => void saveReport(event, entry)}>
           <label className="space-y-1 text-xs font-bold sm:col-span-2">Ringkasan coach *<textarea className={`${inputClass} min-h-20 py-2`} defaultValue={entry.summary ?? ""} maxLength={3000} name="summary" required /></label>
           <label className="space-y-1 text-xs font-bold">Kekuatan<textarea className={`${inputClass} min-h-20 py-2`} defaultValue={entry.strengths ?? ""} maxLength={2000} name="strengths" /></label>

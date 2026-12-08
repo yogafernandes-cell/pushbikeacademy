@@ -10,6 +10,7 @@ type HistoryRow = {
   host_community_name: string; location: string; starts_at: string;
   attendance_status: string | null; summary: string | null; strengths: string | null;
   focus_areas: string | null; home_practice: string | null;
+  indicator_results: Array<{ material_title: string; indicator_title: string; level_label: string; note: string }>;
 };
 type Candidate = {
   community_id: string; community_name: string; student_id: string;
@@ -92,19 +93,20 @@ export function GuardianClinicHub({ childProfiles }: { childProfiles: Child[] })
     await load();
   }
 
-  const clinicRows = history.filter((row) => Boolean(row.summary));
+  const clinicRows = history.filter((row) => Boolean(row.summary) || row.indicator_results?.length > 0);
 
   return <section className="space-y-4 rounded-2xl border border-[#e5e2db] bg-white p-5 dark:border-[#28352e] dark:bg-[#161f1b] sm:p-6">
-    <div><h2 className="text-lg font-black">Coaching Clinic lintas komunitas</h2><p className="mt-1 text-sm text-muted-foreground">Tautkan Rider yang sudah diundang, lihat laporan coach tamu, lalu pilih sendiri komunitas mana yang boleh membacanya.</p></div>
+    <div><h2 className="text-lg font-black">Coaching Clinic lintas komunitas</h2><p className="mt-1 text-sm text-muted-foreground">Tautkan Rider yang sudah diundang, lihat laporan dan nilai indikator, lalu pilih sendiri komunitas mana yang boleh membacanya.</p></div>
     {(error || message) && <p role={error ? "alert" : "status"} className={`rounded-xl px-3 py-2 text-sm ${error ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-900"}`}>{error || message}</p>}
     {loading ? <p className="text-sm text-muted-foreground">Memuat riwayat klinik…</p> : clinicRows.length === 0 ? <p className="rounded-xl bg-[#f7f5f0] p-4 text-sm text-muted-foreground dark:bg-muted/30">Belum ada laporan Coaching Clinic untuk profil anak di akun ini.</p> : <div className="space-y-4">{clinicRows.map((row) => {
       const eligibleCandidates = candidates.filter((candidate) => candidate.my_linked_child_id === row.child_id || candidate.my_linked_child_id === null);
       return <article className="rounded-xl border border-[#e8e2d8] p-4 dark:border-border" key={`${row.clinic_id}:${row.child_id}`}>
         <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-wide text-[#a06a13]">{row.host_community_name} · {new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" }).format(new Date(row.starts_at))}</p><h3 className="mt-1 font-black">{row.title} · {row.child_name}</h3><p className="text-xs text-muted-foreground">{row.location}{row.attendance_status ? ` · ${row.attendance_status === "present" ? "Hadir" : "Tidak hadir"}` : ""}</p></div></div>
-        <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{row.summary}</p>
+        {row.summary && <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{row.summary}</p>}
         {row.strengths && <p className="mt-3 text-sm"><strong>Kekuatan:</strong> {row.strengths}</p>}
         {row.focus_areas && <p className="mt-2 text-sm"><strong>Fokus berikutnya:</strong> {row.focus_areas}</p>}
         {row.home_practice && <p className="mt-2 text-sm"><strong>Latihan di rumah:</strong> {row.home_practice}</p>}
+        {row.indicator_results?.length > 0 && <div className="mt-4 space-y-2 rounded-lg bg-[#f7f5f0] p-3 dark:bg-muted/30"><h4 className="text-sm font-black">Hasil materi dan indikator</h4>{row.indicator_results.map((result, index) => <div className="text-sm" key={`${result.material_title}:${result.indicator_title}:${index}`}><p><strong>{result.material_title} · {result.indicator_title}:</strong> {result.level_label}</p>{result.note && <p className="text-xs text-muted-foreground">Catatan coach: {result.note}</p>}</div>)}</div>}
         <div className="mt-4 border-t border-[#eee9e0] pt-3"><p className="text-xs font-bold uppercase tracking-wide">Izin berbagi ke komunitas asal</p>
           {eligibleCandidates.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Belum ada Rider tertaut ke akun wali ini. Minta admin komunitas asal mengundang akun email yang sama ke Rider.</p> : <div className="mt-2 space-y-2">{eligibleCandidates.map((candidate) => {
             const linked = candidate.my_linked_child_id === row.child_id;

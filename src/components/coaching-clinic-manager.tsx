@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, Copy, UsersRound } from "lucide-react";
 import { activateCoachingClinicGuestAccess, createCoachingClinic, sendCoachingClinicGuestInvite } from "@/app/actions/coaching-clinics";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
+import { CoachingClinicAssessmentSetup } from "@/components/coaching-clinic-assessment-setup";
+import { CoachingClinicIndicatorEvaluations } from "@/components/coaching-clinic-indicator-evaluations";
 import { createClient } from "@/lib/supabase/client";
+import type { ClinicAssessmentResult, ClinicAssessmentTemplate } from "@/lib/coaching-clinic-assessment";
 
 type Clinic = {
   id: string;
@@ -72,6 +75,9 @@ export function CoachingClinicManager({
   const [error, setError] = useState("");
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
   const [roster, setRoster] = useState<RosterEntry[]>([]);
+  const [assessmentClinicId, setAssessmentClinicId] = useState<string | null>(null);
+  const [assessmentTemplate, setAssessmentTemplate] = useState<ClinicAssessmentTemplate | null>(null);
+  const [assessmentResults, setAssessmentResults] = useState<ClinicAssessmentResult[]>([]);
   const [guestClinicId, setGuestClinicId] = useState<string | null>(null);
   const [guestCoaches, setGuestCoaches] = useState<GuestCoachAccess[]>([]);
 
@@ -175,10 +181,18 @@ export function CoachingClinicManager({
 
   async function openRoster(clinicId: string) {
     setSelectedClinicId(clinicId); setBusy(true); setError("");
-    const { data, error: rosterError } = await createClient().rpc("get_coaching_clinic_roster", { p_clinic_id: clinicId });
+    const client = createClient();
+    const [rosterResult, templateResult, assessmentResult] = await Promise.all([
+      client.rpc("get_coaching_clinic_roster", { p_clinic_id: clinicId }),
+      client.rpc("get_coaching_clinic_assessment_template", { p_clinic_id: clinicId }),
+      client.rpc("get_coaching_clinic_assessment_results", { p_clinic_id: clinicId }),
+    ]);
     setBusy(false);
-    if (rosterError) { setError("Daftar peserta belum dapat dimuat."); setRoster([]); return; }
-    setRoster((data ?? []) as RosterEntry[]);
+    if (rosterResult.error) { setError("Daftar peserta belum dapat dimuat."); setRoster([]); return; }
+    setRoster((rosterResult.data ?? []) as RosterEntry[]);
+    setAssessmentTemplate(templateResult.error ? null : templateResult.data as ClinicAssessmentTemplate);
+    setAssessmentResults(assessmentResult.error ? [] : (assessmentResult.data ?? []) as ClinicAssessmentResult[]);
+    if (templateResult.error || assessmentResult.error) setError("Peserta termuat, tetapi materi atau nilai indikator belum dapat dimuat.");
   }
 
   async function updateAttendance(entry: RosterEntry, status: "present" | "absent") {
@@ -212,6 +226,26 @@ export function CoachingClinicManager({
     if (saveError) { setError("Laporan belum tersimpan. Pastikan ringkasan sudah diisi."); notifyActionFeedback({ kind: "error", message: "Laporan belum tersimpan. Pastikan ringkasan sudah diisi." }); return; }
     setMessage(`Laporan ${entry.child_name} berhasil disimpan.`);
     notifyActionFeedback({ kind: "success", message: `Laporan ${entry.child_name} berhasil disimpan.` });
+    await openRoster(selectedClinicId);
+  }
+
+  async function saveIndicatorResult(entry: RosterEntry, indicatorId: string, levelIndex: number, note: string) {
+    if (!selectedClinicId) return;
+    setBusy(true); setError("");
+    const { error: saveError } = await createClient().rpc("save_coaching_clinic_indicator_result", {
+      p_clinic_id: selectedClinicId,
+      p_registration_id: entry.registration_id,
+      p_indicator_id: indicatorId,
+      p_level_index: levelIndex,
+      p_note: note.trim(),
+    });
+    setBusy(false);
+    if (saveError) {
+      const message = "Nilai indikator belum tersimpan. Pastikan Rider terdaftar dan rubrik klinik masih aktif.";
+      setError(message); notifyActionFeedback({ kind: "error", message }); return;
+    }
+    const message = `Nilai indikator untuk ${entry.child_name} berhasil disimpan.`;
+    notifyActionFeedback({ kind: "success", message });
     await openRoster(selectedClinicId);
   }
 
@@ -265,12 +299,14 @@ export function CoachingClinicManager({
           <article className="rounded-2xl border border-[#e8e2d8] bg-white p-4 shadow-sm dark:border-border dark:bg-card" key={clinic.id}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-black">{clinic.title}</h3><span className="rounded-full bg-[#eef4ec] px-2.5 py-1 text-xs font-bold text-[#315b3c]">{clinic.status === "published" ? "Pendaftaran dibuka" : clinic.status === "cancelled" ? "Dibatalkan" : "Selesai"}</span></div><p className="mt-1 text-sm text-muted-foreground"><CalendarDays className="mr-1 inline" size={15} />{formatDate(clinic.starts_at)} · {clinic.location}</p><p className="mt-1 text-sm text-muted-foreground"><UsersRound className="mr-1 inline" size={15} />{clinic.registered_count} terdaftar · {clinic.waitlisted_count} daftar tunggu{clinic.capacity ? ` · kapasitas ${clinic.capacity}` : ""}</p>{clinic.guest_coaches.length > 0 && <p className="mt-1 text-sm text-muted-foreground">Coach tamu: {clinic.guest_coaches.join(", ")}</p>}</div>
-              <div className="flex flex-wrap gap-2"><button className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e8e2d8] px-3 text-sm font-bold" onClick={() => void copyLink(clinic.id)} type="button"><Copy size={15} />Salin tautan</button><button className="min-h-10 rounded-xl border border-[#e8e2d8] px-3 text-sm font-bold" onClick={() => void loadGuestCoaches(clinic.id)} type="button">Coach & akses</button><button className="min-h-10 rounded-xl bg-[#204b35] px-3 text-sm font-bold text-white" onClick={() => void openRoster(clinic.id)} type="button">Kelola peserta</button></div>
+              <div className="flex flex-wrap gap-2"><button className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e8e2d8] px-3 text-sm font-bold" onClick={() => void copyLink(clinic.id)} type="button"><Copy size={15} />Salin tautan</button><button className="min-h-10 rounded-xl border border-[#e8e2d8] px-3 text-sm font-bold disabled:opacity-50" disabled={clinic.status === "cancelled"} onClick={() => setAssessmentClinicId(clinic.id)} type="button">Materi & indikator</button><button className="min-h-10 rounded-xl border border-[#e8e2d8] px-3 text-sm font-bold" onClick={() => void loadGuestCoaches(clinic.id)} type="button">Coach & akses</button><button className="min-h-10 rounded-xl bg-[#204b35] px-3 text-sm font-bold text-white" onClick={() => void openRoster(clinic.id)} type="button">Kelola peserta</button></div>
             </div>
             {clinic.status === "published" && <div className="mt-3 flex gap-2 border-t border-[#eee9e0] pt-3"><button className="min-h-9 rounded-lg border px-3 text-xs font-semibold" disabled={busy} onClick={() => void changeClinicStatus(clinic, "completed")} type="button">Tandai selesai</button><button className="min-h-9 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-700" disabled={busy} onClick={() => void changeClinicStatus(clinic, "cancelled")} type="button">Batalkan klinik</button></div>}
           </article>
         ))}
       </section>
+
+      {assessmentClinicId && <CoachingClinicAssessmentSetup clinicId={assessmentClinicId} onClose={() => setAssessmentClinicId(null)} />}
 
       {guestClinicId && <section className="space-y-3 rounded-2xl border border-[#e8e2d8] bg-[#f4f1e9] p-4 dark:border-border dark:bg-muted/30">
         <div className="flex items-center justify-between"><div><h2 className="text-lg font-black">Akses coach tamu</h2><p className="text-sm text-muted-foreground">Akses hanya berlaku untuk clinic yang ditugaskan.</p></div><button className="text-sm font-semibold underline" onClick={() => setGuestClinicId(null)} type="button">Tutup</button></div>
@@ -282,19 +318,22 @@ export function CoachingClinicManager({
 
       {selectedClinicId && <section className="space-y-3 rounded-2xl border border-[#e8e2d8] bg-[#f4f1e9] p-4 dark:border-border dark:bg-muted/30">
         <div className="flex items-center justify-between"><h2 className="text-lg font-black">Daftar Rider & laporan</h2><button className="text-sm font-semibold underline" onClick={() => setSelectedClinicId(null)} type="button">Tutup</button></div>
-        {busy && roster.length === 0 ? <p className="text-sm">Memuat peserta…</p> : roster.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada Rider yang mendaftar.</p> : roster.map((entry) => <RosterCard busy={busy} entry={entry} key={entry.registration_id} onAttendance={updateAttendance} onSave={saveResult} />)}
+        {busy && roster.length === 0 ? <p className="text-sm">Memuat peserta…</p> : roster.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada Rider yang mendaftar.</p> : roster.map((entry) => <RosterCard assessmentMaterials={assessmentTemplate?.materials ?? []} assessmentResults={assessmentResults} busy={busy} entry={entry} key={entry.registration_id} onAttendance={updateAttendance} onSave={saveResult} onSaveIndicator={(indicatorId, levelIndex, note) => saveIndicatorResult(entry, indicatorId, levelIndex, note)} />)}
       </section>}
     </div>
   );
 }
 
 function RosterCard({
-  entry, busy, onAttendance, onSave,
+  entry, busy, assessmentMaterials, assessmentResults, onAttendance, onSave, onSaveIndicator,
 }: {
   entry: RosterEntry;
   busy: boolean;
+  assessmentMaterials: ClinicAssessmentTemplate["materials"];
+  assessmentResults: ClinicAssessmentResult[];
   onAttendance: (entry: RosterEntry, status: "present" | "absent") => void;
   onSave: (event: FormEvent<HTMLFormElement>, entry: RosterEntry) => void;
+  onSaveIndicator: (indicatorId: string, levelIndex: number, note: string) => Promise<void>;
 }) {
   return <article className="rounded-xl border border-[#e8e2d8] bg-white p-4 dark:border-border dark:bg-card">
     <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-extrabold">{entry.child_name}{entry.child_age === null ? "" : ` · ${entry.child_age} thn`}</h3><p className="text-xs text-muted-foreground">{entry.registration_status === "registered" ? "Peserta terdaftar" : "Daftar tunggu"}</p></div>
@@ -307,5 +346,6 @@ function RosterCard({
       <label className="space-y-1 text-xs font-bold sm:col-span-2">Latihan yang disarankan di rumah<textarea className={`${inputClass} min-h-20 py-2`} defaultValue={entry.home_practice ?? ""} maxLength={2000} name="home_practice" /></label>
       <div className="sm:col-span-2"><button className="min-h-10 rounded-xl bg-[#204b35] px-4 text-sm font-bold text-white disabled:opacity-50" disabled={busy} type="submit">Simpan laporan</button></div>
     </form>}
+    {entry.registration_status === "registered" && <CoachingClinicIndicatorEvaluations registrationId={entry.registration_id} materials={assessmentMaterials} results={assessmentResults} busy={busy} onSave={onSaveIndicator} />}
   </article>;
 }
