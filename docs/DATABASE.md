@@ -21,6 +21,7 @@ Penghapusan permanen komunitas oleh Super Admin dengan konfirmasi nama dan audit
 Batas akses Coach ke kelas yang ditugaskan, sesi pengganti, Rider, dan foto privat diperketat di `supabase/migrations/20261206150000_limit_coach_access_to_assigned_classes.sql`.
 Jatah satu trial komunitas per akun dan pencatatan pemakaiannya di `community_trial_claims` ditambahkan di `supabase/migrations/20261203110000_limit_trial_community_to_one_per_account.sql`.
 Provisioning klub oleh Super Admin melalui email admin pertama ditambahkan di `supabase/migrations/20261207100000_platform_admin_community_provisioning.sql`; klub memakai trial standar 30 hari dan tidak mengurangi jatah trial Super Admin.
+Pengajuan pembukaan pendaftaran mandiri wali oleh owner, status pengajuan, dan review Super Admin ditambahkan di `supabase/migrations/20261208100000_public_registration_approval_requests.sql`; status komunitas Trial tetap dapat digunakan tanpa persetujuan ini.
 Kolom profil tambahan Rider dan bucket foto privat `student-photos` ditambahkan di `supabase/migrations/20261130033000_student_profile_fields_and_photos.sql`.
 Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
 
@@ -40,7 +41,7 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 |---|---|---|
 | `profiles` | Profil pengguna (`id` = `auth.users.id`), `full_name`, `phone`, `gender` opsional | Dibuat otomatis saat pengguna mendaftar; gender coach dapat diisi admin komunitas |
 | `platform_admins` | Daftar Super Admin platform | Diisi manual oleh pemilik platform |
-| `communities` | Komunitas: `name`, `slug`, `status`, `plan`, `trial_started_at`, `trial_ends_at`, `subscription_ends_at`, `settings`, `archived_at` | `slug` unik; arsip mempertahankan data; `subscription_ends_at` NULL mempertahankan komunitas aktif lama tanpa batas waktu. Klub yang dibuat Super Admin tetap trial 30 hari dan admin pertama berasal dari email undangan. |
+| `communities` | Komunitas: `name`, `slug`, `status`, `plan`, `trial_started_at`, `trial_ends_at`, `subscription_ends_at`, `settings`, `archived_at`, `approved_at`, `public_registration_requested_at`, `public_registration_rejected_at`, `public_registration_enabled` | `slug` unik; arsip mempertahankan data; `subscription_ends_at` NULL mempertahankan komunitas aktif lama tanpa batas waktu. Klub Trial dapat dipakai tanpa approval publik; timestamp pengajuan hanya untuk membuka pendaftaran mandiri wali. |
 | `community_trial_claims` | Catatan satu kali pemakaian trial per akun | Satu baris per akun; klaim tetap berlaku setelah komunitas trial diarsipkan atau menjadi berbayar. RLS aktif; akses hanya melalui fungsi database. |
 | `memberships` | Keanggotaan: `user_id`, `community_id`, `role`, `origin_community_name` opsional untuk coach | Satu pengguna bisa banyak komunitas, dan boleh punya lebih dari satu peran; komunitas asal berlaku untuk coach di komunitas tujuan ini |
 | `subscription_plans` | Katalog paket, batas Rider/pelatih, `monthly_price_idr`, `regular_monthly_price_idr` | Landing membaca paket aktif melalui `get_public_subscription_plans()`; katalog dan harga dikelola di database |

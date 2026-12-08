@@ -151,6 +151,7 @@ export function CommunityNavigation({
         allItems.find((item) => item.href === `${base}/training`)!,
         allItems.find((item) => item.href === `${base}/billing`)!,
         allItems.find((item) => item.href === `${base}/cashbook`)!,
+        allItems.find((item) => item.href === `${base}/students`)!,
       ]
     : isCoach
       ? [
@@ -287,16 +288,18 @@ export function CommunityNavigation({
               </Link>
             );
           })}
-          <button
-            aria-controls="community-mobile-menu"
-            aria-expanded={menuOpen}
-            className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold transition ${menuOpen ? "text-[#AF3017] dark:text-[#ff9277]" : "text-muted-foreground hover:text-foreground"}`}
-            onClick={() => setMenuOpen((open) => !open)}
-            type="button"
-          >
-            {menuOpen ? <X aria-hidden="true" size={20} /> : <MoreHorizontal aria-hidden="true" size={20} />}
-            <span>Lainnya</span>
-          </button>
+          {!isAdmin && (
+            <button
+              aria-controls="community-mobile-menu"
+              aria-expanded={menuOpen}
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold transition ${menuOpen ? "text-[#AF3017] dark:text-[#ff9277]" : "text-muted-foreground hover:text-foreground"}`}
+              onClick={() => setMenuOpen((open) => !open)}
+              type="button"
+            >
+              {menuOpen ? <X aria-hidden="true" size={20} /> : <MoreHorizontal aria-hidden="true" size={20} />}
+              <span>Lainnya</span>
+            </button>
+          )}
         </div>
       </nav>
     </>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Bike, Check, ChevronDown } from "lucide-react";
+import { Bike, Check, ChevronDown, X } from "lucide-react";
 import { DeleteCommunityDialog } from "./delete-community-dialog";
 import {
   archivePlatformCommunity,
@@ -14,24 +14,40 @@ import {
 
 const initialState: CommunityControlState = { ok: false, message: "" };
 
-export function CommunityApprovalQuickAction({ communityId, communityName }: { communityId: string; communityName: string }) {
+export function CommunityApprovalQuickAction({ communityId }: { communityId: string }) {
   const [state, action, pending] = useActionState(togglePublicRegistrationApproval, initialState);
 
   return (
-    <div className="flex shrink-0 flex-col items-end">
-      <form action={action}>
-        <input name="communityId" type="hidden" value={communityId} />
-        <input name="approve" type="hidden" value="true" />
-        <button
-          aria-label={`Setujui pendaftaran publik ${communityName}`}
-          className="inline-flex min-h-7 items-center gap-1 rounded-lg bg-[#f1c66c] px-2 text-[9px] font-bold text-[#211b10] transition hover:brightness-95 disabled:opacity-60"
-          disabled={pending}
-          type="submit"
-        >
-          <Check className="size-3" /> {pending ? "Memproses…" : "Setujui"}
-        </button>
-      </form>
-      {state.message && <p aria-live="polite" className={`mt-1 max-w-40 text-right text-[8px] ${state.ok ? "text-[#267440]" : "text-destructive"}`}>{state.message}</p>}
+    <div className="flex shrink-0 flex-col items-end gap-1.5">
+      <div className="flex gap-1.5">
+        <form action={action}>
+          <input name="communityId" type="hidden" value={communityId} />
+          <button
+            aria-label="Setujui pengajuan pendaftaran wali"
+            className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#f1c66c] px-2 text-[9px] font-bold text-[#211b10] transition hover:brightness-95 disabled:opacity-60 lg:min-h-9 lg:px-3 lg:text-xs"
+            disabled={pending}
+            name="decision"
+            type="submit"
+            value="approve"
+          >
+            <Check className="size-3" /> {pending ? "Memproses..." : "Setujui"}
+          </button>
+        </form>
+        <form action={action}>
+          <input name="communityId" type="hidden" value={communityId} />
+          <button
+            aria-label="Tolak pengajuan pendaftaran wali"
+            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2 text-[9px] font-bold text-foreground transition hover:bg-muted disabled:opacity-60 lg:min-h-9 lg:px-3 lg:text-xs"
+            disabled={pending}
+            name="decision"
+            type="submit"
+            value="reject"
+          >
+            <X className="size-3" /> Tolak
+          </button>
+        </form>
+      </div>
+      {state.message && <p aria-live="polite" className={state.ok ? "mt-1 max-w-40 text-right text-[8px] text-[#267440]" : "mt-1 max-w-40 text-right text-[8px] text-destructive"}>{state.message}</p>}
     </div>
   );
 }
@@ -47,6 +63,8 @@ export type PlatformCommunity = {
   created_at: string;
   archived_at: string | null;
   approved_at: string | null;
+  public_registration_requested_at: string | null;
+  public_registration_rejected_at: string | null;
   public_registration_enabled: boolean;
   count: number;
   activeRiders: number;
@@ -95,22 +113,20 @@ export function CommunityControl({
     : null;
   const statusLabel = community.archived_at
     ? "Arsip"
-    : !community.approved_at
-      ? "Menunggu"
-      : {
-          trial: "Trial",
-          active: "Aktif",
-          expired: "Berakhir",
-          suspended: "Ditangguhkan",
-        }[community.status];
+    : {
+        trial: "Trial",
+        active: "Aktif",
+        expired: "Berakhir",
+        suspended: "Ditangguhkan",
+      }[community.status];
   const statusTone = community.archived_at
     ? "bg-muted text-muted-foreground"
-    : !community.approved_at || community.status === "trial"
+    : community.status === "trial"
       ? "bg-[#fff1dc] text-[#92540b]"
       : community.status === "active"
         ? "bg-[#e2f5e8] text-[#267440]"
         : "bg-[#ffebe6] text-[#ae3924]";
-  const iconTone = community.status === "active" && community.approved_at
+  const iconTone = community.status === "active"
     ? "bg-[#e4f4e8] text-[#498260]"
     : community.status === "expired" || community.status === "suspended"
       ? "bg-[#ffebe6] text-[#d56d59]"
@@ -120,30 +136,30 @@ export function CommunityControl({
   const whatsAppUrl = buildWhatsAppLink(primaryPhone, community.name);
 
   return (
-    <article className="scroll-mt-5 rounded-xl border border-[#eee7db] bg-card p-2.5 shadow-sm" id={`community-${community.id}`}>
+    <article className="scroll-mt-5 rounded-xl border border-[#eee7db] bg-card p-2.5 shadow-sm lg:p-4" id={`community-${community.id}`}>
       <div className="flex items-center gap-2.5">
-        <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${iconTone}`} aria-hidden="true">
-          <Bike className="size-4" />
+        <span className={`grid size-9 shrink-0 place-items-center rounded-lg lg:size-11 ${iconTone}`} aria-hidden="true">
+          <Bike className="size-4 lg:size-5" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h2 className="min-w-0 break-words text-[11px] font-extrabold leading-4">{community.name}</h2>
-            <span className={`inline-flex shrink-0 rounded-full px-2 py-1 text-[8px] font-bold ${statusTone}`}>
+            <h2 className="min-w-0 break-words text-[11px] font-extrabold leading-4 lg:text-sm">{community.name}</h2>
+            <span className={`inline-flex shrink-0 rounded-full px-2 py-1 text-[8px] font-bold lg:text-[10px] ${statusTone}`}>
               {statusLabel}
             </span>
           </div>
-          <p className="mt-0.5 truncate text-[9px] text-muted-foreground">
+          <p className="mt-0.5 truncate text-[9px] text-muted-foreground lg:text-xs">
             {community.trainingLocation || community.adminNames[0] || `/${community.slug}`} · {community.activeRiders.toLocaleString("id-ID")} rider
           </p>
         </div>
       </div>
 
       <details className="group mt-2 border-t border-[#eee7db] pt-2" open={Boolean(state.message || restoreState.message || archiveState.message || approvalState.message || transferState.message) || undefined}>
-        <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-[9px] font-bold [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-[9px] font-bold lg:min-h-10 lg:text-xs [&::-webkit-details-marker]:hidden">
           <span>
             <span className="block">Kelola komunitas</span>
           </span>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2 py-1 text-[8px] font-semibold text-primary">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2 py-1 text-[8px] font-semibold text-primary lg:px-3 lg:text-[10px]">
             <span className="group-open:hidden">Buka</span>
             <span className="hidden group-open:inline">Tutup</span>
             <ChevronDown className="size-3 transition group-open:rotate-180" />
@@ -151,7 +167,7 @@ export function CommunityControl({
         </summary>
         <div className="mt-4 space-y-3">
       {(community.status === "trial" || community.status === "active") && (
-        <p className="text-[9px] text-muted-foreground">
+        <p className="text-[9px] text-muted-foreground lg:text-xs">
           {community.status === "trial"
             ? `Akhir trial: ${new Date(community.trial_ends_at).toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" })}`
             : subscriptionEndDate ? `Langganan sampai: ${subscriptionEndDate}` : "Langganan lama tanpa tanggal akhir"}
@@ -243,33 +259,34 @@ export function CommunityControl({
                 Perpanjang trial 30 hari
               </button>
             </form>
-            <form
-              action={approvalAction}
-              className="w-full sm:w-auto"
-              onSubmit={(event) => {
-                if (community.approved_at && !window.confirm(`Cabut persetujuan pendaftaran publik ${community.name}? Pendaftaran mandiri akan dinonaktifkan.`)) {
-                  event.preventDefault();
-                }
-              }}
-            >
-              <input name="communityId" type="hidden" value={community.id} />
-              <input name="approve" type="hidden" value={community.approved_at ? "false" : "true"} />
-              <button
-                className={`min-h-11 w-full rounded-xl border px-4 text-sm font-medium transition disabled:opacity-60 sm:w-auto ${
-                  community.approved_at
-                    ? "border-border hover:bg-muted"
-                    : "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15"
-                }`}
-                disabled={isUpdatingApproval}
-                type="submit"
+            {community.public_registration_requested_at && !community.approved_at ? (
+              <div className="flex w-full flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30 sm:w-auto">
+                <p className="text-xs font-semibold text-amber-950 dark:text-amber-100">Permintaan pendaftaran wali menunggu peninjauan.</p>
+                <form action={approvalAction} className="flex flex-wrap gap-2">
+                  <input name="communityId" type="hidden" value={community.id} />
+                  <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60" disabled={isUpdatingApproval} name="decision" type="submit" value="approve">
+                    {isUpdatingApproval ? "Memproses..." : "Setujui"}
+                  </button>
+                  <button className="min-h-10 rounded-xl border border-border px-4 text-sm font-semibold disabled:opacity-60" disabled={isUpdatingApproval} name="decision" type="submit" value="reject">Tolak</button>
+                </form>
+              </div>
+            ) : community.approved_at ? (
+              <form
+                action={approvalAction}
+                className="w-full sm:w-auto"
+                onSubmit={(event) => {
+                  if (!window.confirm(`Cabut persetujuan pendaftaran wali ${community.name}? Pendaftaran mandiri akan dinonaktifkan.`)) event.preventDefault();
+                }}
               >
-                {isUpdatingApproval
-                  ? "Memproses…"
-                  : community.approved_at
-                    ? "Cabut persetujuan pendaftaran publik"
-                    : "Setujui pendaftaran publik"}
-              </button>
-            </form>
+                <input name="communityId" type="hidden" value={community.id} />
+                <input name="decision" type="hidden" value="revoke" />
+                <button className="min-h-11 w-full rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted disabled:opacity-60 sm:w-auto" disabled={isUpdatingApproval} type="submit">
+                  {isUpdatingApproval ? "Memproses..." : "Cabut persetujuan pendaftaran wali"}
+                </button>
+              </form>
+            ) : (
+              <p className="text-xs text-muted-foreground">Belum ada pengajuan pendaftaran wali.</p>
+            )}
             <form
               action={archiveAction}
               className="w-full sm:w-auto"

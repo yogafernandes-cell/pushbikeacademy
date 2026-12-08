@@ -75,8 +75,8 @@ export function PlatformAnnouncementsManager({
   }
 
   return (
-    <div className="mt-6 space-y-6">
-      <form className="rounded-2xl border border-border bg-card p-4 sm:p-6" onSubmit={handleCreate}>
+    <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.2fr)] xl:items-start">
+      <form className="rounded-2xl border border-border bg-card p-4 sm:p-6 xl:sticky xl:top-6" onSubmit={handleCreate}>
         <h2 className="font-semibold">Buat pengumuman global</h2>
         <p className="mt-1 text-xs text-muted-foreground">Pengumuman aktif akan tampil di halaman utama semua komunitas.</p>
         <div className="mt-4 space-y-3">

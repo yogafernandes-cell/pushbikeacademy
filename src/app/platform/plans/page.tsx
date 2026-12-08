@@ -5,6 +5,7 @@ import { PageLoader } from "@/components/page-loader";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { requirePlatformAdmin } from "@/lib/platform-admin";
 import { PlatformPlansManager, type PlatformPlanRecord } from "./platform-plans-manager";
+import { PlatformAdminNavigation } from "@/components/platform-admin-navigation";
 
 export const metadata: Metadata = {
   title: "Kelola Paket & Harga | Pushbike Academy Indonesia",
@@ -37,7 +38,7 @@ async function PlatformPlansContent() {
 
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-5 text-foreground sm:px-8 sm:py-8">
-      <div className="mx-auto max-w-5xl pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto w-full max-w-7xl pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
           <div>
             <Link className="text-xs font-semibold uppercase tracking-[0.16em] text-primary" href="/platform/communities">
@@ -52,6 +53,7 @@ async function PlatformPlansContent() {
             <ThemeToggle />
           </div>
         </header>
+        <PlatformAdminNavigation active="plans" />
 
         {error ? (
           <p className="mt-6 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">

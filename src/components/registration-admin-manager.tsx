@@ -30,16 +30,27 @@ export function RegistrationAdminManager({
   communityId,
   communityName,
   publicRegistrationEnabled,
+  publicRegistrationApprovedAt,
+  publicRegistrationRequestedAt,
+  publicRegistrationRejectedAt,
+  isOwner,
+  canWrite,
   registrations,
 }: {
   communityId: string;
   communityName: string;
   publicRegistrationEnabled: boolean;
+  publicRegistrationApprovedAt: string | null;
+  publicRegistrationRequestedAt: string | null;
+  publicRegistrationRejectedAt: string | null;
+  isOwner: boolean;
+  canWrite: boolean;
   registrations: AdminRegistrationItem[];
 }) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toggling, setToggling] = useState(false);
+  const [requestingApproval, setRequestingApproval] = useState(false);
   const [filterType, setFilterType] = useState<"all" | "trial" | "regular">("all");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +105,28 @@ export function RegistrationAdminManager({
       router.refresh();
     }
     setToggling(false);
+  }
+
+  async function requestPublicRegistrationApproval() {
+    setRequestingApproval(true);
+    setError(null);
+    setMessage(null);
+    const supabase = createClient();
+    const { error: err } = await supabase.rpc("request_public_registration_approval", {
+      p_community_id: communityId,
+    });
+
+    if (err) {
+      setError(err.code === "42501"
+        ? "Hanya owner komunitas yang masih aktif dapat mengajukan persetujuan."
+        : err.code === "PGRST202" || err.code === "42883"
+          ? "Fitur pengajuan belum tersedia di database. Terapkan migration terbaru terlebih dahulu."
+          : "Pengajuan belum berhasil dikirim. Muat ulang halaman lalu coba lagi.");
+    } else {
+      setMessage("Pengajuan pembukaan pendaftaran wali dikirim ke Super Admin.");
+      router.refresh();
+    }
+    setRequestingApproval(false);
   }
 
   async function handleApprove(id: string) {
@@ -168,32 +201,57 @@ export function RegistrationAdminManager({
           </p>
           <p className="text-xs text-[#748078] dark:text-[#9aa89e]">
             {publicRegistrationEnabled
-              ? "Aktif — orang tua dapat mendaftar ke kelas yang dibuka."
-              : "Nonaktif — orang tua belum dapat mengirim pendaftaran mandiri."}
+              ? "Aktif - orang tua dapat mendaftar ke kelas yang dibuka."
+              : publicRegistrationApprovedAt
+                ? "Disetujui platform, tetapi belum dibuka untuk wali."
+                : publicRegistrationRequestedAt
+                  ? "Pengajuan sedang menunggu pemeriksaan Super Admin."
+                  : publicRegistrationRejectedAt
+                    ? "Pengajuan terakhir ditolak. Owner dapat mengajukan kembali setelah menyiapkan pendaftaran."
+                    : "Belum diajukan. Klub tetap dapat digunakan dan menambah Rider secara manual."}
           </p>
         </div>
-        <button
-          type="button"
-          disabled={toggling}
-          onClick={togglePublicRegistration}
-          className={`rounded-xl px-4 py-2 text-xs font-medium ${
-            publicRegistrationEnabled
-              ? "border border-[#dcd8cf] bg-white text-[#17211e] hover:bg-[#f4f2ec] dark:border-[#2e3d35] dark:bg-[#1b2420] dark:text-[#edf2ee] dark:hover:bg-[#222e28]"
-              : "bg-[#17211e] text-white hover:bg-[#2b3a35] dark:bg-[#e76245] dark:hover:bg-[#d65337]"
-          }`}
-        >
-          {toggling
-            ? "Menyimpan..."
-            : publicRegistrationEnabled
-            ? "Tutup Pendaftaran"
-            : "Buka Pendaftaran"}
-        </button>
+        {publicRegistrationApprovedAt ? (
+          <button
+            type="button"
+            disabled={toggling || !canWrite || !isOwner}
+            onClick={togglePublicRegistration}
+            className={`rounded-xl px-4 py-2 text-xs font-medium ${
+              publicRegistrationEnabled
+                ? "border border-[#dcd8cf] bg-white text-[#17211e] hover:bg-[#f4f2ec] dark:border-[#2e3d35] dark:bg-[#1b2420] dark:text-[#edf2ee] dark:hover:bg-[#222e28]"
+                : "bg-[#17211e] text-white hover:bg-[#2b3a35] dark:bg-[#e76245] dark:hover:bg-[#d65337]"
+            }`}
+          >
+            {toggling
+              ? "Menyimpan..."
+              : publicRegistrationEnabled
+                ? "Tutup Pendaftaran"
+                : "Buka Pendaftaran"}
+          </button>
+        ) : publicRegistrationRequestedAt ? (
+          <span className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+            Menunggu persetujuan
+          </span>
+        ) : isOwner && canWrite ? (
+          <button
+            type="button"
+            disabled={requestingApproval}
+            onClick={requestPublicRegistrationApproval}
+            className="rounded-xl bg-[#17211e] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2b3a35] disabled:opacity-60 dark:bg-[#e76245]"
+          >
+            {requestingApproval ? "Mengirim pengajuan..." : "Ajukan persetujuan Super Admin"}
+          </button>
+        ) : isOwner ? (
+          <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">Komunitas dalam mode baca saja</span>
+        ) : (
+          <span className="text-xs text-muted-foreground">Pengajuan hanya dapat dikirim oleh owner komunitas.</span>
+        )}
       </div>
 
       <section className="rounded-2xl border border-[#d7e4d8] bg-[#f1f7f1] p-4 dark:border-[#2c4430] dark:bg-[#18251c]">
         <h2 className="text-sm font-bold text-[#17211e] dark:text-[#edf2ee]">Alur utama: wali mendaftarkan anak</h2>
         <p className="mt-1 text-xs leading-relaxed text-[#4a5550] dark:text-[#c7d4cb]">
-          Bagikan tautan ini. Wali masuk atau membuat akun, menambahkan profil anak, lalu memilih kelas. Admin meninjau pendaftaran yang perlu verifikasi. Tambah Rider manual dipakai untuk data lama atau membantu wali yang terkendala.
+          Bagikan tautan ini. Wali masuk atau membuat akun dengan Google, menambahkan profil anak, lalu memilih kelas. Admin meninjau pendaftaran yang perlu verifikasi. Tambah Rider manual dipakai untuk data lama atau membantu wali yang terkendala.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button

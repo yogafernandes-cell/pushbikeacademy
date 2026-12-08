@@ -287,33 +287,50 @@ export async function togglePublicRegistrationApproval(
   formData: FormData,
 ): Promise<CommunityControlState> {
   const communityId = String(formData.get("communityId") ?? "").trim();
-  const approve = formData.get("approve") === "true";
+  const decision = String(formData.get("decision") ?? "");
   if (!isUuid(communityId)) return { ok: false, message: "Komunitas tidak valid." };
-
-  const { supabase, userId } = await requirePlatformAdmin();
-  const payload = approve
-    ? { approved_at: new Date().toISOString(), approved_by: userId }
-    : { approved_at: null, approved_by: null, public_registration_enabled: false };
-
-  const { error } = await supabase
-    .from("communities")
-    .update(payload)
-    .eq("id", communityId);
-
-  if (error) {
-    return { ok: false, message: "Status persetujuan pendaftaran publik belum berhasil diperbarui." };
+  if (decision !== "approve" && decision !== "reject" && decision !== "revoke") {
+    return { ok: false, message: "Pilih tindakan persetujuan yang valid." };
   }
 
-  await logPlatformAction(supabase, userId, "toggle_public_registration_approval", communityId, { approve });
+  const { supabase, userId } = await requirePlatformAdmin();
+  const { error } = decision === "revoke"
+    ? await supabase.rpc("revoke_public_registration_approval", {
+        p_community_id: communityId,
+      })
+    : await supabase.rpc("review_public_registration_request", {
+      p_community_id: communityId,
+      p_approve: decision === "approve",
+    });
+
+  if (error) {
+    if (error.code === "P0002") {
+      return {
+        ok: false,
+        message: decision === "revoke"
+          ? "Persetujuan pendaftaran wali sudah tidak aktif."
+          : "Tidak ada pengajuan pendaftaran wali yang menunggu.",
+      };
+    }
+    if (error.code === "42501") return { ok: false, message: "Hanya Super Admin yang dapat meninjau pengajuan pendaftaran wali." };
+    if (error.code === "PGRST202" || error.code === "42883") {
+      return { ok: false, message: "Fitur pengajuan belum tersedia di database. Terapkan migration 20261208100000_public_registration_approval_requests.sql terlebih dahulu." };
+    }
+    return { ok: false, message: "Pengajuan pendaftaran wali belum berhasil diproses." };
+  }
+
+  await logPlatformAction(supabase, userId, "review_public_registration_request", communityId, { decision });
 
   revalidatePath("/platform/communities");
   revalidatePath(`/communities/${communityId}`);
   revalidatePath(`/communities/${communityId}/registrations`);
   return {
     ok: true,
-    message: approve
-      ? "Pendaftaran publik disetujui. Admin komunitas sekarang dapat mengaktifkan pendaftaran mandiri."
-      : "Persetujuan pendaftaran publik dicabut.",
+    message: decision === "approve"
+      ? "Pengajuan disetujui. Owner komunitas sekarang dapat membuka pendaftaran mandiri."
+      : decision === "reject"
+        ? "Pengajuan ditolak. Owner komunitas dapat memperbaiki persiapan dan mengajukan kembali."
+        : "Persetujuan dicabut dan pendaftaran mandiri dinonaktifkan.",
   };
 }
 

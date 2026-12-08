@@ -92,23 +92,23 @@ export function PlatformBillingManager({
   const fieldClass = "h-10 rounded-xl border border-input bg-background px-3 text-sm";
 
   return (
-    <div className="mt-4 space-y-5">
-      <section className="rounded-2xl bg-[#20452f] p-4 text-white shadow-sm sm:p-5">
+    <div className="mt-4 space-y-5 lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+      <section className="rounded-2xl bg-[#20452f] p-4 text-white shadow-sm sm:p-5 lg:col-span-2 lg:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#f5c766]">Pendapatan platform · bulan ini</p>
-            <p className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">{formatIdr(monthRevenue)}</p>
+            <p className="text-[9px] font-extrabold uppercase tracking-[0.14em] text-[#f5c766] lg:text-xs">Pendapatan platform · bulan ini</p>
+            <p className="mt-1 text-2xl font-black tracking-tight sm:text-3xl lg:mt-2 lg:text-4xl">{formatIdr(monthRevenue)}</p>
           </div>
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f5c766] text-[#263a2e]"><Wallet className="size-5" /></span>
         </div>
-        <div className="mt-3 flex items-center justify-between border-t border-white/15 pt-2.5 text-[10px]">
+        <div className="mt-3 flex items-center justify-between border-t border-white/15 pt-2.5 text-[10px] lg:mt-5 lg:pt-4 lg:text-sm">
           <span className="text-white/75">Total tercatat</span>
           <strong>{formatIdr(totalRevenue)}</strong>
         </div>
-        <p className="mt-2 text-[10px] text-white/75">{payments.length} pembayaran dalam riwayat terbaru.</p>
+        <p className="mt-2 text-[10px] text-white/75 lg:text-xs">{payments.length} pembayaran dalam riwayat terbaru.</p>
       </section>
 
-      <form className="rounded-2xl border border-[#eee7db] bg-card p-3.5 shadow-sm sm:p-5" onSubmit={handleSubmit}>
+      <form className="rounded-2xl border border-[#eee7db] bg-card p-3.5 shadow-sm sm:p-5 lg:p-6" onSubmit={handleSubmit}>
         <div className="flex items-center gap-2 border-b border-border pb-3">
           <span className="grid size-8 place-items-center rounded-lg bg-[#fff1dc] text-[#92540b]"><Receipt className="size-4" /></span>
           <div><h2 className="text-sm font-extrabold">Catat pembayaran</h2><p className="text-[10px] text-muted-foreground">Pembayaran paket komunitas</p></div>
@@ -152,7 +152,7 @@ export function PlatformBillingManager({
         </button>
       </form>
 
-      <section className="space-y-2.5">
+      <section className="space-y-2.5 lg:sticky lg:top-6">
         <div className="flex items-center justify-between">
           <div><h2 className="text-sm font-extrabold">Riwayat pembayaran</h2><p className="text-[10px] text-muted-foreground">Pencatatan terbaru</p></div>
           <span className="rounded-full bg-muted px-2 py-1 text-[10px] font-bold">{payments.length}</span>
@@ -165,8 +165,8 @@ export function PlatformBillingManager({
               <div className="flex min-w-0 items-center gap-2.5">
                 <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#e4f3e9] text-[#35694a]"><ArrowDownLeft className="size-4" /></span>
                 <div className="min-w-0">
-                  <h3 className="truncate text-xs font-extrabold">{payment.communityName} · {payment.planCode}</h3>
-                  <p className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <h3 className="truncate text-xs font-extrabold lg:text-sm">{payment.communityName} · {payment.planCode}</h3>
+                  <p className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground lg:text-xs">
                     <CalendarDays className="size-3 shrink-0" />{new Date(`${payment.paidAt}T00:00:00Z`).toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "UTC" })} · {payment.periodMonths} bulan
                   </p>
                   {payment.notes && <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{payment.notes}</p>}

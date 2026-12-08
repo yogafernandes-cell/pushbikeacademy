@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthForm } from "@/components/auth-form";
+import { GoogleAuthButton } from "@/components/google-auth-button";
 import { AccountPageShell, AccountPageSkeleton } from "@/components/account-page-shell";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 
@@ -26,13 +26,17 @@ async function RegisterContent({
   searchParams: Promise<{ next?: string }>;
 }) {
   const params = await searchParams;
+  const nextPath = getSafeNextPath(params.next);
+  const isCommunityRegistration = /^\/communities\/[^/]+\/register(?:[?#]|$)/.test(nextPath);
   return (
     <AccountPageShell
-      description="Daftarkan akun untuk mengelola komunitas pushbike Anda. Coach dan orang tua Rider mendaftar melalui undangan dari admin komunitas."
+      description={isCommunityRegistration
+        ? "Gunakan akun Google untuk melanjutkan sebagai wali. Setelah masuk, Anda akan kembali ke formulir pendaftaran Rider."
+        : "Gunakan akun Google untuk membuat atau membuka akun Pushbike Academy. Coach dan wali memakai alamat Google yang menerima undangan komunitas."}
       eyebrow="Pushbike Academy Indonesia"
-      title="Buat akun baru"
+      title="Lanjutkan dengan akun Google"
     >
-      <AuthForm mode="register" nextPath={getSafeNextPath(params.next)} />
+      <GoogleAuthButton mode="register" nextPath={nextPath} />
     </AccountPageShell>
   );
 }

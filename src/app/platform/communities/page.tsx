@@ -73,7 +73,7 @@ async function PlatformCommunitiesContent() {
   ] = await Promise.all([
     supabase
       .from("communities")
-      .select("id, name, slug, status, plan, trial_ends_at, subscription_ends_at, created_at, archived_at, approved_at, public_registration_enabled, settings")
+      .select("id, name, slug, status, plan, trial_ends_at, subscription_ends_at, created_at, archived_at, approved_at, public_registration_requested_at, public_registration_rejected_at, public_registration_enabled, settings")
       .order("created_at", { ascending: false }),
     supabase.from("memberships").select("community_id, user_id, role"),
     supabase.from("subscription_plan_requests").select("id, community_id, requested_plan, duration_months, monthly_price_idr_snapshot, created_at").eq("status", "pending").order("created_at"),
@@ -150,6 +150,8 @@ async function PlatformCommunitiesContent() {
       created_at: community.created_at,
       archived_at: community.archived_at,
       approved_at: community.approved_at,
+      public_registration_requested_at: community.public_registration_requested_at,
+      public_registration_rejected_at: community.public_registration_rejected_at,
       public_registration_enabled: community.public_registration_enabled,
       count: memberInfo.count,
       activeRiders: activeRidersByCommunity.get(community.id) ?? 0,
@@ -164,7 +166,9 @@ async function PlatformCommunitiesContent() {
     };
   });
 
-  const pendingApprovals = mappedCommunities.filter((community) => !community.archived_at && !community.approved_at);
+  const pendingApprovals = mappedCommunities.filter((community) =>
+    !community.archived_at && !community.approved_at && community.public_registration_requested_at,
+  );
   const expiredCommunities = mappedCommunities.filter((community) => !community.archived_at && community.status === "expired");
   const activeRiderCount = mappedCommunities.reduce(
     (total, community) => total + (community.archived_at ? 0 : community.activeRiders),
@@ -267,18 +271,18 @@ async function PlatformCommunitiesContent() {
                     <article className="rounded-xl border border-[#eee7db] bg-card p-2.5 shadow-sm lg:p-4" key={community.id}>
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <h3 className="truncate text-[11px] font-extrabold">{community.name}</h3>
-                          <p className="mt-0.5 truncate text-[9px] text-muted-foreground">
-                            {community.trainingLocation || community.adminNames[0] || `/${community.slug}`} · Pendaftaran baru
+                          <h3 className="truncate text-[11px] font-extrabold lg:text-sm">{community.name}</h3>
+                          <p className="mt-0.5 truncate text-[9px] text-muted-foreground lg:text-xs">
+                            {community.trainingLocation || community.adminNames[0] || `/${community.slug}`} · Meminta pendaftaran wali
                           </p>
                         </div>
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#fff1dc] px-2 py-1 text-[8px] font-bold text-[#92540b] lg:text-[10px]">
                           <Clock3 className="size-3" /> Menunggu
                         </span>
                       </div>
-                      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#eee7db] pt-2">
-                        <p className="text-[9px] text-muted-foreground">Periksa admin dan lokasi</p>
-                        <CommunityApprovalQuickAction communityId={community.id} communityName={community.name} />
+                      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#eee7db] pt-2 lg:mt-3 lg:pt-3">
+                        <p className="text-[9px] text-muted-foreground lg:text-xs">Periksa kesiapan pendaftaran wali</p>
+                        <CommunityApprovalQuickAction communityId={community.id} />
                       </div>
                     </article>
                   ))}
@@ -298,9 +302,9 @@ async function PlatformCommunitiesContent() {
                           <Clock3 className="size-3" /> Berakhir
                         </span>
                       </div>
-                      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#eee7db] pt-2">
-                        <p className="text-[9px] text-muted-foreground">Akses komunitas baca saja</p>
-                        <Link className="inline-flex min-h-7 items-center gap-1 rounded-lg border border-[#eadfcd] px-2 text-[9px] font-bold" href="/platform/billing">
+                      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#eee7db] pt-2 lg:mt-3 lg:pt-3">
+                        <p className="text-[9px] text-muted-foreground lg:text-xs">Akses komunitas baca saja</p>
+                        <Link className="inline-flex min-h-7 items-center gap-1 rounded-lg border border-[#eadfcd] px-2 text-[9px] font-bold lg:min-h-9 lg:px-3 lg:text-xs" href="/platform/billing">
                           <Receipt className="size-3" /> Tagih
                         </Link>
                       </div>

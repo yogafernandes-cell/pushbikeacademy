@@ -4,9 +4,10 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 
-export function GoogleAuthButton({ nextPath }: { nextPath: string }) {
+export function GoogleAuthButton({ nextPath, mode }: { nextPath: string; mode: "login" | "register" }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const isRegister = mode === "register";
 
   async function startGoogleSignIn() {
     setIsSubmitting(true);
@@ -22,7 +23,7 @@ export function GoogleAuthButton({ nextPath }: { nextPath: string }) {
       });
 
       if (error) {
-        setErrorMessage("Masuk dengan Google belum berhasil. Coba lagi.");
+        setErrorMessage((isRegister ? "Pendaftaran" : "Masuk") + " dengan Google belum berhasil. Coba lagi.");
         setIsSubmitting(false);
       }
     } catch {
@@ -40,7 +41,7 @@ export function GoogleAuthButton({ nextPath }: { nextPath: string }) {
         type="button"
       >
         <GoogleMark />
-        {isSubmitting ? "Menghubungkan ke Google…" : "Masuk dengan Google"}
+        {isSubmitting ? "Menghubungkan ke Google…" : "Lanjutkan dengan Google"}
       </button>
       {errorMessage && (
         <p aria-live="polite" className="rounded-xl border border-[#f2c7bb] bg-[#fff0e7] px-4 py-3 text-sm text-[#a74330] dark:border-[#5a2b20] dark:bg-[#2d1814] dark:text-[#f8a998]">

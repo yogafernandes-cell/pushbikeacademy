@@ -44,10 +44,12 @@ export function ChildrenManager({
   userId,
   initialChildren,
   registrations,
+  returnToRegistration,
 }: {
   userId: string;
   initialChildren: ChildWithHealth[];
   registrations: ParentRegistrationItem[];
+  returnToRegistration: string | null;
 }) {
   const router = useRouter();
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -157,6 +159,11 @@ export function ChildrenManager({
     setMessage(editingId ? "Profil anak diperbarui." : "Profil anak ditambahkan.");
     resetForm();
     setSaving(false);
+    if (!editingId && returnToRegistration) {
+      router.replace(returnToRegistration);
+      router.refresh();
+      return;
+    }
     router.refresh();
   }
 

@@ -49,9 +49,9 @@ export function CommunityMemberLinkForm({ communityId, communityName, role, canW
         setGender("");
         setOriginCommunityName("");
         setSuccessMessage(result.status === "invited"
-          ? "Undangan terkirim. coach akan menerima email untuk membuat kata sandi."
+          ? "Undangan terkirim. Minta coach mengonfirmasi email lalu masuk dengan Google memakai alamat yang diundang."
           : result.status === "resent"
-            ? "Tautan baru terkirim. Minta coach memakai email terbaru untuk membuat kata sandi."
+            ? "Tautan aktivasi baru terkirim. Minta coach mengonfirmasi email lalu masuk dengan Google memakai alamat yang diundang."
           : "Akun coach yang sudah terdaftar berhasil ditautkan.");
         router.refresh();
         return;
@@ -66,7 +66,7 @@ export function CommunityMemberLinkForm({ communityId, communityName, role, canW
 
       if (error || !data) {
         setErrorMessage(error?.code === "P0002"
-          ? "Akun belum ditemukan. Minta pengguna mendaftar dulu, lalu coba lagi."
+          ? "Akun belum ditemukan. Minta pengguna masuk dengan Google terlebih dahulu, lalu tautkan lagi."
           : "Akun orang tua belum berhasil ditautkan. Coba lagi.");
         return;
       }
@@ -92,8 +92,8 @@ export function CommunityMemberLinkForm({ communityId, communityName, role, canW
         <h2 className="font-semibold">{title}</h2>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
           {isCoach
-            ? `Coach akan ditambahkan ke ${communityName}. Isi komunitas asal jika coach berasal dari komunitas lain. Akun yang sudah ada akan ditautkan; jika belum ada, kami kirim undangan untuk membuat kata sandi.`
-            : "Orang tua perlu membuat akun terlebih dahulu. Formulir ini tidak mengirim undangan email."}
+            ? `Coach akan ditambahkan ke ${communityName}. Isi komunitas asal jika coach berasal dari komunitas lain. Akun yang sudah ada akan ditautkan; jika belum, kami kirim undangan. Coach masuk dengan Google memakai alamat email yang diundang.`
+            : "Wali harus masuk dengan Google terlebih dahulu agar akunnya dapat ditautkan. Untuk mengundang wali baru ke Rider, gunakan formulir pada data Rider."}
         </p>
       </div>
 

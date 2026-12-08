@@ -169,7 +169,7 @@ export function CommunityCreateForm({
 
       <p className="rounded-xl border border-[#e9ede6] bg-[#f6f7f1] px-4 py-3 text-sm leading-6 text-[#64716b] dark:border-[#28352e] dark:bg-[#1b2420] dark:text-[#9aa89e]">
         {isPlatformAdmin
-          ? "Klub baru mendapat trial 30 hari. Admin pertama ditambahkan melalui undangan email; akun Super Admin tidak menjadi admin klub."
+          ? "Klub baru mendapat trial 30 hari. Admin pertama menerima undangan email lalu masuk dengan Google memakai alamat yang sama; akun Super Admin tidak menjadi admin klub."
           : "Akun Anda mendapat satu trial gratis 30 hari untuk satu komunitas dan menjadi admin komunitas tersebut."}
       </p>
 

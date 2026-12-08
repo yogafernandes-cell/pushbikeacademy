@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { getSafeNextPath } from "@/lib/auth/redirect";
 import {
   ChildrenManager,
   type ChildWithHealth,
@@ -16,22 +17,40 @@ export const metadata: Metadata = {
   title: "Profil Anak & Pendaftaran | Pushbike Academy Indonesia",
 };
 
-export default function ChildrenPage() {
+export default function ChildrenPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
   return (
     <Suspense
       fallback={<PageLoader label="Memuat profil anak…" />}
     >
-      <ChildrenContent />
+      <ChildrenContent searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function ChildrenContent() {
+async function ChildrenContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
   await connection();
   const supabase = await createClient();
-  const { data: authData } = await supabase.auth.getClaims();
+  const [{ data: authData }, params] = await Promise.all([
+    supabase.auth.getClaims(),
+    searchParams,
+  ]);
   const userId = authData?.claims.sub;
-  if (!userId) redirect("/login");
+  const requestedNextPath = getSafeNextPath(params.next, "");
+  const returnToRegistration = /^\/communities\/[^/]+\/register$/.test(requestedNextPath)
+    ? requestedNextPath
+    : null;
+  if (!userId) {
+    const nextQuery = returnToRegistration ? "?next=" + encodeURIComponent(returnToRegistration) : "";
+    redirect("/login" + nextQuery);
+  }
 
   const [{ data: childrenRows }, { data: regRows }] = await Promise.all([
     supabase
@@ -99,6 +118,7 @@ async function ChildrenContent() {
           userId={userId}
           initialChildren={initialChildren}
           registrations={registrations}
+          returnToRegistration={returnToRegistration}
         />
       </div>
     </main>

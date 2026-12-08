@@ -20,9 +20,13 @@ export default function AuthCallbackPage() {
       const nextPath = getSafeNextPath(url.searchParams.get("next"));
       const supabase = createClient();
       let authenticated = false;
+      const flow = url.searchParams.get("flow");
 
       if (url.searchParams.has("error")) {
-        router.replace("/login?error=oauth_error");
+        const error = flow === "google"
+          ? "oauth_error"
+          : flow === "invitation" ? "invitation_error" : "auth_callback";
+        router.replace(`/login?error=${error}&next=${encodeURIComponent(nextPath)}`);
         return;
       }
 
@@ -68,12 +72,23 @@ export default function AuthCallbackPage() {
             await supabase.from("profiles").update({ full_name: providerName }).eq("id", userData.user.id);
           }
         }
+        if (flow === "invitation") {
+          const { error } = await supabase.auth.signOut();
+          if (error) {
+            router.replace(`/login?error=invitation_error&next=${encodeURIComponent(nextPath)}`);
+            return;
+          }
+          router.replace(`/login?invited=1&next=${encodeURIComponent(nextPath)}`);
+          return;
+        }
         router.replace(nextPath);
         router.refresh();
       } else {
         setMessage("Tautan tidak berlaku atau sudah kedaluwarsa. Mengarahkan ke halaman masuk…");
-        const error = url.searchParams.get("flow") === "google" ? "oauth_error" : "auth_callback";
-        router.replace(`/login?error=${error}`);
+        const error = flow === "google"
+          ? "oauth_error"
+          : flow === "invitation" ? "invitation_error" : "auth_callback";
+        router.replace(`/login?error=${error}&next=${encodeURIComponent(nextPath)}`);
       }
     }
 

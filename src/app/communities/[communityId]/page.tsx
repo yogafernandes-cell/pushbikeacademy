@@ -749,6 +749,23 @@ async function CommunityContent({
       { href: `${route}/billing`, label: "Iuran", detail: monthlyInvoiceLoadError ? "Data belum tersedia" : `${monthlyPaidRidersCount}/${monthlyStudents.size} lunas`, icon: WalletCards, color: "bg-[#f0eafa] text-[#77579c]" },
       { href: `${route}/students`, label: "Daftar Rider", detail: `${activeRidersCount ?? 0} Rider aktif`, icon: UsersRound, color: "bg-[#e6f2fb] text-[#467a9d]" },
     ];
+    const groupItems = (label: string) => staffGroups.find((group) => group.label === label)?.items ?? [];
+    const ownerItems = groupItems("Lainnya").filter((item) =>
+      item.href === `${route}/settings` || item.href === `${route}/subscription`,
+    );
+    const primaryMenuHrefs = new Set(menuItems.map((item) => item.href));
+    const adminMenuGroups: MenuGroup[] = [
+      { label: "Anggota", items: groupItems("Anggota") },
+      { label: "Latihan", items: groupItems("Latihan") },
+      { label: "Aset", items: groupItems("Aset") },
+      {
+        label: "Komunitas & laporan",
+        items: groupItems("Lainnya").filter((item) => !ownerItems.includes(item)),
+      },
+      ...(ownerItems.length > 0 ? [{ label: "Khusus owner", items: ownerItems }] : []),
+    ]
+      .map((group) => ({ ...group, items: group.items.filter((item) => !primaryMenuHrefs.has(item.href)) }))
+      .filter((group) => group.items.length > 0);
 
     const renderInvoiceAction = (invoice: AdminInvoiceRow, kind: "overdue" | "proof") => {
       const student = adminStudentById.get(invoice.student_id);
@@ -943,6 +960,24 @@ async function CommunityContent({
             <span className="flex min-w-0 items-center gap-2.5"><span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#fff1d0] text-[#946e1b]"><Trophy aria-hidden="true" size={16} /></span><span className="min-w-0"><span className="block text-xs font-extrabold">Progres Rider</span><span className="block truncate text-[10px] text-muted-foreground">Lihat evaluasi dan perkembangan Rider</span></span></span>
             <ChevronRight aria-hidden="true" className="shrink-0 text-muted-foreground" size={17} />
           </Link>
+
+          <section aria-labelledby="admin-all-menus-heading" className="mt-5 space-y-4">
+            <h2 className="text-[10px] font-black uppercase tracking-[.13em] text-[#55584f] dark:text-foreground/80" id="admin-all-menus-heading">Menu lengkap</h2>
+            {adminMenuGroups.map((group) => (
+              <div className="space-y-2" key={group.label}>
+                <h3 className="text-[10px] font-bold uppercase tracking-[.1em] text-muted-foreground">{group.label}</h3>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                  {group.items.map(({ href, title, icon: Icon, iconStyle, badge }) => (
+                    <Link className="group flex min-h-16 items-center gap-2 rounded-2xl border border-[#eae4d9] bg-white p-2.5 transition hover:border-primary/40 dark:border-border dark:bg-card" href={href} key={href}>
+                      <span className={`flex size-8 shrink-0 items-center justify-center rounded-xl ${iconStyle}`}><Icon aria-hidden="true" size={16} /></span>
+                      <span className="min-w-0 flex-1 truncate text-xs font-extrabold group-hover:text-primary">{title}</span>
+                      {badge !== undefined && <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">{badge}</span>}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
 
           <section aria-labelledby="recent-cash-heading" className="mt-4">
               <h2 className="mb-2 text-[10px] font-black uppercase tracking-[.13em] text-[#55584f] dark:text-foreground/80" id="recent-cash-heading">Kas terbaru</h2>

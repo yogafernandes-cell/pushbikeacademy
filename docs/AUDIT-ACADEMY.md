@@ -54,10 +54,10 @@ Migrasi terbaru menurut nama/tanggal adalah supabase/migrations/20261206150000_l
 
 ### Environment dan integrasi
 
-- Auth, database, storage menggunakan Supabase melalui @supabase/ssr dan Supabase JS.
+- Auth, database, storage menggunakan Supabase melalui @supabase/ssr dan Supabase JS. Login pengguna memakai Google OAuth; email tetap digunakan untuk undangan/aktivasi.
 - Nama env yang dirujuk: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY atau NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_SITE_URL. .env.local diabaikan Git; nilainya tidak dibaca.
 - SUPABASE_SERVICE_ROLE_KEY digunakan oleh src/lib/supabase/admin.ts yang bertanda server-only. Pemakaian ditemukan di server page/action untuk undangan dan lookup Auth, bukan komponen client.
-- Undangan memakai Supabase Auth inviteUserByEmail; login mendukung email/OTP dan Google. Pengiriman email bergantung konfigurasi SMTP/email provider Supabase.
+- Undangan memakai Supabase Auth inviteUserByEmail atau email OTP untuk konfirmasi. Setelah aktivasi, pengguna diarahkan masuk dengan Google memakai alamat yang sama. Pengiriman email bergantung konfigurasi SMTP/email provider Supabase.
 - Tidak ditemukan SDK/endpoint Resend, Stripe/payment gateway, WhatsApp API, atau RacePushbike. WhatsApp membuka tautan wa.me; bukti pembayaran memakai Supabase Storage.
 
 ## 3. Status setiap menu komunitas

@@ -43,10 +43,12 @@ export function ClassRegistrationForm({
   classes,
   childrenList,
   hasWhatsapp,
+  nextPath,
 }: {
   classes: OpenClassOption[];
   childrenList: ChildOption[];
   hasWhatsapp: boolean;
+  nextPath: string;
 }) {
   const router = useRouter();
   const [selectedClassId, setSelectedClassId] = useState(classes[0]?.id ?? "");
@@ -92,7 +94,7 @@ export function ClassRegistrationForm({
     return (
       <div className="rounded-2xl border border-[#f0c7cf] bg-[#faedf0] p-5 text-sm text-[#9e384b] dark:border-[#5a2b35] dark:bg-[#2d161b] dark:text-[#f5a3b3]">
         Nomor WhatsApp di profil Anda belum diisi. Silakan lengkapi di{" "}
-        <Link href="/complete-profile" className="font-semibold underline">
+        <Link href={`/complete-profile?next=${encodeURIComponent(nextPath)}`} className="font-semibold underline">
           halaman profil
         </Link>{" "}
         sebelum mendaftar kelas.
@@ -104,7 +106,7 @@ export function ClassRegistrationForm({
     return (
       <div className="rounded-2xl border border-[#dcd8cf] bg-white p-6 text-sm text-[#4a5550] dark:border-[#28352e] dark:bg-[#161f1b] dark:text-[#c7d4cb]">
         Anda belum memiliki profil anak. Silakan tambahkan dulu di{" "}
-        <Link href="/children" className="font-semibold text-[#17211e] underline dark:text-[#edf2ee]">
+        <Link href={`/children?next=${encodeURIComponent(nextPath)}`} className="font-semibold text-[#17211e] underline dark:text-[#edf2ee]">
           halaman Profil Anak
         </Link>
         .

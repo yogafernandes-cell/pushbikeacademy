@@ -15,7 +15,7 @@ export async function requireCommunityAdmin(communityId: string) {
   const [{ data: community }, { data: memberships }] = await Promise.all([
     supabase
       .from("communities")
-      .select("id, name, status, trial_ends_at, subscription_ends_at, public_registration_enabled")
+      .select("id, name, status, trial_ends_at, subscription_ends_at, public_registration_enabled, approved_at, public_registration_requested_at, public_registration_rejected_at")
       .eq("id", communityId)
       .maybeSingle(),
     supabase

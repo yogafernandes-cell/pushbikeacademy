@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requirePlatformAdmin } from "@/lib/platform-admin";
-import { getAppOrigin, sendMemberActivationLink } from "@/lib/communities/member-activation";
+import { getGoogleInvitationRedirect, sendMemberActivationLink } from "@/lib/communities/member-activation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 type ProvisionCommunityResult =
@@ -23,8 +23,8 @@ export async function createPlatformCommunity(formData: FormData): Promise<Provi
   if (!adminClient) {
     return { ok: false, message: "Undangan belum aktif. Periksa konfigurasi email dan SUPABASE_SERVICE_ROLE_KEY di server." };
   }
-  const origin = await getAppOrigin();
-  if (!origin) return { ok: false, message: "Alamat aplikasi belum terbaca. Periksa NEXT_PUBLIC_SITE_URL." };
+  const redirectTo = await getGoogleInvitationRedirect("/dashboard");
+  if (!redirectTo) return { ok: false, message: "Alamat aplikasi belum terbaca. Periksa NEXT_PUBLIC_SITE_URL." };
 
   const provision = () => supabase.rpc("create_platform_community", {
     p_name: name,
@@ -40,17 +40,18 @@ export async function createPlatformCommunity(formData: FormData): Promise<Provi
       ok: true,
       communityId: firstAttempt.data,
       message: inviteSent
-        ? "Klub dibuat dan akun admin sudah ditambahkan. Tautan masuk telah dikirim ke email admin."
-        : "Klub dibuat dan akun admin sudah ditambahkan, tetapi email tautan masuk belum terkirim. Admin tetap dapat masuk dengan akunnya.",
+        ? "Klub dibuat dan admin sudah ditambahkan. Email aktivasi terkirim; admin masuk dengan Google memakai alamat yang sama."
+        : "Klub dibuat dan admin sudah ditambahkan, tetapi email aktivasi belum terkirim. Admin tetap dapat masuk dengan Google memakai alamat yang sama.",
     };
   }
 
   if (firstAttempt.error?.code !== "P0002") {
+    console.error("Platform community provisioning RPC failed", { code: firstAttempt.error?.code ?? "unknown" });
     return { ok: false, message: messageForProvisionError(firstAttempt.error?.code) };
   }
 
   const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(adminEmail, {
-    redirectTo: new URL("/dashboard", origin).toString(),
+    redirectTo,
   });
   if (inviteError || !inviteData.user) {
     return { ok: false, message: "Undangan email admin belum terkirim. Periksa alamat email dan pengaturan email Supabase." };
@@ -58,6 +59,7 @@ export async function createPlatformCommunity(formData: FormData): Promise<Provi
 
   const secondAttempt = await provision();
   if (secondAttempt.error || !secondAttempt.data) {
+    console.error("Platform community provisioning retry failed", { code: secondAttempt.error?.code ?? "unknown" });
     await adminClient.auth.admin.deleteUser(inviteData.user.id);
     return { ok: false, message: messageForProvisionError(secondAttempt.error?.code) };
   }
@@ -66,7 +68,7 @@ export async function createPlatformCommunity(formData: FormData): Promise<Provi
   return {
     ok: true,
     communityId: secondAttempt.data,
-    message: "Klub dibuat. Undangan admin sudah dikirim; admin dapat menyelesaikan aktivasi dari email tersebut.",
+    message: "Klub dibuat. Email undangan admin sudah dikirim; setelah mengonfirmasi undangan, admin masuk dengan Google memakai alamat yang sama.",
   };
 }
 
@@ -74,6 +76,9 @@ function messageForProvisionError(code?: string) {
   if (code === "23505") return "Alamat klub sudah dipakai. Coba alamat lain.";
   if (code === "22023") return "Data klub atau email admin tidak valid. Periksa kembali isian.";
   if (code === "42501") return "Hanya Super Admin yang dapat menambahkan klub.";
+  if (code === "PGRST202" || code === "42883") {
+    return "Fitur tambah klub belum tersedia di database Supabase. Terapkan migration 20261207100000_platform_admin_community_provisioning.sql, lalu coba lagi.";
+  }
   return "Klub belum berhasil dibuat. Periksa data lalu coba lagi.";
 }
 

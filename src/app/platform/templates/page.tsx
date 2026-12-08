@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { CurriculumManager } from "@/components/curriculum-manager";
 import { loadCurriculumTree } from "@/lib/curriculum";
 import { requirePlatformAdmin } from "@/lib/platform-admin";
+import { PlatformAdminNavigation } from "@/components/platform-admin-navigation";
 
 export const metadata: Metadata = {
   title: "Template Kurikulum | Pushbike Academy Indonesia",
@@ -25,7 +26,7 @@ async function PlatformTemplatesContent() {
 
   return (
     <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto w-full max-w-7xl">
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
           <div>
             <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href="/dashboard">Pushbike Academy Indonesia</Link>
@@ -42,6 +43,7 @@ async function PlatformTemplatesContent() {
             <ThemeToggle />
           </div>
         </header>
+        <PlatformAdminNavigation active="settings" />
         <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">
           Setiap level template dapat berisi skill dan indikator. Komunitas menyalin satu level sebagai data miliknya sendiri.
         </p>

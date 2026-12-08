@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
+import { isCommunityOwner } from "@/lib/communities/owner";
 import {
   RegistrationAdminManager,
   type AdminRegistrationItem,
@@ -34,7 +35,8 @@ async function CommunityRegistrationsContent({
   params: Promise<{ communityId: string }>;
 }) {
   const { communityId } = await params;
-  const { supabase, community } = await requireCommunityAdmin(communityId);
+  const { supabase, community, userId, canWrite } = await requireCommunityAdmin(communityId);
+  const isOwner = await isCommunityOwner(supabase, communityId, userId);
 
   const { data: regRows } = await supabase
     .from("registrations")
@@ -87,9 +89,14 @@ async function CommunityRegistrationsContent({
         </div>
 
         <RegistrationAdminManager
+          canWrite={canWrite}
           communityId={communityId}
           communityName={community.name}
+          isOwner={isOwner}
+          publicRegistrationApprovedAt={community.approved_at}
           publicRegistrationEnabled={Boolean(community.public_registration_enabled)}
+          publicRegistrationRejectedAt={community.public_registration_rejected_at}
+          publicRegistrationRequestedAt={community.public_registration_requested_at}
           registrations={registrations}
         />
       </div>

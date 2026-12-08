@@ -35,7 +35,10 @@ async function CompleteProfileContent({
     searchParams,
   ]);
   const user = userData.user;
-  if (!user) redirect("/login");
+  if (!user) {
+    const nextPath = getSafeNextPath(params.next);
+    redirect("/login?next=" + encodeURIComponent(nextPath));
+  }
 
   const safePath = getSafeNextPath(params.next);
   const nextPath = safePath === "/complete-profile" ? "/dashboard" : safePath;

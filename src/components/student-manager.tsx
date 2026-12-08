@@ -355,9 +355,9 @@ function StudentForm({
         }
         setSuccessMessage(
           inviteResult.status === "invited"
-            ? "Undangan wali terkirim. Wali akan menerima email untuk membuat kata sandi."
+            ? "Undangan wali terkirim. Wali perlu mengonfirmasi email lalu masuk dengan Google memakai alamat yang diundang."
             : inviteResult.status === "resent"
-              ? "Tautan baru terkirim. Minta wali memakai email terbaru untuk membuat kata sandi."
+              ? "Tautan aktivasi baru terkirim. Wali perlu mengonfirmasi email lalu masuk dengan Google memakai alamat yang diundang."
               : "Akun wali yang sudah terdaftar berhasil ditautkan.",
         );
         setWhatsappShareUrl(inviteResult.whatsappUrl ?? null);

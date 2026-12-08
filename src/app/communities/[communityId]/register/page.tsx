@@ -37,10 +37,13 @@ async function CommunityRegisterContent({
 }) {
   await connection();
   const { communityId } = await params;
+  const registrationPath = "/communities/" + encodeURIComponent(communityId) + "/register";
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getClaims();
   const userId = authData?.claims.sub;
-  if (!userId) redirect("/login");
+  if (!userId) {
+    redirect("/register?next=" + encodeURIComponent(registrationPath));
+  }
 
   const [{ data: community }, { data: profile }, { data: openClasses }, { data: childrenRows }] =
     await Promise.all([
@@ -109,6 +112,7 @@ async function CommunityRegisterContent({
             classes={classes}
             childrenList={childrenList}
             hasWhatsapp={hasWhatsapp}
+            nextPath={registrationPath}
           />
         )}
       </div>

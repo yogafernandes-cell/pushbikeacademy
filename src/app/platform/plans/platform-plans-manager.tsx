@@ -17,7 +17,7 @@ export type PlatformPlanRecord = {
 
 export function PlatformPlansManager({ plans }: { plans: PlatformPlanRecord[] }) {
   return (
-    <div className="mt-6 space-y-4">
+    <div className="mt-6 grid gap-4 2xl:grid-cols-2">
       {plans.map((plan) => (
         <PlanEditorCard key={plan.code} plan={plan} />
       ))}

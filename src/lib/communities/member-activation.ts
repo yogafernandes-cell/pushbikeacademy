@@ -1,6 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
+import { getSafeNextPath } from "@/lib/auth/redirect";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 
 export type CommunityMemberRole = "admin" | "coach" | "parent";
@@ -34,14 +35,20 @@ export async function getMemberActivationRedirect(
   role: CommunityMemberRole,
   studentId?: string,
 ) {
-  const origin = await getAppOrigin();
-  if (!origin) return null;
-
   const destination = role === "parent"
     ? `/communities/${communityId}/progress${studentId ? `?student=${encodeURIComponent(studentId)}` : ""}`
     : `/communities/${communityId}`;
-  const next = `/auth/set-password?next=${encodeURIComponent(destination)}`;
-  return `${origin}/auth/callback?next=${encodeURIComponent(next)}`;
+  return getGoogleInvitationRedirect(destination);
+}
+
+export async function getGoogleInvitationRedirect(nextPath: string) {
+  const origin = await getAppOrigin();
+  if (!origin) return null;
+
+  const callback = new URL("/auth/callback", origin);
+  callback.searchParams.set("next", getSafeNextPath(nextPath));
+  callback.searchParams.set("flow", "invitation");
+  return callback.toString();
 }
 
 export async function getAppOrigin() {
@@ -96,6 +103,6 @@ export function getGuardianWhatsappShareUrl({
   const progressPath = `/communities/${communityId}/progress?student=${encodeURIComponent(studentId)}`;
   const loginUrl = new URL("/login", origin);
   loginUrl.searchParams.set("next", progressPath);
-  const message = `Halo, ini undangan wali ${communityName} untuk melihat progres Rider ${studentName}. Buka ${loginUrl.toString()} dan masuk atau daftar dengan email yang menerima undangan. Jika akun baru, selesaikan aktivasi dari email terlebih dahulu.`;
+  const message = `Halo, ini undangan wali ${communityName} untuk melihat progres Rider ${studentName}. Buka ${loginUrl.toString()} dan lanjutkan dengan akun Google menggunakan alamat email yang menerima undangan.`;
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }
