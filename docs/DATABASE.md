@@ -23,6 +23,7 @@ Jatah satu trial komunitas per akun dan pencatatan pemakaiannya di `community_tr
 Provisioning klub oleh Super Admin melalui email admin pertama ditambahkan di `supabase/migrations/20261207100000_platform_admin_community_provisioning.sql`; klub memakai trial standar 30 hari dan tidak mengurangi jatah trial Super Admin.
 Pengajuan pembukaan pendaftaran mandiri wali oleh owner, status pengajuan, dan review Super Admin ditambahkan di `supabase/migrations/20261208100000_public_registration_approval_requests.sql`; status komunitas Trial tetap dapat digunakan tanpa persetujuan ini.
 Coaching Clinic lintas komunitas, pendaftaran Rider berbasis profil anak global, kehadiran, laporan coach tamu, tautan Rider yang dikonfirmasi wali, dan izin berbagi laporan per komunitas ditambahkan di `supabase/migrations/20261208110000_coaching_clinic_events.sql`.
+Aktivasi akses coach tamu melalui pencocokan akun Google, penugasan akses per clinic, halaman kerja coach, dan pencabutan akses ditambahkan di `supabase/migrations/20261209100000_coaching_clinic_guest_coach_access.sql`.
 Kolom profil tambahan Rider dan bucket foto privat `student-photos` ditambahkan di `supabase/migrations/20261130033000_student_profile_fields_and_photos.sql`.
 Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
 
@@ -74,12 +75,12 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | Tabel | Isi | Catatan |
 |---|---|---|
 | `coaching_clinics` | Acara clinic milik komunitas penyelenggara: judul, lokasi, waktu, batas pendaftaran, kapasitas, status | Admin menerbitkan tautan yang dapat dipakai wali dari komunitas lain |
-| `coaching_clinic_guest_coaches` | Nama, keahlian, dan bio coach tamu | Coach eksternal dicatat sebagai tamu acara; tidak perlu akun atau membership di komunitas penyelenggara |
+| `coaching_clinic_guest_coaches` | Nama, email Google, keahlian/bio, akun yang ditautkan, waktu aktivasi, dan waktu pencabutan akses | Coach eksternal tidak menjadi membership komunitas; akun Google dengan email terverifikasi yang cocok hanya berhak atas clinic yang menugaskannya |
 | `coaching_clinic_registrations` | Pendaftaran profil `children`, status daftar/tunggu/batal, dan kehadiran | Satu profil anak hanya dapat terdaftar sekali per klinik; daftar tunggu dipromosikan saat ada pembatalan |
 | `coaching_clinic_results` | Ringkasan, kekuatan, fokus berikutnya, dan latihan rumah | Terpisah dari `assessment_results`; tidak mengubah level atau kurikulum komunitas |
 | `coaching_clinic_report_shares` | Izin berbagi laporan untuk pasangan klinik, Rider lokal, dan komunitas tujuan | Dibuat/dicabut wali pemilik profil anak; tautan Rider harus tetap menunjuk profil anak tersebut |
 
-Semua tabel Coaching Clinic mengaktifkan RLS dan tidak memberi akses tabel langsung ke `anon` maupun `authenticated`. Operasi memakai RPC dengan pemeriksaan peran, pemilik profil anak, komunitas, dan izin wali. Host hanya menerima nama dan usia turunan pada roster; tanggal lahir dan `child_health_info` tidak dikirim ke penyelenggara.
+Semua tabel Coaching Clinic mengaktifkan RLS dan tidak memberi akses tabel langsung ke `anon` maupun `authenticated`. Operasi memakai RPC dengan pemeriksaan peran, pemilik profil anak, komunitas, dan izin wali. Host dan coach tamu yang ditugaskan hanya menerima nama dan usia turunan pada roster; tanggal lahir dan `child_health_info` tidak dikirim. Coach tamu tidak menerima akses ke halaman/data komunitas lainnya.
 
 ### Inventaris dan event
 | Tabel | Isi |

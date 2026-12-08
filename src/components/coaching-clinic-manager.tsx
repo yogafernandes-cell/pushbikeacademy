@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Copy, UsersRound } from "lucide-react";
+import { activateCoachingClinicGuestAccess, createCoachingClinic } from "@/app/actions/coaching-clinics";
 import { createClient } from "@/lib/supabase/client";
 
 type Clinic = {
@@ -30,6 +31,15 @@ type RosterEntry = {
   home_practice: string | null;
 };
 
+type GuestCoachAccess = {
+  guest_coach_id: string;
+  full_name: string;
+  email: string | null;
+  assigned_user_id: string | null;
+  access_activated_at: string | null;
+  access_revoked_at: string | null;
+};
+
 const inputClass = "min-h-11 w-full rounded-xl border border-[#ddd8cd] bg-[#fbfaf7] px-3 text-sm text-[#17211e] outline-none focus:border-[#254a37] dark:border-border dark:bg-background dark:text-foreground";
 
 function formatDate(value: string) {
@@ -53,6 +63,7 @@ export function CoachingClinicManager({
   const [deadline, setDeadline] = useState("");
   const [capacity, setCapacity] = useState("");
   const [coachName, setCoachName] = useState("");
+  const [coachEmails, setCoachEmails] = useState("");
   const [coachExpertise, setCoachExpertise] = useState("");
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -60,34 +71,82 @@ export function CoachingClinicManager({
   const [error, setError] = useState("");
   const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
   const [roster, setRoster] = useState<RosterEntry[]>([]);
+  const [guestClinicId, setGuestClinicId] = useState<string | null>(null);
+  const [guestCoaches, setGuestCoaches] = useState<GuestCoachAccess[]>([]);
 
   async function createClinic(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true); setError(""); setMessage("");
-    const coaches = coachName.split("\n").map((name) => name.trim()).filter(Boolean).map((full_name) => ({
+    const names = coachName.split("\n").map((name) => name.trim());
+    const emails = coachEmails.split("\n").map((email) => email.trim());
+    const coaches = names.flatMap((full_name, index) => full_name ? [{
       full_name,
+      email: emails[index] ?? "",
       expertise: coachExpertise.trim(),
-    }));
-    const { data, error: saveError } = await createClient().rpc("create_coaching_clinic", {
-      p_host_community_id: communityId,
-      p_title: title.trim(),
-      p_details: details.trim(),
-      p_location: location.trim(),
-      p_starts_at: new Date(startsAt).toISOString(),
-      p_registration_deadline: deadline ? new Date(deadline).toISOString() : null,
-      p_capacity: capacity ? Number(capacity) : null,
-      p_guest_coaches: coaches,
+    }] : []);
+    const result = await createCoachingClinic({
+      communityId,
+      title: title.trim(),
+      details: details.trim(),
+      location: location.trim(),
+      startsAt: new Date(startsAt).toISOString(),
+      registrationDeadline: deadline ? new Date(deadline).toISOString() : null,
+      capacity: capacity ? Number(capacity) : null,
+      guestCoaches: coaches,
     });
     setSaving(false);
-    if (saveError || !data) {
-      setError(saveError?.message ?? "Klinik belum berhasil dibuat. Periksa kembali data yang diisi.");
+    if (!result.ok || !result.clinicId) {
+      setError(result.message);
       return;
     }
     setTitle(""); setDetails(""); setLocation(""); setStartsAt(""); setDeadline("");
-    setCapacity(""); setCoachName(""); setCoachExpertise("");
-    setMessage("Coaching Clinic dibuat. Tautan pendaftaran sudah bisa dibagikan kepada wali.");
-    setSelectedClinicId(data as string);
+    setCapacity(""); setCoachName(""); setCoachEmails(""); setCoachExpertise("");
+    setMessage(result.message);
+    setGuestClinicId(result.clinicId);
+    await loadGuestCoaches(result.clinicId);
     router.refresh();
+  }
+
+  async function loadGuestCoaches(clinicId: string) {
+    setGuestClinicId(clinicId); setBusy(true); setError("");
+    const { data, error: loadError } = await createClient().rpc("get_coaching_clinic_guest_invites", { p_clinic_id: clinicId });
+    setBusy(false);
+    if (loadError) { setError("Akses coach tamu belum dapat dimuat."); setGuestCoaches([]); return; }
+    setGuestCoaches((data ?? []) as GuestCoachAccess[]);
+  }
+
+  async function reactivateGuestCoach(clinicId: string, coach: GuestCoachAccess) {
+    setBusy(true); setError(""); setMessage("");
+    const result = await activateCoachingClinicGuestAccess(communityId, clinicId, coach.guest_coach_id);
+    setBusy(false);
+    if (!result.ok) { setError(result.message); return; }
+    setMessage(result.message);
+    await loadGuestCoaches(clinicId);
+  }
+
+  async function copyGuestCoachLink(clinicId: string, coach: GuestCoachAccess) {
+    if (!coach.email) return;
+    const clinic = clinics.find((item) => item.id === clinicId);
+    const link = `${window.location.origin}/coach/clinics`;
+    const invitation = `Halo ${coach.full_name}, Anda diundang menjadi coach tamu${clinic ? ` di ${clinic.title}` : ""}. Buka ${link} lalu masuk dengan Google menggunakan akun ${coach.email}. Akses hanya berlaku untuk Coaching Clinic yang ditugaskan.`;
+    try {
+      await navigator.clipboard.writeText(invitation);
+      setMessage(`Teks undangan untuk ${coach.full_name} disalin. Bagikan melalui WhatsApp atau pesan pribadi.`);
+      setError("");
+    } catch {
+      setError("Teks undangan tidak dapat disalin otomatis. Coba lagi dari browser yang mengizinkan akses clipboard.");
+    }
+  }
+
+  async function revokeGuestCoach(clinicId: string, coach: GuestCoachAccess) {
+    setBusy(true); setError(""); setMessage("");
+    const { error: revokeError } = await createClient().rpc("revoke_coaching_clinic_guest_access", {
+      p_clinic_id: clinicId, p_guest_coach_id: coach.guest_coach_id,
+    });
+    setBusy(false);
+    if (revokeError) { setError("Akses coach belum berhasil dicabut."); return; }
+    setMessage(`Akses ${coach.full_name} ke clinic ini dicabut.`);
+    await loadGuestCoaches(clinicId);
   }
 
   async function openRoster(clinicId: string) {
@@ -156,7 +215,7 @@ export function CoachingClinicManager({
 
       <section className="rounded-2xl border border-[#e8e2d8] bg-white p-4 shadow-sm dark:border-border dark:bg-card sm:p-6">
         <h2 className="text-lg font-black">Buat Coaching Clinic</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Atur sesi bersama coach tamu, lalu bagikan tautan pendaftaran ke wali dari komunitas mana pun.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Atur sesi, daftarkan coach tamu dengan email Google-nya, lalu bagikan tautan akses coach dan tautan pendaftaran kepada wali.</p>
         <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={createClinic}>
           <label className="space-y-1 text-sm font-semibold">Nama klinik<input className={inputClass} maxLength={120} minLength={3} onChange={(e) => setTitle(e.target.value)} required value={title} /></label>
           <label className="space-y-1 text-sm font-semibold">Lokasi<input className={inputClass} maxLength={240} minLength={2} onChange={(e) => setLocation(e.target.value)} required value={location} /></label>
@@ -164,6 +223,7 @@ export function CoachingClinicManager({
           <label className="space-y-1 text-sm font-semibold">Batas pendaftaran (opsional)<input className={inputClass} onChange={(e) => setDeadline(e.target.value)} type="datetime-local" value={deadline} /></label>
           <label className="space-y-1 text-sm font-semibold">Kapasitas Rider (opsional)<input className={inputClass} max={500} min={1} onChange={(e) => setCapacity(e.target.value)} placeholder="Kosongkan jika tanpa batas" type="number" value={capacity} /></label>
           <label className="space-y-1 text-sm font-semibold">Nama coach tamu <span className="font-normal text-muted-foreground">(satu nama per baris)</span><textarea className={`${inputClass} min-h-24 py-2`} maxLength={1200} onChange={(e) => setCoachName(e.target.value)} placeholder="Coach tamu" value={coachName} /></label>
+          <label className="space-y-1 text-sm font-semibold">Email Google coach <span className="font-normal text-muted-foreground">(satu email per nama, urutannya sama)</span><textarea className={`${inputClass} min-h-24 py-2`} maxLength={2400} onChange={(e) => setCoachEmails(e.target.value)} placeholder="coach@gmail.com" value={coachEmails} /></label>
           <label className="space-y-1 text-sm font-semibold sm:col-span-2">Keahlian coach tamu (berlaku untuk nama di atas)<input className={inputClass} maxLength={160} onChange={(e) => setCoachExpertise(e.target.value)} placeholder="Contoh: teknik start dan cornering" value={coachExpertise} /></label>
           <label className="space-y-1 text-sm font-semibold sm:col-span-2">Keterangan<textarea className={`${inputClass} min-h-24 py-2`} maxLength={5000} onChange={(e) => setDetails(e.target.value)} placeholder="Agenda dan informasi untuk wali" value={details} /></label>
           <div className="sm:col-span-2"><button className="min-h-11 rounded-xl bg-[#204b35] px-5 text-sm font-bold text-white disabled:opacity-50" disabled={saving} type="submit">{saving ? "Menyimpan…" : "Buat dan terbitkan klinik"}</button></div>
@@ -176,12 +236,20 @@ export function CoachingClinicManager({
           <article className="rounded-2xl border border-[#e8e2d8] bg-white p-4 shadow-sm dark:border-border dark:bg-card" key={clinic.id}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-black">{clinic.title}</h3><span className="rounded-full bg-[#eef4ec] px-2.5 py-1 text-xs font-bold text-[#315b3c]">{clinic.status === "published" ? "Pendaftaran dibuka" : clinic.status === "cancelled" ? "Dibatalkan" : "Selesai"}</span></div><p className="mt-1 text-sm text-muted-foreground"><CalendarDays className="mr-1 inline" size={15} />{formatDate(clinic.starts_at)} · {clinic.location}</p><p className="mt-1 text-sm text-muted-foreground"><UsersRound className="mr-1 inline" size={15} />{clinic.registered_count} terdaftar · {clinic.waitlisted_count} daftar tunggu{clinic.capacity ? ` · kapasitas ${clinic.capacity}` : ""}</p>{clinic.guest_coaches.length > 0 && <p className="mt-1 text-sm text-muted-foreground">Coach tamu: {clinic.guest_coaches.join(", ")}</p>}</div>
-              <div className="flex flex-wrap gap-2"><button className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e8e2d8] px-3 text-sm font-bold" onClick={() => void copyLink(clinic.id)} type="button"><Copy size={15} />Salin tautan</button><button className="min-h-10 rounded-xl bg-[#204b35] px-3 text-sm font-bold text-white" onClick={() => void openRoster(clinic.id)} type="button">Kelola peserta</button></div>
+              <div className="flex flex-wrap gap-2"><button className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e8e2d8] px-3 text-sm font-bold" onClick={() => void copyLink(clinic.id)} type="button"><Copy size={15} />Salin tautan</button><button className="min-h-10 rounded-xl border border-[#e8e2d8] px-3 text-sm font-bold" onClick={() => void loadGuestCoaches(clinic.id)} type="button">Coach & akses</button><button className="min-h-10 rounded-xl bg-[#204b35] px-3 text-sm font-bold text-white" onClick={() => void openRoster(clinic.id)} type="button">Kelola peserta</button></div>
             </div>
             {clinic.status === "published" && <div className="mt-3 flex gap-2 border-t border-[#eee9e0] pt-3"><button className="min-h-9 rounded-lg border px-3 text-xs font-semibold" disabled={busy} onClick={() => void changeClinicStatus(clinic, "completed")} type="button">Tandai selesai</button><button className="min-h-9 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-700" disabled={busy} onClick={() => void changeClinicStatus(clinic, "cancelled")} type="button">Batalkan klinik</button></div>}
           </article>
         ))}
       </section>
+
+      {guestClinicId && <section className="space-y-3 rounded-2xl border border-[#e8e2d8] bg-[#f4f1e9] p-4 dark:border-border dark:bg-muted/30">
+        <div className="flex items-center justify-between"><div><h2 className="text-lg font-black">Akses coach tamu</h2><p className="text-sm text-muted-foreground">Akses hanya berlaku untuk clinic yang ditugaskan.</p></div><button className="text-sm font-semibold underline" onClick={() => setGuestClinicId(null)} type="button">Tutup</button></div>
+        {busy && guestCoaches.length === 0 ? <p className="text-sm">Memuat coach…</p> : guestCoaches.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada coach tamu.</p> : guestCoaches.map((coach) => <article className="flex flex-col gap-3 rounded-xl border border-[#e8e2d8] bg-white p-4 dark:border-border dark:bg-card sm:flex-row sm:items-center sm:justify-between" key={coach.guest_coach_id}>
+          <div><h3 className="font-bold">{coach.full_name}</h3><p className="text-sm text-muted-foreground">{coach.email ?? "Email Google belum dicatat"}</p><p className="mt-1 text-xs font-semibold">{coach.access_revoked_at ? "Akses dicabut" : coach.access_activated_at ? "Akses aktif" : "Menunggu coach masuk dengan Google"}</p></div>
+          <div className="flex flex-wrap gap-2"><button className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#d9ded8] px-3 text-xs font-bold disabled:opacity-50" disabled={busy || !coach.email} onClick={() => void copyGuestCoachLink(guestClinicId, coach)} type="button"><Copy size={14} />Salin teks undangan</button>{coach.access_revoked_at ? <button className="min-h-10 rounded-lg bg-[#204b35] px-3 text-xs font-bold text-white disabled:opacity-50" disabled={busy} onClick={() => void reactivateGuestCoach(guestClinicId, coach)} type="button">Aktifkan kembali</button> : <button className="min-h-10 rounded-lg border border-red-200 px-3 text-xs font-bold text-red-700 disabled:opacity-50" disabled={busy} onClick={() => void revokeGuestCoach(guestClinicId, coach)} type="button">Cabut akses</button>}</div>
+        </article>)}
+      </section>}
 
       {selectedClinicId && <section className="space-y-3 rounded-2xl border border-[#e8e2d8] bg-[#f4f1e9] p-4 dark:border-border dark:bg-muted/30">
         <div className="flex items-center justify-between"><h2 className="text-lg font-black">Daftar Rider & laporan</h2><button className="text-sm font-semibold underline" onClick={() => setSelectedClinicId(null)} type="button">Tutup</button></div>
