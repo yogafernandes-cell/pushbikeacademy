@@ -109,8 +109,8 @@ const steps = [
 
 export default function Home() {
   return (
-    <main className="overflow-hidden bg-[#fbfaf7] text-[#17211e] dark:bg-[#0f1512] dark:text-[#edf2ee]">
-      <header className="relative z-20 mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-5 sm:px-8 lg:px-12">
+    <main className="overflow-x-clip bg-[#fbfaf7] text-[#17211e] dark:bg-[#0f1512] dark:text-[#edf2ee]">
+      <header className="sticky top-0 z-40 mx-auto flex max-w-7xl items-center justify-between gap-3 bg-[#fbfaf7]/95 px-5 py-4 backdrop-blur supports-[backdrop-filter]:bg-[#fbfaf7]/85 dark:bg-[#0f1512]/95 dark:supports-[backdrop-filter]:bg-[#0f1512]/85 sm:px-8 lg:px-12 lg:py-3">
         <Link href="/" className="flex items-center gap-2.5" aria-label="Pushbike Academy Indonesia beranda">
           <BrandLogo />
         </Link>
@@ -144,20 +144,20 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-12 lg:min-h-[calc(100svh-5rem)] lg:grid-cols-[1.04fr_.96fr] lg:gap-8 lg:px-12 lg:pb-10 lg:pt-6">
+      <section className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-12 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[1.04fr_.96fr] lg:gap-7 lg:px-12 lg:pb-4 lg:pt-2">
         <div className="relative z-10">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#dbe7da] bg-white/80 px-3.5 py-2 text-xs font-bold text-[#476b4c] shadow-sm dark:border-[#28352e] dark:bg-[#161f1b] dark:text-[#8fd18b] sm:text-sm">
             <span className="size-2 rounded-full bg-[#72a86f]" />
             Platform Komunitas Pushbike Indonesia
           </div>
-          <h1 className="mt-5 max-w-2xl text-[2.75rem] font-black leading-[1.08] tracking-[-0.035em] sm:text-6xl lg:text-[3.6rem]">
+          <h1 className="mt-4 max-w-2xl text-[2.75rem] font-black leading-[1.08] tracking-[-0.035em] sm:text-6xl lg:mt-3 lg:text-[3rem] xl:text-[3.25rem]">
             Ubah latihan komunitas jadi terukur,<br className="hidden sm:block" />
             <span className="text-[#e76245]">tanpa ribet rekap manual.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-base leading-7 text-[#64716b] dark:text-[#9aa89e] sm:text-lg sm:leading-8">
+          <p className="mt-5 max-w-xl text-base leading-7 text-[#64716b] dark:text-[#9aa89e] sm:text-lg sm:leading-8 lg:mt-4 lg:text-base lg:leading-7">
             Kelola pendaftaran trial, jadwal kelas, evaluasi skill Rider, serta pantau grafik perkembangan Rider yang update otomatis.
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row lg:mt-5">
             <Link href="/register" className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#e76245] px-6 text-sm font-bold text-white shadow-[0_10px_24px_-12px_#bd4934] transition hover:-translate-y-0.5 hover:bg-[#d65337]">
               Mulai Trial Gratis 30 Hari <ArrowRight size={17} />
             </Link>
@@ -165,36 +165,36 @@ export default function Home() {
               Lihat fitur utama <ArrowDown size={16} />
             </a>
           </div>
-          <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium text-[#64716b] dark:text-[#9aa89e]">
+          <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium text-[#64716b] dark:text-[#9aa89e] lg:mt-5 lg:gap-y-2 lg:text-xs">
             <span className="inline-flex items-center gap-2"><Check size={16} className="text-[#57945c] dark:text-[#7bc279]" /> Gratis 30 hari tanpa batas Rider</span>
             <span className="inline-flex items-center gap-2"><Check size={16} className="text-[#57945c] dark:text-[#7bc279]" /> Siap dipakai di HP saat latihan di lapangan</span>
           </div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[590px] lg:ml-auto">
+        <div className="relative mx-auto w-full max-w-[550px] lg:ml-auto">
           <div className="absolute -right-8 -top-10 size-40 rounded-full bg-[#f7d7a4]/55 blur-3xl dark:bg-[#e76245]/15" />
           <div className="absolute -bottom-12 -left-8 size-48 rounded-full bg-[#d3e8d2]/70 blur-3xl dark:bg-[#476b4c]/20" />
-          <div className="relative min-w-0 rounded-[2rem] border border-white bg-[#e8efe6] p-3 shadow-[0_28px_80px_-32px_rgba(35,57,45,.35)] dark:border-[#28352e] dark:bg-[#1c2822] dark:shadow-none sm:p-5">
+          <div className="relative min-w-0 rounded-[2rem] border border-white bg-[#e8efe6] p-3 shadow-[0_28px_80px_-32px_rgba(35,57,45,.35)] dark:border-[#28352e] dark:bg-[#1c2822] dark:shadow-none sm:p-5 lg:p-4">
             <div className="overflow-hidden rounded-[1.5rem] bg-white shadow-sm dark:bg-[#161f1b]">
-              <div className="flex min-w-0 items-center justify-between gap-2 border-b border-[#edf0eb] px-4 py-4 dark:border-[#28352e] sm:px-7">
+              <div className="flex min-w-0 items-center justify-between gap-2 border-b border-[#edf0eb] px-4 py-4 dark:border-[#28352e] sm:px-7 lg:py-3 lg:px-5">
                 <div>
                   <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-[#68736b] dark:text-[#9aa89e]">Komunitas Anda</p>
                   <p className="mt-1 min-w-0 text-sm font-extrabold">Garuda Pushbike</p>
                 </div>
                 <span className="shrink-0 rounded-full bg-[#e8f3e7] px-3 py-1.5 text-[11px] font-bold text-[#3d7042] dark:bg-[#1f3423] dark:text-[#8fd18b]">Trial aktif</span>
               </div>
-              <div className="grid min-w-0 grid-cols-2 gap-3 p-3 sm:gap-4 sm:p-6">
-                <div className="min-w-0 rounded-2xl bg-[#fff5eb] p-3 dark:bg-[#2a1f1a] sm:p-5">
+              <div className="grid min-w-0 grid-cols-2 gap-3 p-3 sm:gap-4 sm:p-6 lg:gap-3 lg:p-4">
+                <div className="min-w-0 rounded-2xl bg-[#fff5eb] p-3 dark:bg-[#2a1f1a] sm:p-5 lg:p-4">
                   <div className="flex size-9 items-center justify-center rounded-xl bg-white text-[#df7848] dark:bg-[#161f1b] dark:text-[#f08b5c]"><UsersRound size={18} /></div>
                   <p className="mt-4 text-2xl font-black tracking-tight">Rider</p>
                   <p className="mt-1 text-xs font-medium text-[#665e57] dark:text-[#c7b3a8]">Daftar Rider komunitas</p>
                 </div>
-                <div className="min-w-0 rounded-2xl bg-[#eff5ee] p-3 dark:bg-[#1a2820] sm:p-5">
+                <div className="min-w-0 rounded-2xl bg-[#eff5ee] p-3 dark:bg-[#1a2820] sm:p-5 lg:p-4">
                   <div className="flex size-9 items-center justify-center rounded-xl bg-white text-[#639165] dark:bg-[#161f1b] dark:text-[#8fd18b]"><CalendarCheck2 size={18} /></div>
                   <p className="mt-4 text-2xl font-black tracking-tight">Kelas</p>
                   <p className="mt-1 text-xs font-medium text-[#59675b] dark:text-[#a8beb0]">Jadwal dan absen</p>
                 </div>
-                <div className="col-span-2 min-w-0 rounded-2xl border border-[#edf0eb] p-3 dark:border-[#28352e] sm:p-5">
+                <div className="col-span-2 min-w-0 rounded-2xl border border-[#edf0eb] p-3 dark:border-[#28352e] sm:p-5 lg:p-4">
                   <div className="flex min-w-0 items-center justify-between gap-3">
                     <div>
                       <p className="text-sm font-extrabold">Nilai latihan</p>
@@ -203,7 +203,7 @@ export default function Home() {
                     <span className="shrink-0 rounded-xl bg-[#f4f7f1] px-2.5 py-2 text-[11px] font-bold text-[#536e53] dark:bg-[#1e2a23] dark:text-[#9bd598] sm:px-3 sm:text-xs">Contoh rapor</span>
                   </div>
                   <p className="mt-4 text-[10px] font-semibold text-[#68736b] dark:text-[#9aa89e]">Nilai kemampuan (%)</p>
-                  <div aria-label="Contoh nilai kemampuan meningkat dari 22 ke 78 persen dalam tujuh latihan" className="mt-2 grid h-[104px] grid-cols-7 items-end gap-2 border-b border-[#dce5d9] px-1 dark:border-[#28352e] sm:gap-3">
+                  <div aria-label="Contoh nilai kemampuan meningkat dari 22 ke 78 persen dalam tujuh latihan" className="mt-2 grid h-[104px] grid-cols-7 items-end gap-2 border-b border-[#dce5d9] px-1 dark:border-[#28352e] sm:gap-3 lg:h-[88px]">
                     {[22, 31, 38, 49, 57, 68, 78].map((value, index) => (
                       <div className="flex h-full min-w-0 flex-col items-center justify-end gap-1" key={index}>
                         <span className="text-[9px] font-semibold tabular-nums text-[#536e53] dark:text-[#9bd598]">{value}</span>
@@ -220,10 +220,10 @@ export default function Home() {
               </div>
             </div>
           </div>
-          <div className="mt-3 flex justify-center sm:justify-start">
+          <div className="mt-2 flex justify-center sm:justify-start lg:mt-1">
             <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#dbe7da] bg-white px-3 py-2 text-xs font-bold text-[#476b4c] shadow-sm dark:border-[#28352e] dark:bg-[#161f1b] dark:text-[#8fd18b]"><ShieldCheck aria-hidden="true" size={16} />Data tiap komunitas terpisah</span>
           </div>
-          <p className="mt-2 text-center text-[11px] text-[#68736b] dark:text-[#9aa89e]">Contoh tampilan, bukan data komunitas sungguhan</p>
+          <p className="mt-1 text-center text-[11px] text-[#68736b] dark:text-[#9aa89e] lg:text-[10px]">Contoh tampilan, bukan data komunitas sungguhan</p>
         </div>
       </section>
 

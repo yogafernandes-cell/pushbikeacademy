@@ -18,6 +18,7 @@ import {
   CreditCard,
   Heart,
   Landmark,
+  LogOut,
   MapPin,
   Megaphone,
   NotebookPen,
@@ -32,6 +33,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { signOut } from "@/app/actions/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { isCommunityOwner } from "@/lib/communities/owner";
@@ -811,11 +813,19 @@ async function CommunityContent({
     return (
       <main className="community-theme min-h-screen bg-[#f7f5f0] px-3 py-2 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5">
         <div className="mx-auto max-w-5xl">
-          <header className="flex items-center justify-between rounded-2xl border border-[#eee8de] bg-white px-3 py-2 dark:border-border dark:bg-card">
+          <header className="flex items-center justify-between gap-2 rounded-2xl border border-[#eee8de] bg-white px-3 py-2 dark:border-border dark:bg-card">
             <Link aria-label="Pushbike Academy, beranda" className="inline-flex min-h-10 items-center" href="/dashboard">
               <BrandLogo size="sm" />
             </Link>
-            <ThemeToggle />
+            <div className="flex shrink-0 items-center gap-2">
+              <ThemeToggle />
+              <form action={signOut}>
+                <button aria-label="Keluar dari akun" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#e9e1d5] px-2.5 text-xs font-bold text-[#39463d] transition hover:bg-[#f3f0e9] dark:border-border dark:text-foreground dark:hover:bg-muted" type="submit">
+                  <LogOut aria-hidden="true" size={15} />
+                  <span>Keluar</span>
+                </button>
+              </form>
+            </div>
           </header>
 
           <section className="mt-3 rounded-2xl border border-[#eee8de] bg-white px-3 py-3 dark:border-border dark:bg-card sm:px-5">
