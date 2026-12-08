@@ -229,7 +229,7 @@ export default function Home() {
 
       <section id="untuk-siapa" className="border-y border-[#edf0e8] bg-white py-12 dark:border-[#28352e] dark:bg-[#131b17] sm:py-14">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-          <h2 className="mb-8 text-center text-2xl font-black tracking-[-.025em] sm:mb-10 sm:text-3xl">Satu sistem untuk admin, coach, dan orang tua.</h2>
+          <h2 className="mb-8 text-center text-2xl font-black tracking-[-.025em] sm:mb-10 sm:text-3xl">Satu sistem untuk komunitas, coach, dan orang tua.</h2>
           <div className="grid gap-7 sm:grid-cols-3 sm:gap-8">
             {[
               ["Admin komunitas", "Terima pendaftaran dan trial, kelola kelas, pantau iuran dan kas, serta atur inventaris tanpa rekap manual."],
@@ -247,18 +247,18 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="fitur" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12">
-        <div className="mx-auto max-w-2xl text-center">
+      <section id="fitur" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-5">
+        <div className="mx-auto max-w-4xl text-center">
           <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#df6949]">Fitur utama komunitas pushbike</p>
-          <h2 className="mt-4 text-3xl font-black tracking-[-.035em] sm:text-5xl">Semua operasional komunitas lebih rapi, orang tua makin percaya.</h2>
-          <p className="mt-4 text-base leading-7 text-[#748078] dark:text-[#9aa89e]">Dari calon Rider daftar Free Trial sampai evaluasi perkembangan skill dan hasil lomba, semuanya tercatat otomatis.</p>
+          <h2 className="mx-auto mt-3 max-w-4xl text-3xl font-black tracking-[-.035em] sm:text-5xl lg:text-4xl">Semua operasional komunitas lebih rapi, rider makin percaya diri.</h2>
+          <p className="mx-auto mt-3 max-w-3xl text-base leading-7 text-[#748078] dark:text-[#9aa89e] lg:text-sm lg:leading-6">Dari calon Rider daftar Free Trial sampai evaluasi perkembangan skill dan hasil lomba, semuanya tercatat otomatis.</p>
         </div>
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {features.map(({ icon: Icon, title, description, color }) => (
-            <article key={title} className="rounded-[1.5rem] border border-[#e9ede6] bg-white p-6 transition hover:-translate-y-1 hover:border-[#d5e0d2] hover:shadow-[0_18px_40px_-28px_rgba(35,57,45,.3)] dark:border-[#28352e] dark:bg-[#161f1b] dark:hover:border-[#3c4f44] dark:hover:shadow-none sm:p-7">
-              <span className={`flex size-12 items-center justify-center rounded-2xl ${color === "coral" ? "bg-[#fff0e7] text-[#d96a45] dark:bg-[#311f18] dark:text-[#f08b5c]" : color === "blue" ? "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" : color === "yellow" ? "bg-[#fbf4df] text-[#a78333] dark:bg-[#332a17] dark:text-[#ebc367]" : color === "green" ? "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" : color === "purple" ? "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" : "bg-[#faedf0] text-[#bf6376] dark:bg-[#331d22] dark:text-[#e88a9d]"}`}><Icon size={22} /></span>
-              <h3 className="mt-5 text-lg font-extrabold tracking-tight">{title}</h3>
-              <p className="mt-2 text-sm leading-6 text-[#748078] dark:text-[#9aa89e]">{description}</p>
+            <article key={title} className="rounded-[1.5rem] border border-[#e9ede6] bg-white p-6 transition hover:-translate-y-1 hover:border-[#d5e0d2] hover:shadow-[0_18px_40px_-28px_rgba(35,57,45,.3)] dark:border-[#28352e] dark:bg-[#161f1b] dark:hover:border-[#3c4f44] dark:hover:shadow-none sm:p-7 lg:p-4">
+              <span className={`flex size-12 items-center justify-center rounded-2xl lg:size-10 ${color === "coral" ? "bg-[#fff0e7] text-[#d96a45] dark:bg-[#311f18] dark:text-[#f08b5c]" : color === "blue" ? "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" : color === "yellow" ? "bg-[#fbf4df] text-[#a78333] dark:bg-[#332a17] dark:text-[#ebc367]" : color === "green" ? "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" : color === "purple" ? "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" : "bg-[#faedf0] text-[#bf6376] dark:bg-[#331d22] dark:text-[#e88a9d]"}`}><Icon size={22} /></span>
+              <h3 className="mt-5 text-lg font-extrabold tracking-tight lg:mt-3 lg:text-base">{title}</h3>
+              <p className="mt-2 text-sm leading-6 text-[#748078] dark:text-[#9aa89e] lg:mt-1.5 lg:text-xs lg:leading-5">{description}</p>
             </article>
           ))}
         </div>
@@ -282,16 +282,16 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="harga" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12">
-        <div className="mx-auto max-w-2xl text-center">
+      <section id="harga" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-6">
+        <div className="mx-auto max-w-4xl text-center">
           <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#df6949]">Paket &amp; biaya langganan</p>
-          <h2 className="mt-4 text-3xl font-black tracking-[-.035em] sm:text-5xl">Biaya flat per komunitas, bukan per anak.</h2>
-          <p className="mt-4 text-base leading-7 text-[#748078] dark:text-[#9aa89e]">
+          <h2 className="mt-3 text-3xl font-black tracking-[-.035em] sm:text-5xl lg:text-4xl">Biaya flat per komunitas, bukan per anak.</h2>
+          <p className="mx-auto mt-3 max-w-3xl text-base leading-7 text-[#748078] dark:text-[#9aa89e] lg:text-sm lg:leading-6">
             Mulai gratis 30 hari penuh. Setelah masa uji coba selesai, pilih paket sesuai jumlah Rider aktif dan coach di komunitas Anda.
           </p>
         </div>
 
-        <div className="mt-12 grid gap-5 lg:grid-cols-3">
+        <div className="mt-8 grid gap-4 lg:grid-cols-3">
           <Suspense
             fallback={
               <p className="rounded-2xl border border-dashed border-[#d9ded8] bg-white p-6 text-center text-sm text-[#748078] dark:border-[#2e3d35] dark:bg-[#161f1b] dark:text-[#9aa89e] lg:col-span-3">
@@ -316,7 +316,7 @@ export default function Home() {
         </p>
       </section>
 
-      <section className="px-5 py-16 sm:px-8 sm:py-20 lg:px-12">
+      <section className="px-5 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-12">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 rounded-[2rem] bg-[#203c30] px-7 py-10 text-white dark:border dark:border-[#2f5242] sm:px-10 sm:py-12 lg:flex-row lg:items-center lg:px-14">
           <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#b6d6a6]">Gratis 30 hari penuh · satu komunitas per akun</p><h2 className="mt-3 text-3xl font-black tracking-[-.035em] sm:text-4xl">Siap bikin komunitas pushbike Anda naik kelas?</h2><p className="mt-3 text-sm leading-6 text-white/80">Daftar sekarang dan rasakan kemudahan mengelola kelas, pendaftaran trial, iuran, hingga rapor Rider selama 30 hari tanpa biaya.</p></div>
           <Link href="/register" className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#f4c66f] px-6 text-sm font-extrabold text-[#26382c] transition hover:bg-[#ffda8c]">Mulai Gratis Sekarang <ArrowRight size={17} /></Link>
@@ -344,7 +344,7 @@ async function PricingCards() {
   return pricingPlans.map((plan) => (
     <article
       key={plan.code}
-      className={`relative flex flex-col rounded-[1.75rem] border p-6 sm:p-8 ${
+      className={`relative flex flex-col rounded-[1.75rem] border p-6 sm:p-8 lg:p-5 ${
         plan.highlighted
           ? "border-[#e76245] bg-white shadow-[0_24px_60px_-34px_rgba(231,98,69,.38)] dark:border-[#e76245] dark:bg-[#161f1b] dark:shadow-none"
           : "border-[#e9ede6] bg-white dark:border-[#28352e] dark:bg-[#161f1b]"
@@ -365,12 +365,12 @@ async function PricingCards() {
         )}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-baseline gap-2">
+      <div className="mt-5 flex flex-wrap items-baseline gap-2 lg:mt-3">
         {plan.monthlyPriceIdr === 0 ? (
-          <span className="text-3xl font-black tracking-tight">Gratis</span>
+          <span className="text-3xl font-black tracking-tight lg:text-2xl">Gratis</span>
         ) : (
           <>
-            <span className="text-3xl font-black tracking-tight">
+            <span className="text-3xl font-black tracking-tight lg:text-2xl">
               {plan.monthlyPriceIdr !== null ? formatIdr(plan.monthlyPriceIdr) : "Custom"}
             </span>
             <span className="text-sm font-medium text-[#748078] dark:text-[#9aa89e]">/ bulan</span>
@@ -383,13 +383,13 @@ async function PricingCards() {
         )}
       </div>
 
-      <p className="mt-3 text-sm leading-6 text-[#748078] dark:text-[#9aa89e]">{plan.description}</p>
+      <p className="mt-3 text-sm leading-6 text-[#748078] dark:text-[#9aa89e] lg:mt-2 lg:text-xs lg:leading-5">{plan.description}</p>
 
-      <div className="mt-5 rounded-xl bg-[#f6f7f1] px-4 py-3 text-xs font-bold text-[#34413b] dark:bg-[#1b2420] dark:text-[#d3dfd6]">
+      <div className="mt-5 rounded-xl bg-[#f6f7f1] px-4 py-3 text-xs font-bold text-[#34413b] dark:bg-[#1b2420] dark:text-[#d3dfd6] lg:mt-3 lg:py-2">
         {plan.maxRidersLabel} · {plan.maxCoachesLabel}
       </div>
 
-      <ul className="mt-5 flex-1 space-y-2.5 text-sm text-[#46534d] dark:text-[#c7d4cb]">
+      <ul className="mt-5 flex-1 space-y-2.5 text-sm text-[#46534d] dark:text-[#c7d4cb] lg:mt-3 lg:space-y-1.5 lg:text-xs">
         {plan.features.map((feature) => (
           <li key={feature} className="flex items-start gap-2">
             <Check size={16} className="mt-0.5 shrink-0 text-[#57945c] dark:text-[#7bc279]" />
@@ -400,7 +400,7 @@ async function PricingCards() {
 
       <Link
         href={plan.ctaHref}
-        className="mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#e76245] px-5 text-sm font-bold text-white shadow-[0_10px_24px_-12px_#bd4934] transition hover:bg-[#d65337]"
+        className="mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#e76245] px-5 text-sm font-bold text-white shadow-[0_10px_24px_-12px_#bd4934] transition hover:bg-[#d65337] lg:mt-4 lg:h-10"
       >
         {plan.ctaLabel} <ArrowRight size={16} />
       </Link>
