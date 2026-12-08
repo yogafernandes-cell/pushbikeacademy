@@ -12,6 +12,7 @@ import {
   type ChildWithHealth,
   type ParentRegistrationItem,
 } from "@/components/children-manager";
+import { GuardianClinicHub } from "@/components/guardian-clinic-hub";
 
 export const metadata: Metadata = {
   title: "Profil Anak & Pendaftaran | Pushbike Academy Indonesia",
@@ -119,6 +120,9 @@ async function ChildrenContent({
           initialChildren={initialChildren}
           registrations={registrations}
           returnToRegistration={returnToRegistration}
+        />
+        <GuardianClinicHub
+          childProfiles={initialChildren.map(({ id, full_name }) => ({ id, full_name }))}
         />
       </div>
     </main>

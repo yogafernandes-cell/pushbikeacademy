@@ -22,11 +22,13 @@ Batas akses Coach ke kelas yang ditugaskan, sesi pengganti, Rider, dan foto priv
 Jatah satu trial komunitas per akun dan pencatatan pemakaiannya di `community_trial_claims` ditambahkan di `supabase/migrations/20261203110000_limit_trial_community_to_one_per_account.sql`.
 Provisioning klub oleh Super Admin melalui email admin pertama ditambahkan di `supabase/migrations/20261207100000_platform_admin_community_provisioning.sql`; klub memakai trial standar 30 hari dan tidak mengurangi jatah trial Super Admin.
 Pengajuan pembukaan pendaftaran mandiri wali oleh owner, status pengajuan, dan review Super Admin ditambahkan di `supabase/migrations/20261208100000_public_registration_approval_requests.sql`; status komunitas Trial tetap dapat digunakan tanpa persetujuan ini.
+Coaching Clinic lintas komunitas, pendaftaran Rider berbasis profil anak global, kehadiran, laporan coach tamu, tautan Rider yang dikonfirmasi wali, dan izin berbagi laporan per komunitas ditambahkan di `supabase/migrations/20261208110000_coaching_clinic_events.sql`.
 Kolom profil tambahan Rider dan bucket foto privat `student-photos` ditambahkan di `supabase/migrations/20261130033000_student_profile_fields_and_photos.sql`.
 Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
 
 ## Prinsip desain
 1. **Multi-tenant satu database.** Setiap tabel data klub punya kolom `community_id` (NOT NULL). Kolom ini sengaja diulang di tabel anak (absensi, nilai, dll.) agar aturan RLS sederhana dan cepat, tanpa join berantai.
+   - Pengecualian yang disengaja: data Coaching Clinic lintas komunitas dimiliki `host_community_id` atau terhubung ke clinic/registrasi yang memilikinya. Relasi izin berbagi juga mencatat `community_id` tujuan. Semua tabel ini memakai RLS, hak akses langsung dicabut, dan data dibuka hanya melalui RPC ter-scope.
 2. **Template bawaan:** `levels`, `skills`, `indicators`, `exercises` boleh `community_id = NULL`. Artinya template platform, hanya Super Admin yang boleh mengubah. Klub memakai template dengan **menyalin** isinya ke komunitasnya (salinan punya `community_id` sendiri).
    - Tabel `curricula` menyimpan satu paket bernama per komunitas. Level komunitas terhubung melalui `levels.curriculum_id`; template platform tidak memakai paket. Admin membuat paket kosong dari halaman kurikulum bila komunitas belum memilikinya; level lama dipertahankan dalam paket "Kurikulum utama". Satu level platform beserta turunan skill dan indikatornya tetap satu template.
    - Super Admin ditetapkan manual di `platform_admins`; belum ada UI untuk menetapkan akun Super Admin.
@@ -67,6 +69,17 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | `attendance_checkin_codes` | Hash kode QR sesi yang kedaluwarsa dalam dua jam; hanya fungsi database yang dapat membuat atau memvalidasinya |
 | `community_trainings` | Latihan komunitas satu kali dengan waktu, lokasi, detail, status pembatalan, dan satu `coach_user_id` penanggung jawab; sesi lampau tetap menjadi riwayat |
 | `community_training_participants` | RSVP per sesi per Rider, kategori lapangan bebas, dan status kehadiran; wali hanya dapat membaca data Rider miliknya |
+
+### Coaching Clinic lintas komunitas
+| Tabel | Isi | Catatan |
+|---|---|---|
+| `coaching_clinics` | Acara clinic milik komunitas penyelenggara: judul, lokasi, waktu, batas pendaftaran, kapasitas, status | Admin menerbitkan tautan yang dapat dipakai wali dari komunitas lain |
+| `coaching_clinic_guest_coaches` | Nama, keahlian, dan bio coach tamu | Coach eksternal dicatat sebagai tamu acara; tidak perlu akun atau membership di komunitas penyelenggara |
+| `coaching_clinic_registrations` | Pendaftaran profil `children`, status daftar/tunggu/batal, dan kehadiran | Satu profil anak hanya dapat terdaftar sekali per klinik; daftar tunggu dipromosikan saat ada pembatalan |
+| `coaching_clinic_results` | Ringkasan, kekuatan, fokus berikutnya, dan latihan rumah | Terpisah dari `assessment_results`; tidak mengubah level atau kurikulum komunitas |
+| `coaching_clinic_report_shares` | Izin berbagi laporan untuk pasangan klinik, Rider lokal, dan komunitas tujuan | Dibuat/dicabut wali pemilik profil anak; tautan Rider harus tetap menunjuk profil anak tersebut |
+
+Semua tabel Coaching Clinic mengaktifkan RLS dan tidak memberi akses tabel langsung ke `anon` maupun `authenticated`. Operasi memakai RPC dengan pemeriksaan peran, pemilik profil anak, komunitas, dan izin wali. Host hanya menerima nama dan usia turunan pada roster; tanggal lahir dan `child_health_info` tidak dikirim ke penyelenggara.
 
 ### Inventaris dan event
 | Tabel | Isi |

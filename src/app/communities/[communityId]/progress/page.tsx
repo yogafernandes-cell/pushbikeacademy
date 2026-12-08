@@ -10,6 +10,7 @@ import { getActiveCommunityWorkspaceRole } from "@/lib/workspace-context";
 import { getGuardianStudentIds } from "@/lib/communities/guardians";
 import { StudentProfileTabs } from "@/components/student-profile-tabs";
 import { ProgressView, type ProgressLevel, type ProgressNote, type ProgressRace, type ProgressRaceEvent, type ProgressRecommendation, type ProgressResult, type ProgressStudent } from "@/components/progress-view";
+import { SharedClinicReports } from "@/components/shared-clinic-reports";
 
 export const metadata: Metadata = {
   title: "Progres Rider | Pushbike Academy Indonesia",
@@ -307,6 +308,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
         ) : (
           <section className="mt-4">
             <ProgressView communityId={communityId} communityName={community.name} dateRangeError={invalidDateRange} endDate={parsedEndDate ?? ""} levels={levels} lockStudentSelection={activeRole === "parent" && hasExplicitStudent} notes={notes} profileMode={profileMode} raceEvents={raceEvents} races={races} recommendations={recommendations} results={results} selectedStudent={selectedStudent} startDate={parsedStartDate ?? ""} students={profileMode && selectedStudent ? [selectedStudent] : students} />
+            {isStaff && selectedStudent && <SharedClinicReports communityId={communityId} studentId={selectedStudent.id} />}
           </section>
         )}
       </div>

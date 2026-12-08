@@ -100,6 +100,7 @@ export function CommunityNavigation({
     addItem("Anggota", `${base}/registrations`, "Pendaftaran", UserCheck);
     addItem("Anggota", `${base}/members`, "Coach & wali", UserCog);
     addItem("Latihan", `${base}/classes`, "Kelas", CalendarDays);
+    addItem("Latihan", `${base}/clinics`, "Coaching Clinic", UsersRound);
     addItem("Keuangan", `${base}/billing`, "Iuran", WalletCards);
     addItem("Keuangan", `${base}/cashbook`, "Kas komunitas", Landmark);
   }

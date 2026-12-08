@@ -53,6 +53,10 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 | `attendances` | R C U D | R C U D | R C U (kelasnya atau sesi pengganti yang ditetapkan) | R (anaknya), C (hanya lewat check-in QR) |
 | `community_trainings` | R | R C U | R C U (jadwal yang ditugaskan; jadwal lama tanpa Coach tetap terlihat) | R |
 | `community_training_participants` | R | R U (komunitasnya) | R U (jadwal yang ditugaskan; jadwal lama tanpa Coach tetap terlihat) | R C U (Rider sendiri; hanya RSVP) |
+| `coaching_clinics`, `coaching_clinic_guest_coaches` | â€“ | R C U (klinik komunitas penyelenggara) | â€“ | R (klinik terbit; akun wali dapat melihat tautan lintas komunitas) |
+| `coaching_clinic_registrations` | â€“ | R (klinik host) | â€“ | R C U (profil anak milik sendiri; pendaftaran/batal melalui RPC) |
+| `coaching_clinic_results` | â€“ | R C U (klinik host); R (komunitas tujuan bila wali memberi izin) | R (komunitas tujuan bila wali memberi izin) | R (profil anak sendiri) |
+| `coaching_clinic_report_shares` | â€“ | â€“ | â€“ | R C U (izin milik sendiri melalui RPC) |
 | `community_inventory`, `inventory_loans`, `community_borrowed_items` | â€“ | R C U D | R C U D | â€“ |
 | `race_events` | â€“ | R C U D | R C U D | R |
 | `invoices` | R C U D | R C U D | – | R (anaknya) |
@@ -70,9 +74,12 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 - Coach hanya dapat membaca dan mengubah data Rider yang terdaftar di kelas yang ditugaskan kepadanya atau sesi yang mencatatnya sebagai coach pengganti. Hanya admin yang dapat mengelola struktur kurikulum dan membaca direktori profil anggota.
 - Orang tua dapat melihat semua undangan latihan komunitas, tetapi hanya melihat dan mengubah RSVP Rider yang tertaut ke akunnya. Admin/coach dapat melihat daftar peserta dan mengatur kategori lapangan serta kehadiran; nama peserta untuk roster coach hanya dibuka melalui fungsi database yang memeriksa peran dan komunitas.
 - Setiap jadwal baru memiliki satu Coach penanggung jawab dari komunitasnya. Coach hanya mengelola jadwal dan roster yang ditugaskan kepadanya; admin dapat memilih atau mengganti Coach. Wali dapat melihat nama Coach yang ditugaskan. Jadwal lama tanpa penugasan tetap terlihat bagi semua Coach sampai admin menetapkannya.
+- Coaching Clinic lintas komunitas berbeda dari jadwal latihan komunitas. Admin host menerbitkan klinik dan mencatat coach tamu sebagai nama/keahlian, bukan akun anggota. Wali login memilih profil anak miliknya untuk mendaftar; kapasitas penuh menempatkan Rider di daftar tunggu dan pembatalan mempromosikan antrean terlama.
+- Hanya admin komunitas host yang dapat melihat roster clinic dan mengisi kehadiran/laporan. Host menerima nama serta usia turunan Rider, bukan tanggal lahir atau catatan kesehatan. Wali yang memiliki profil anak mengonfirmasi sendiri tautan ke Rider komunitas asal yang sudah ditautkan ke akun wali melalui `student_guardians`.
+- Laporan klinik tetap terpisah dari `assessment_results`. Wali memberi atau mencabut izin berbagi untuk satu klinik dan satu komunitas; admin/coach komunitas tujuan dapat melihatnya hanya pada Rider yang masih ditautkan ke profil anak yang sama. Semua tabel klinik mengaktifkan RLS, hak akses tabel langsung dicabut, dan operasi memakai RPC yang memvalidasi akun, tenant, serta izin.
 - Check-in QR untuk absensi kelas hanya menerima sesi tanggal hari ini. Kode lama dicabut ketika QR baru dibuat untuk sesi yang sama; foto QR tetap memerlukan login wali dan hanya mengizinkan Rider tertaut yang terdaftar di kelas.
 - Data Rider tidak dihapus permanen. Admin dan Super Admin menonaktifkan Rider dengan `is_active = false`.
-- **Orang tua tidak boleh mengubah** apa pun selain profilnya sendiri (MVP).
+- Orang tua tidak dapat mengubah data operasional komunitas. Pengecualian khusus Coaching Clinic: mereka dapat mendaftar/membatalkan profil anak miliknya, mengonfirmasi tautan ke Rider yang sudah mengundang mereka, serta memberi/mencabut izin berbagi laporan klinik melalui RPC.
 - Relasi `student_guardians` hanya boleh menghubungkan Rider dengan akun berperan `parent` pada komunitas yang sama. `students.parent_user_id` dipertahankan sebagai tautan utama lama; RLS memakai `student_guardians`.
 - **Coach** hanya mengakses anak yang terdaftar di kelas yang dia ampu. (Asumsi, lihat bagian konfirmasi.)
 - **Pendaftar komunitas baru:** pengguna yang membuat komunitas mandiri otomatis jadi `admin` lewat fungsi database khusus. Saat Super Admin membuat klub, fungsi `create_platform_community` hanya mengizinkan Super Admin dan menambahkan email admin yang ditunjuk sebagai admin pertama; akun Super Admin tidak ditambahkan ke `memberships`.

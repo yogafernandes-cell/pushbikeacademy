@@ -90,6 +90,14 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 5. Undangan dapat dibagikan secara manual ke WhatsApp. Tidak ada pesan WhatsApp otomatis.
 6. Admin memilih satu Coach aktif dari komunitas sebagai penanggung jawab setiap jadwal baru dan dapat mengganti penugasan pada jadwal mendatang. Coach yang membuat jadwal otomatis menjadi penanggung jawabnya sendiri. Coach hanya dapat melihat dan mengelola jadwal serta roster yang ditugaskan kepadanya; wali dapat melihat nama Coach pada jadwal. Jadwal lama yang belum memiliki Coach tetap terlihat oleh seluruh Coach sampai admin menugaskannya.
 
+### Coaching Clinic lintas komunitas
+1. Admin komunitas penyelenggara menerbitkan clinic berisi judul, waktu, lokasi, kapasitas opsional, batas daftar opsional, dan informasi coach tamu. Coach tamu dicatat sebagai nama/keahlian, tidak harus mempunyai akun.
+2. Wali masuk dengan Google, memilih profil anak global miliknya, lalu mendaftar melalui tautan clinic. Kapasitas penuh menempatkan Rider di daftar tunggu; pembatalan pendaftar terdaftar mempromosikan peserta tunggu paling lama.
+3. Admin penyelenggara melihat roster seperlunya (nama dan usia turunan), mencatat hadir/tidak hadir, dan mengisi ringkasan, kekuatan, fokus latihan, serta saran latihan rumah. Informasi tanggal lahir dan catatan kesehatan tidak dibagikan ke penyelenggara.
+4. Setelah komunitas asal mengundang akun wali itu ke Rider, wali secara manual memilih profil anak yang cocok untuk menautkan identitas Rider. Sistem tidak mencocokkan otomatis hanya dari nama atau tanggal lahir.
+5. Wali secara terpisah memilih apakah laporan setiap clinic boleh dibaca admin/coach komunitas asal. Izin dapat dicabut. Komunitas asal hanya menerima laporan yang dibagikan dan tautan Rider harus masih mengarah ke profil anak yang sama.
+6. Hasil Coaching Clinic bukan `assessment_results`, tidak memakai indikator kurikulum, dan tidak mengubah level Rider. Hasil tetap muncul sebagai riwayat klinik terpisah.
+
 ## 7. Iuran
 1. Admin membuat tagihan per anak (judul, jumlah dalam rupiah, jatuh tempo).
 2. Status: `unpaid`, `paid`, `void`. Admin mengubah ke `paid` setelah konfirmasi manual dan `paid_at` diisi.

@@ -1,0 +1,214 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { CalendarDays, Copy, UsersRound } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+
+type Clinic = {
+  id: string;
+  title: string;
+  location: string;
+  starts_at: string;
+  registration_deadline: string | null;
+  capacity: number | null;
+  status: string;
+  registered_count: number;
+  waitlisted_count: number;
+  guest_coaches: string[];
+};
+
+type RosterEntry = {
+  registration_id: string;
+  child_name: string;
+  child_age: number | null;
+  registration_status: "registered" | "waitlisted";
+  attendance_status: "present" | "absent" | null;
+  summary: string | null;
+  strengths: string | null;
+  focus_areas: string | null;
+  home_practice: string | null;
+};
+
+const inputClass = "min-h-11 w-full rounded-xl border border-[#ddd8cd] bg-[#fbfaf7] px-3 text-sm text-[#17211e] outline-none focus:border-[#254a37] dark:border-border dark:bg-background dark:text-foreground";
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "full", timeStyle: "short", timeZone: "Asia/Jakarta",
+  }).format(new Date(value));
+}
+
+export function CoachingClinicManager({
+  communityId,
+  clinics,
+}: {
+  communityId: string;
+  clinics: Clinic[];
+}) {
+  const router = useRouter();
+  const [title, setTitle] = useState("");
+  const [details, setDetails] = useState("");
+  const [location, setLocation] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [capacity, setCapacity] = useState("");
+  const [coachName, setCoachName] = useState("");
+  const [coachExpertise, setCoachExpertise] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [selectedClinicId, setSelectedClinicId] = useState<string | null>(null);
+  const [roster, setRoster] = useState<RosterEntry[]>([]);
+
+  async function createClinic(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true); setError(""); setMessage("");
+    const coaches = coachName.split("\n").map((name) => name.trim()).filter(Boolean).map((full_name) => ({
+      full_name,
+      expertise: coachExpertise.trim(),
+    }));
+    const { data, error: saveError } = await createClient().rpc("create_coaching_clinic", {
+      p_host_community_id: communityId,
+      p_title: title.trim(),
+      p_details: details.trim(),
+      p_location: location.trim(),
+      p_starts_at: new Date(startsAt).toISOString(),
+      p_registration_deadline: deadline ? new Date(deadline).toISOString() : null,
+      p_capacity: capacity ? Number(capacity) : null,
+      p_guest_coaches: coaches,
+    });
+    setSaving(false);
+    if (saveError || !data) {
+      setError(saveError?.message ?? "Klinik belum berhasil dibuat. Periksa kembali data yang diisi.");
+      return;
+    }
+    setTitle(""); setDetails(""); setLocation(""); setStartsAt(""); setDeadline("");
+    setCapacity(""); setCoachName(""); setCoachExpertise("");
+    setMessage("Coaching Clinic dibuat. Tautan pendaftaran sudah bisa dibagikan kepada wali.");
+    setSelectedClinicId(data as string);
+    router.refresh();
+  }
+
+  async function openRoster(clinicId: string) {
+    setSelectedClinicId(clinicId); setBusy(true); setError("");
+    const { data, error: rosterError } = await createClient().rpc("get_coaching_clinic_roster", { p_clinic_id: clinicId });
+    setBusy(false);
+    if (rosterError) { setError("Daftar peserta belum dapat dimuat."); setRoster([]); return; }
+    setRoster((data ?? []) as RosterEntry[]);
+  }
+
+  async function updateAttendance(entry: RosterEntry, status: "present" | "absent") {
+    if (!selectedClinicId) return;
+    setBusy(true); setError("");
+    const { error: updateError } = await createClient().rpc("set_coaching_clinic_attendance", {
+      p_clinic_id: selectedClinicId,
+      p_registration_id: entry.registration_id,
+      p_attendance_status: status,
+    });
+    setBusy(false);
+    if (updateError) { setError("Kehadiran belum tersimpan."); return; }
+    await openRoster(selectedClinicId);
+  }
+
+  async function saveResult(event: FormEvent<HTMLFormElement>, entry: RosterEntry) {
+    event.preventDefault();
+    if (!selectedClinicId) return;
+    const form = new FormData(event.currentTarget);
+    setBusy(true); setError("");
+    const { error: saveError } = await createClient().rpc("save_coaching_clinic_result", {
+      p_clinic_id: selectedClinicId,
+      p_registration_id: entry.registration_id,
+      p_summary: String(form.get("summary") ?? "").trim(),
+      p_strengths: String(form.get("strengths") ?? "").trim(),
+      p_focus_areas: String(form.get("focus_areas") ?? "").trim(),
+      p_home_practice: String(form.get("home_practice") ?? "").trim(),
+    });
+    setBusy(false);
+    if (saveError) { setError("Laporan belum tersimpan. Pastikan ringkasan sudah diisi."); return; }
+    setMessage(`Laporan ${entry.child_name} berhasil disimpan.`);
+    await openRoster(selectedClinicId);
+  }
+
+  async function changeClinicStatus(clinic: Clinic, status: "cancelled" | "completed") {
+    setBusy(true); setError("");
+    const { error: statusError } = await createClient().rpc("set_coaching_clinic_status", {
+      p_clinic_id: clinic.id, p_status: status,
+    });
+    setBusy(false);
+    if (statusError) { setError("Status klinik belum berhasil diperbarui."); return; }
+    setMessage(status === "cancelled" ? "Klinik dibatalkan." : "Klinik ditandai selesai.");
+    router.refresh();
+  }
+
+  async function copyLink(clinicId: string) {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/clinics/${clinicId}`);
+      setMessage("Tautan pendaftaran disalin."); setError("");
+    } catch {
+      setError("Tautan tidak dapat disalin otomatis. Salin dari bilah alamat halaman pendaftaran.");
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {(message || error) && <p role={error ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm ${error ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-900"}`}>{error || message}</p>}
+
+      <section className="rounded-2xl border border-[#e8e2d8] bg-white p-4 shadow-sm dark:border-border dark:bg-card sm:p-6">
+        <h2 className="text-lg font-black">Buat Coaching Clinic</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Atur sesi bersama coach tamu, lalu bagikan tautan pendaftaran ke wali dari komunitas mana pun.</p>
+        <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={createClinic}>
+          <label className="space-y-1 text-sm font-semibold">Nama klinik<input className={inputClass} maxLength={120} minLength={3} onChange={(e) => setTitle(e.target.value)} required value={title} /></label>
+          <label className="space-y-1 text-sm font-semibold">Lokasi<input className={inputClass} maxLength={240} minLength={2} onChange={(e) => setLocation(e.target.value)} required value={location} /></label>
+          <label className="space-y-1 text-sm font-semibold">Waktu mulai<input className={inputClass} min={new Date().toISOString().slice(0, 16)} onChange={(e) => setStartsAt(e.target.value)} required type="datetime-local" value={startsAt} /></label>
+          <label className="space-y-1 text-sm font-semibold">Batas pendaftaran (opsional)<input className={inputClass} onChange={(e) => setDeadline(e.target.value)} type="datetime-local" value={deadline} /></label>
+          <label className="space-y-1 text-sm font-semibold">Kapasitas Rider (opsional)<input className={inputClass} max={500} min={1} onChange={(e) => setCapacity(e.target.value)} placeholder="Kosongkan jika tanpa batas" type="number" value={capacity} /></label>
+          <label className="space-y-1 text-sm font-semibold">Nama coach tamu <span className="font-normal text-muted-foreground">(satu nama per baris)</span><textarea className={`${inputClass} min-h-24 py-2`} maxLength={1200} onChange={(e) => setCoachName(e.target.value)} placeholder="Coach tamu" value={coachName} /></label>
+          <label className="space-y-1 text-sm font-semibold sm:col-span-2">Keahlian coach tamu (berlaku untuk nama di atas)<input className={inputClass} maxLength={160} onChange={(e) => setCoachExpertise(e.target.value)} placeholder="Contoh: teknik start dan cornering" value={coachExpertise} /></label>
+          <label className="space-y-1 text-sm font-semibold sm:col-span-2">Keterangan<textarea className={`${inputClass} min-h-24 py-2`} maxLength={5000} onChange={(e) => setDetails(e.target.value)} placeholder="Agenda dan informasi untuk wali" value={details} /></label>
+          <div className="sm:col-span-2"><button className="min-h-11 rounded-xl bg-[#204b35] px-5 text-sm font-bold text-white disabled:opacity-50" disabled={saving} type="submit">{saving ? "Menyimpan…" : "Buat dan terbitkan klinik"}</button></div>
+        </form>
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-end justify-between"><div><h2 className="text-lg font-black">Klinik yang diselenggarakan</h2><p className="text-sm text-muted-foreground">Kelola tautan, daftar peserta, kehadiran, dan laporan.</p></div><span className="text-sm text-muted-foreground">{clinics.length} klinik</span></div>
+        {clinics.length === 0 ? <p className="rounded-2xl border border-dashed border-[#ddd8cd] bg-white p-5 text-sm text-muted-foreground">Belum ada Coaching Clinic.</p> : clinics.map((clinic) => (
+          <article className="rounded-2xl border border-[#e8e2d8] bg-white p-4 shadow-sm dark:border-border dark:bg-card" key={clinic.id}>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-black">{clinic.title}</h3><span className="rounded-full bg-[#eef4ec] px-2.5 py-1 text-xs font-bold text-[#315b3c]">{clinic.status === "published" ? "Pendaftaran dibuka" : clinic.status === "cancelled" ? "Dibatalkan" : "Selesai"}</span></div><p className="mt-1 text-sm text-muted-foreground"><CalendarDays className="mr-1 inline" size={15} />{formatDate(clinic.starts_at)} · {clinic.location}</p><p className="mt-1 text-sm text-muted-foreground"><UsersRound className="mr-1 inline" size={15} />{clinic.registered_count} terdaftar · {clinic.waitlisted_count} daftar tunggu{clinic.capacity ? ` · kapasitas ${clinic.capacity}` : ""}</p>{clinic.guest_coaches.length > 0 && <p className="mt-1 text-sm text-muted-foreground">Coach tamu: {clinic.guest_coaches.join(", ")}</p>}</div>
+              <div className="flex flex-wrap gap-2"><button className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#e8e2d8] px-3 text-sm font-bold" onClick={() => void copyLink(clinic.id)} type="button"><Copy size={15} />Salin tautan</button><button className="min-h-10 rounded-xl bg-[#204b35] px-3 text-sm font-bold text-white" onClick={() => void openRoster(clinic.id)} type="button">Kelola peserta</button></div>
+            </div>
+            {clinic.status === "published" && <div className="mt-3 flex gap-2 border-t border-[#eee9e0] pt-3"><button className="min-h-9 rounded-lg border px-3 text-xs font-semibold" disabled={busy} onClick={() => void changeClinicStatus(clinic, "completed")} type="button">Tandai selesai</button><button className="min-h-9 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-700" disabled={busy} onClick={() => void changeClinicStatus(clinic, "cancelled")} type="button">Batalkan klinik</button></div>}
+          </article>
+        ))}
+      </section>
+
+      {selectedClinicId && <section className="space-y-3 rounded-2xl border border-[#e8e2d8] bg-[#f4f1e9] p-4 dark:border-border dark:bg-muted/30">
+        <div className="flex items-center justify-between"><h2 className="text-lg font-black">Daftar Rider & laporan</h2><button className="text-sm font-semibold underline" onClick={() => setSelectedClinicId(null)} type="button">Tutup</button></div>
+        {busy && roster.length === 0 ? <p className="text-sm">Memuat peserta…</p> : roster.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada Rider yang mendaftar.</p> : roster.map((entry) => <RosterCard busy={busy} entry={entry} key={entry.registration_id} onAttendance={updateAttendance} onSave={saveResult} />)}
+      </section>}
+    </div>
+  );
+}
+
+function RosterCard({
+  entry, busy, onAttendance, onSave,
+}: {
+  entry: RosterEntry;
+  busy: boolean;
+  onAttendance: (entry: RosterEntry, status: "present" | "absent") => void;
+  onSave: (event: FormEvent<HTMLFormElement>, entry: RosterEntry) => void;
+}) {
+  return <article className="rounded-xl border border-[#e8e2d8] bg-white p-4 dark:border-border dark:bg-card">
+    <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-extrabold">{entry.child_name}{entry.child_age === null ? "" : ` · ${entry.child_age} thn`}</h3><p className="text-xs text-muted-foreground">{entry.registration_status === "registered" ? "Peserta terdaftar" : "Daftar tunggu"}</p></div>
+      {entry.registration_status === "registered" && <div className="flex gap-2"><button className={`min-h-9 rounded-lg px-3 text-xs font-bold ${entry.attendance_status === "present" ? "bg-emerald-100 text-emerald-900" : "border"}`} disabled={busy} onClick={() => onAttendance(entry, "present")} type="button">Hadir</button><button className={`min-h-9 rounded-lg px-3 text-xs font-bold ${entry.attendance_status === "absent" ? "bg-amber-100 text-amber-900" : "border"}`} disabled={busy} onClick={() => onAttendance(entry, "absent")} type="button">Tidak hadir</button></div>}
+    </div>
+    {entry.registration_status === "registered" && <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={(event) => onSave(event, entry)}>
+      <label className="space-y-1 text-xs font-bold sm:col-span-2">Ringkasan coach *<textarea className={`${inputClass} min-h-20 py-2`} defaultValue={entry.summary ?? ""} maxLength={3000} name="summary" required /></label>
+      <label className="space-y-1 text-xs font-bold">Kekuatan<textarea className={`${inputClass} min-h-20 py-2`} defaultValue={entry.strengths ?? ""} maxLength={2000} name="strengths" /></label>
+      <label className="space-y-1 text-xs font-bold">Fokus latihan berikutnya<textarea className={`${inputClass} min-h-20 py-2`} defaultValue={entry.focus_areas ?? ""} maxLength={2000} name="focus_areas" /></label>
+      <label className="space-y-1 text-xs font-bold sm:col-span-2">Latihan yang disarankan di rumah<textarea className={`${inputClass} min-h-20 py-2`} defaultValue={entry.home_practice ?? ""} maxLength={2000} name="home_practice" /></label>
+      <div className="sm:col-span-2"><button className="min-h-10 rounded-xl bg-[#204b35] px-4 text-sm font-bold text-white disabled:opacity-50" disabled={busy} type="submit">Simpan laporan</button></div>
+    </form>}
+  </article>;
+}

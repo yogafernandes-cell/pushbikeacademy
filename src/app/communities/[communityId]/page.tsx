@@ -610,6 +610,7 @@ async function CommunityContent({
       items: [
         { href: `${route}/classes`, title: "Kelas", icon: CalendarDays, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
         { href: `${route}/training`, title: "Jadwal Latihan", icon: CalendarDays, iconStyle: "bg-[#eaf4e9] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
+        { href: `${route}/clinics`, title: "Coaching Clinic", icon: UsersRound, iconStyle: "bg-[#fbf4df] text-[#a78333] dark:bg-[#332a17] dark:text-[#ebc367]" },
         { href: `${route}/attendance`, title: "Absensi", icon: CalendarCheck2, iconStyle: "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
         { href: `${route}/assessments`, title: "Penilaian", icon: ClipboardCheck, iconStyle: "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" },
         { href: `${route}/coaching`, title: "Catatan Coach", icon: NotebookPen, iconStyle: "bg-[#faedf0] text-[#bf6376] dark:bg-[#331d22] dark:text-[#e88a9d]" },
@@ -750,6 +751,7 @@ async function CommunityContent({
       { href: `${route}/cashbook`, label: "Buku Kas", detail: "Masuk & keluar", icon: Landmark, color: "bg-[#e4f3e9] text-[#3e7753]" },
       { href: `${route}/billing`, label: "Iuran", detail: monthlyInvoiceLoadError ? "Data belum tersedia" : `${monthlyPaidRidersCount}/${monthlyStudents.size} lunas`, icon: WalletCards, color: "bg-[#f0eafa] text-[#77579c]" },
       { href: `${route}/students`, label: "Daftar Rider", detail: `${activeRidersCount ?? 0} Rider aktif`, icon: UsersRound, color: "bg-[#e6f2fb] text-[#467a9d]" },
+      { href: `${route}/clinics`, label: "Coaching Clinic", detail: "Latihan lintas komunitas", icon: UsersRound, color: "bg-[#fbf4df] text-[#a78333]" },
     ];
     const groupItems = (label: string) => staffGroups.find((group) => group.label === label)?.items ?? [];
     const ownerItems = groupItems("Lainnya").filter((item) =>
