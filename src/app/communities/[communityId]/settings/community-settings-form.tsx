@@ -9,6 +9,7 @@ import { RupiahInput } from "@/components/rupiah-input";
 import { createClient } from "@/lib/supabase/client";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 import { compressImage } from "@/lib/images/compress-image";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 import {
   archiveOwnCommunity,
   saveBillingPreferences,
@@ -104,6 +105,12 @@ export function CommunitySettingsForm({
   useEffect(() => () => {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
   }, []);
+
+  useEffect(() => {
+    if (saveState.message) notifyActionFeedback({ kind: saveState.ok ? "success" : "error", message: saveState.message });
+    if (billingState.message) notifyActionFeedback({ kind: billingState.ok ? "success" : "error", message: billingState.message });
+    if (archiveState.message) notifyActionFeedback({ kind: archiveState.ok ? "success" : "error", message: archiveState.message });
+  }, [archiveState, billingState, saveState]);
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     if (!selectedLogo || uploadInProgress.current) return;

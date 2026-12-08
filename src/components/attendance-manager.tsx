@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type AttendanceStatus = "present" | "excused" | "sick" | "absent";
 
@@ -83,6 +84,7 @@ export function AttendanceManager({
 
       if (sessionError || !session) {
         setErrorMessage("Pertemuan belum berhasil disimpan. Coba lagi saat koneksi stabil.");
+        notifyActionFeedback({ kind: "error", message: "Pertemuan belum berhasil disimpan. Coba lagi saat koneksi stabil." });
         return;
       }
 
@@ -102,6 +104,7 @@ export function AttendanceManager({
           .upsert(markedRows, { onConflict: "session_id,student_id" });
         if (error) {
           setErrorMessage("Catatan absensi belum berhasil disimpan. Coba lagi saat koneksi stabil.");
+          notifyActionFeedback({ kind: "error", message: "Catatan absensi belum berhasil disimpan. Coba lagi saat koneksi stabil." });
           return;
         }
       }
@@ -115,14 +118,17 @@ export function AttendanceManager({
           .in("student_id", clearIds);
         if (error) {
           setErrorMessage("Sebagian perubahan tersimpan, tetapi catatan yang dikosongkan belum terhapus. Muat ulang lalu coba lagi.");
+          notifyActionFeedback({ kind: "error", message: "Sebagian perubahan tersimpan, tetapi catatan yang dikosongkan belum terhapus. Muat ulang lalu coba lagi." });
           return;
         }
       }
 
       setMessage("Absensi tersimpan.");
+      notifyActionFeedback({ kind: "success", message: "Absensi berhasil disimpan." });
       router.refresh();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba simpan lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba simpan lagi." });
     } finally {
       setIsSaving(false);
     }

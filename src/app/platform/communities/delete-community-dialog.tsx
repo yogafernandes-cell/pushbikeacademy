@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { deletePlatformCommunity, type CommunityControlState } from "./actions";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 const initialState: CommunityControlState = { ok: false, message: "" };
 
@@ -27,6 +28,10 @@ export function DeleteCommunityDialog({ communityId, communityName }: { communit
     if (isOpen && !dialog.open) dialog.showModal();
     if (!isOpen && dialog.open) dialog.close();
   }, [isOpen]);
+
+  useEffect(() => {
+    if (state.message) notifyActionFeedback({ kind: state.ok ? "success" : "error", message: state.message });
+  }, [state]);
 
   function closeDialog() {
     setIsOpen(false);

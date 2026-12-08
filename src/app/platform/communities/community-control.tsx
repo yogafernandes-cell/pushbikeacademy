@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { Bike, Check, ChevronDown, X } from "lucide-react";
 import { DeleteCommunityDialog } from "./delete-community-dialog";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 import {
   archivePlatformCommunity,
   restoreArchivedCommunity,
@@ -16,6 +17,9 @@ const initialState: CommunityControlState = { ok: false, message: "" };
 
 export function CommunityApprovalQuickAction({ communityId }: { communityId: string }) {
   const [state, action, pending] = useActionState(togglePublicRegistrationApproval, initialState);
+  useEffect(() => {
+    if (state.message) notifyActionFeedback({ kind: state.ok ? "success" : "error", message: state.message });
+  }, [state]);
 
   return (
     <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -106,6 +110,11 @@ export function CommunityControl({
   const [archiveState, archiveAction, isArchiving] = useActionState(archivePlatformCommunity, initialState);
   const [approvalState, approvalAction, isUpdatingApproval] = useActionState(togglePublicRegistrationApproval, initialState);
   const [transferState, transferAction, isTransferring] = useActionState(transferCommunityOwner, initialState);
+  useEffect(() => {
+    for (const actionState of [state, restoreState, archiveState, approvalState, transferState]) {
+      if (actionState.message) notifyActionFeedback({ kind: actionState.ok ? "success" : "error", message: actionState.message });
+    }
+  }, [approvalState, archiveState, restoreState, state, transferState]);
 
   const trialEndDate = new Date(community.trial_ends_at).toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const subscriptionEndDate = community.subscription_ends_at

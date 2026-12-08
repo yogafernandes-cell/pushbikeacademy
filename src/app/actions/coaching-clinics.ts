@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
+import { sendCoachingClinicGuestActivationLink, getGoogleInvitationRedirect } from "@/lib/communities/member-activation";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 type GuestCoachInput = { full_name: string; email: string; expertise: string };
 type ClinicInput = {
@@ -14,7 +16,7 @@ type ClinicInput = {
   capacity: number | null;
   guestCoaches: GuestCoachInput[];
 };
-type ActionResult = { ok: true; clinicId?: string; message: string } | { ok: false; message: string };
+type ActionResult = { ok: true; clinicId?: string; message: string; emailDelivery?: "sent" | "partial" | "none" } | { ok: false; message: string };
 
 export async function createCoachingClinic(input: ClinicInput): Promise<ActionResult> {
   const communityId = input.communityId.trim();
@@ -56,14 +58,79 @@ export async function createCoachingClinic(input: ClinicInput): Promise<ActionRe
     return { ok: false, message: "Coaching Clinic belum berhasil dibuat. Periksa data lalu coba lagi." };
   }
 
+  let sentCount = 0;
+  let failedCount = 0;
+  if (guestCoaches.length > 0) {
+    const { data: invites, error: inviteQueryError } = await supabase.rpc("get_coaching_clinic_guest_invites", {
+      p_clinic_id: clinicId,
+    });
+    if (inviteQueryError || !invites) {
+      failedCount = guestCoaches.length;
+    } else {
+      const adminClient = createSupabaseAdminClient();
+      const redirectTo = await getGoogleInvitationRedirect("/coach/clinics");
+      for (const invite of invites as GuestCoachInvite[]) {
+        const sent = await sendClinicGuestInvite({
+          adminClient,
+          email: invite.email,
+          fullName: invite.full_name,
+          assignedUserId: invite.assigned_user_id,
+          redirectTo,
+        });
+        if (sent) sentCount += 1;
+        else failedCount += 1;
+      }
+    }
+  }
+
   revalidatePath(`/communities/${communityId}/clinics`);
   return {
     ok: true,
     clinicId,
+    emailDelivery: guestCoaches.length === 0 ? "none" : failedCount > 0 ? "partial" : "sent",
     message: guestCoaches.length
-      ? "Clinic dibuat. Salin tautan akses coach dan bagikan kepada mereka. Coach harus masuk dengan Google memakai email yang didaftarkan."
+      ? failedCount === 0
+        ? `Clinic dibuat. Permintaan email undangan berhasil dikirim ke ${sentCount} coach. Jika belum terlihat, minta coach memeriksa folder Spam/Promosi.`
+        : `Clinic dibuat, tetapi email undangan baru terkirim ke ${sentCount} dari ${guestCoaches.length} coach. Gunakan tombol kirim email pada daftar coach untuk mencoba lagi; periksa juga konfigurasi email Supabase.`
       : "Clinic dibuat. Tautan pendaftaran siap dibagikan kepada wali.",
   };
+}
+
+export async function sendCoachingClinicGuestInvite(
+  communityId: string,
+  clinicId: string,
+  guestCoachId: string,
+): Promise<ActionResult> {
+  if (!isUuid(communityId) || !isUuid(clinicId) || !isUuid(guestCoachId)) {
+    return { ok: false, message: "Data undangan coach tidak valid." };
+  }
+  const { supabase, canWrite } = await requireCommunityAdmin(communityId);
+  if (!canWrite) return { ok: false, message: "Komunitas sedang dalam mode baca saja." };
+
+  const { data: invites, error } = await supabase.rpc("get_coaching_clinic_guest_invites", {
+    p_clinic_id: clinicId,
+  });
+  if (error || !invites) return { ok: false, message: "Daftar coach clinic belum dapat dimuat." };
+  const invite = (invites as GuestCoachInvite[]).find((item) => item.guest_coach_id === guestCoachId);
+  if (!invite?.email || invite.access_revoked_at) {
+    return { ok: false, message: "Coach tidak ditemukan atau akses clinic sedang dicabut." };
+  }
+
+  const sent = await sendClinicGuestInvite({
+    adminClient: createSupabaseAdminClient(),
+    email: invite.email,
+    fullName: invite.full_name,
+    assignedUserId: invite.assigned_user_id,
+    redirectTo: await getGoogleInvitationRedirect("/coach/clinics"),
+  });
+  if (!sent) {
+    return {
+      ok: false,
+      message: "Email undangan belum terkirim. Periksa SMTP/email provider Supabase dan SUPABASE_SERVICE_ROLE_KEY, lalu coba lagi.",
+    };
+  }
+  revalidatePath(`/communities/${communityId}/clinics`);
+  return { ok: true, message: `Permintaan email undangan untuk ${invite.full_name} berhasil dikirim. Minta coach memeriksa Spam/Promosi jika belum masuk.` };
 }
 
 export async function activateCoachingClinicGuestAccess(
@@ -91,4 +158,42 @@ function isUuid(value: string) {
 
 function isEmail(value: string) {
   return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+type GuestCoachInvite = {
+  guest_coach_id: string;
+  full_name: string;
+  email: string | null;
+  assigned_user_id: string | null;
+  access_revoked_at: string | null;
+};
+
+async function sendClinicGuestInvite({
+  adminClient,
+  email,
+  fullName,
+  assignedUserId,
+  redirectTo,
+}: {
+  adminClient: ReturnType<typeof createSupabaseAdminClient>;
+  email: string | null;
+  fullName: string;
+  assignedUserId: string | null;
+  redirectTo: string | null;
+}) {
+  if (!email || !redirectTo) return false;
+
+  if (assignedUserId) return sendCoachingClinicGuestActivationLink(email);
+
+  if (adminClient) {
+    const { data, error } = await adminClient.auth.admin.inviteUserByEmail(email, {
+      data: { full_name: fullName },
+      redirectTo,
+    });
+    if (!error && data.user) return true;
+  }
+
+  // The coach may have created a Google account after the clinic row was saved,
+  // or the initial auth invite may already have created the account.
+  return sendCoachingClinicGuestActivationLink(email);
 }

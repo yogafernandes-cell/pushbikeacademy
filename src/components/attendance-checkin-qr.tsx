@@ -3,6 +3,7 @@
 import { useState } from "react";
 import QRCode from "qrcode";
 import { createAttendanceCheckinCode } from "@/app/communities/[communityId]/attendance/actions";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export function AttendanceCheckinQr({ communityId, classId, canWrite }: {
   communityId: string;
@@ -22,6 +23,7 @@ export function AttendanceCheckinQr({ communityId, classId, canWrite }: {
       const result = await createAttendanceCheckinCode(communityId, classId);
       if (!result.ok) {
         setMessage(result.error);
+        notifyActionFeedback({ kind: "error", message: result.error });
         return;
       }
       const url = new URL(`/communities/${communityId}/check-in`, window.location.origin);
@@ -30,8 +32,10 @@ export function AttendanceCheckinQr({ communityId, classId, canWrite }: {
       setQrDataUrl(dataUrl);
       setCheckinUrl(url.toString());
       setExpiresAt(result.expiresAt);
+      notifyActionFeedback({ kind: "success", message: "QR absensi berhasil dibuat." });
     } catch {
       setMessage("QR belum berhasil dibuat. Periksa koneksi lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "QR belum berhasil dibuat. Periksa koneksi lalu coba lagi." });
     } finally {
       setIsCreating(false);
     }
@@ -41,8 +45,10 @@ export function AttendanceCheckinQr({ communityId, classId, canWrite }: {
     try {
       await navigator.clipboard.writeText(checkinUrl);
       setMessage("Tautan absensi berhasil disalin.");
+      notifyActionFeedback({ kind: "success", message: "Tautan absensi berhasil disalin." });
     } catch {
       setMessage("Tautan tidak dapat disalin. Wali bisa langsung scan QR ini.");
+      notifyActionFeedback({ kind: "error", message: "Tautan tidak dapat disalin. Wali bisa langsung scan QR ini." });
     }
   }
 

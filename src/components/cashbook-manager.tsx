@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { MAX_PROOF_PDF_BYTES, prepareProofFile } from "@/lib/images/prepare-proof-file";
 import { FormModal } from "@/components/form-modal";
 import { RupiahInput } from "@/components/rupiah-input";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type CashTransactionType = "income" | "expense";
 
@@ -136,10 +137,12 @@ export function CashbookManager({
     const amountInRupiah = Number(amount);
     if (!Number.isSafeInteger(amountInRupiah) || amountInRupiah < 1) {
       setErrorMessage("Masukkan nominal dalam rupiah, minimal Rp1.");
+      notifyActionFeedback({ kind: "error", message: "Masukkan nominal dalam rupiah, minimal Rp1." });
       return;
     }
     if (!transactionDate) {
       setErrorMessage("Pilih tanggal transaksi.");
+      notifyActionFeedback({ kind: "error", message: "Pilih tanggal transaksi." });
       return;
     }
 
@@ -154,6 +157,7 @@ export function CashbookManager({
           prepared = await prepareProofFile(receiptFile);
         } catch (prepError) {
           setErrorMessage(prepError instanceof Error ? prepError.message : "File bukti belum bisa diproses.");
+          notifyActionFeedback({ kind: "error", message: prepError instanceof Error ? prepError.message : "File bukti belum bisa diproses." });
           return;
         }
 
@@ -168,6 +172,7 @@ export function CashbookManager({
 
         if (uploadError) {
           setErrorMessage("Bukti transaksi gagal diunggah. Coba lagi tanpa lampiran atau pilih file lain.");
+          notifyActionFeedback({ kind: "error", message: "Bukti transaksi gagal diunggah. Coba lagi tanpa lampiran atau pilih file lain." });
           return;
         }
         receiptPath = storagePath;
@@ -189,6 +194,7 @@ export function CashbookManager({
           await supabase.storage.from("cash-receipts").remove([receiptPath]);
         }
         setErrorMessage("Transaksi kas belum berhasil disimpan. Coba lagi.");
+        notifyActionFeedback({ kind: "error", message: "Transaksi kas belum berhasil disimpan. Coba lagi." });
         return;
       }
 
@@ -196,10 +202,12 @@ export function CashbookManager({
       setDescription("");
       clearSelectedFile();
       setSuccessMessage("Transaksi kas berhasil dicatat.");
+      notifyActionFeedback({ kind: "success", message: "Transaksi kas berhasil dicatat." });
       setCreateOpen(false);
       router.refresh();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba lagi." });
     } finally {
       setIsSaving(false);
     }

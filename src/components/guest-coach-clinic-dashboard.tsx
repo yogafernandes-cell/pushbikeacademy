@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { CalendarDays, MapPin, UsersRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type AssignedClinic = {
   id: string;
@@ -54,7 +55,8 @@ export function GuestCoachClinicDashboard({ clinics }: { clinics: AssignedClinic
       p_clinic_id: selected.id, p_registration_id: entry.registration_id, p_attendance_status: status,
     });
     setBusy(false);
-    if (saveError) { setError("Kehadiran belum tersimpan. Akses clinic mungkin sudah dicabut."); return; }
+    if (saveError) { const message = "Kehadiran belum tersimpan. Akses clinic mungkin sudah dicabut."; setError(message); notifyActionFeedback({ kind: "error", message }); return; }
+    notifyActionFeedback({ kind: "success", message: `Kehadiran ${entry.child_name} berhasil dicatat.` });
     await openClinic(selected);
   }
 
@@ -72,8 +74,10 @@ export function GuestCoachClinicDashboard({ clinics }: { clinics: AssignedClinic
       p_home_practice: String(form.get("home_practice") ?? "").trim(),
     });
     setBusy(false);
-    if (saveError) { setError("Laporan belum tersimpan. Pastikan ringkasan diisi dan akses clinic masih aktif."); return; }
-    setMessage(`Laporan ${entry.child_name} tersimpan.`);
+    if (saveError) { const message = "Laporan belum tersimpan. Pastikan ringkasan diisi dan akses clinic masih aktif."; setError(message); notifyActionFeedback({ kind: "error", message }); return; }
+    const message = `Laporan ${entry.child_name} tersimpan.`;
+    setMessage(message);
+    notifyActionFeedback({ kind: "success", message });
     await openClinic(selected);
   }
 

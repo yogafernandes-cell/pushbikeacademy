@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type RaceEventItem = {
   id: string;
@@ -43,6 +44,7 @@ export function RaceEventsManager({
     setError("");
     if (!title.trim() || !eventDate) {
       setError("Nama lomba dan tanggal wajib diisi.");
+      notifyActionFeedback({ kind: "error", message: "Nama lomba dan tanggal wajib diisi." });
       return;
     }
 
@@ -62,6 +64,7 @@ export function RaceEventsManager({
         });
       if (insertErr) {
         setError("Agenda lomba belum berhasil disimpan.");
+        notifyActionFeedback({ kind: "error", message: "Agenda lomba belum berhasil disimpan." });
         return;
       }
       setTitle("");
@@ -71,6 +74,7 @@ export function RaceEventsManager({
       setRegistrationUrl("");
       setNotes("");
       setCreateOpen(false);
+      notifyActionFeedback({ kind: "success", message: "Agenda lomba berhasil ditambahkan." });
       router.refresh();
     } finally {
       setIsSaving(false);

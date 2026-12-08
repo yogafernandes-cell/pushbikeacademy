@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { addCoachToCommunity } from "@/app/actions/community-members";
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 type CommunityRole = "coach" | "parent";
 
@@ -41,6 +42,7 @@ export function CommunityMemberLinkForm({ communityId, communityName, role, canW
         const result = await addCoachToCommunity(formData);
         if (!result.ok) {
           setErrorMessage(result.message);
+          notifyActionFeedback({ kind: "error", message: result.message });
           return;
         }
 
@@ -48,11 +50,13 @@ export function CommunityMemberLinkForm({ communityId, communityName, role, canW
         setFullName("");
         setGender("");
         setOriginCommunityName("");
-        setSuccessMessage(result.status === "invited"
+        const message = result.status === "invited"
           ? "Undangan terkirim. Minta coach mengonfirmasi email lalu masuk dengan Google memakai alamat yang diundang."
           : result.status === "resent"
             ? "Tautan aktivasi baru terkirim. Minta coach mengonfirmasi email lalu masuk dengan Google memakai alamat yang diundang."
-          : "Akun coach yang sudah terdaftar berhasil ditautkan.");
+          : "Akun coach yang sudah terdaftar berhasil ditautkan.";
+        setSuccessMessage(message);
+        notifyActionFeedback({ kind: "success", message });
         router.refresh();
         return;
       }
@@ -68,14 +72,19 @@ export function CommunityMemberLinkForm({ communityId, communityName, role, canW
         setErrorMessage(error?.code === "P0002"
           ? "Akun belum ditemukan. Minta pengguna masuk dengan Google terlebih dahulu, lalu tautkan lagi."
           : "Akun orang tua belum berhasil ditautkan. Coba lagi.");
+        notifyActionFeedback({ kind: "error", message: error?.code === "P0002"
+          ? "Akun belum ditemukan. Minta pengguna masuk dengan Google terlebih dahulu, lalu tautkan lagi."
+          : "Akun orang tua belum berhasil ditautkan. Coba lagi." });
         return;
       }
 
       setEmail("");
       setSuccessMessage("Akun orang tua berhasil ditautkan.");
+      notifyActionFeedback({ kind: "success", message: "Akun orang tua berhasil ditautkan." });
       router.refresh();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi." });
     } finally {
       setIsSubmitting(false);
     }

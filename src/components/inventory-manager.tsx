@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type InventoryItemRecord = {
   id: string;
@@ -97,6 +98,7 @@ export function InventoryManager({
     const qty = Number(totalQty);
     if (!name.trim() || !Number.isSafeInteger(qty) || qty < 0) {
       setError("Isi nama alat dan jumlah stok yang valid.");
+      notifyActionFeedback({ kind: "error", message: "Isi nama alat dan jumlah stok yang valid." });
       return;
     }
 
@@ -113,12 +115,14 @@ export function InventoryManager({
         });
       if (insertErr) {
         setError("Alat belum berhasil ditambahkan.");
+        notifyActionFeedback({ kind: "error", message: "Alat belum berhasil ditambahkan." });
         return;
       }
       setName("");
       setTotalQty("1");
       setNotes("");
       setSuccess("Alat berhasil ditambahkan ke inventaris.");
+      notifyActionFeedback({ kind: "success", message: "Alat berhasil ditambahkan ke inventaris." });
       setCreateOpen(false);
       router.refresh();
     } finally {
@@ -133,10 +137,12 @@ export function InventoryManager({
     const qty = Number(loanQty);
     if (!loanItemId || !Number.isSafeInteger(qty) || qty < 1) {
       setError("Pilih alat dan jumlah pinjam yang valid.");
+      notifyActionFeedback({ kind: "error", message: "Pilih alat dan jumlah pinjam yang valid." });
       return;
     }
     if (!loanStudentId && !borrowerName.trim()) {
       setError("Pilih Rider atau isi nama peminjam.");
+      notifyActionFeedback({ kind: "error", message: "Pilih Rider atau isi nama peminjam." });
       return;
     }
 
@@ -156,6 +162,7 @@ export function InventoryManager({
         });
       if (insertErr) {
         setError("Peminjaman belum berhasil dicatat.");
+        notifyActionFeedback({ kind: "error", message: "Peminjaman belum berhasil dicatat." });
         return;
       }
       setLoanStudentId("");
@@ -163,6 +170,7 @@ export function InventoryManager({
       setLoanQty("1");
       setLoanNotes("");
       setSuccess("Peminjaman alat berhasil dicatat.");
+      notifyActionFeedback({ kind: "success", message: "Peminjaman alat berhasil dicatat." });
       setCreateOpen(false);
       router.refresh();
     } finally {
@@ -188,6 +196,7 @@ export function InventoryManager({
     const qty = Number(borrowedItemQty);
     if (!borrowedItemName.trim() || !Number.isSafeInteger(qty) || qty < 1 || !borrowedDate) {
       setError("Isi nama barang, jumlah, dan tanggal pinjam dengan benar.");
+      notifyActionFeedback({ kind: "error", message: "Isi nama barang, jumlah, dan tanggal pinjam dengan benar." });
       return;
     }
 
@@ -206,6 +215,7 @@ export function InventoryManager({
         });
       if (insertErr) {
         setError("Barang pinjaman komunitas belum berhasil dicatat.");
+        notifyActionFeedback({ kind: "error", message: "Barang pinjaman komunitas belum berhasil dicatat." });
         return;
       }
       setBorrowedItemName("");
@@ -214,6 +224,7 @@ export function InventoryManager({
       setEventOrSource("");
       setBorrowedItemNotes("");
       setSuccess("Barang pinjaman komunitas berhasil dicatat.");
+      notifyActionFeedback({ kind: "success", message: "Barang pinjaman komunitas berhasil dicatat." });
       setCreateOpen(false);
       router.refresh();
     } finally {
@@ -231,13 +242,15 @@ export function InventoryManager({
         .update({ returned_date: today })
         .eq("community_id", communityId)
         .eq("id", itemId);
-      if (updateErr) setError("Status pengembalian barang belum berhasil diperbarui.");
+      if (updateErr) { setError("Status pengembalian barang belum berhasil diperbarui."); notifyActionFeedback({ kind: "error", message: "Status pengembalian barang belum berhasil diperbarui." }); }
       else {
         setSuccess("Barang ditandai sudah dikembalikan.");
+        notifyActionFeedback({ kind: "success", message: "Barang ditandai sudah dikembalikan." });
         router.refresh();
       }
     } catch {
       setError("Status pengembalian barang belum berhasil diperbarui.");
+      notifyActionFeedback({ kind: "error", message: "Status pengembalian barang belum berhasil diperbarui." });
     } finally {
       setBusyId(null);
     }

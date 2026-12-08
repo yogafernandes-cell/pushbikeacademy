@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import type { AssessmentClass, AssessmentIndicator } from "@/components/assessment-manager";
 import { FormModal } from "@/components/form-modal";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 type ValueMap = Record<string, string>;
 
@@ -83,15 +84,18 @@ export function QuickAssessmentManager({
       const numeric = Number(numericValue);
       if (indicator.type === "checklist" && value !== "0" && value !== "1") {
         setError(`Pilih Bisa atau Belum bisa untuk ${indicator.name}.`);
+        notifyActionFeedback({ kind: "error", message: `Pilih Bisa atau Belum bisa untuk ${indicator.name}.` });
         return;
       }
       if (indicator.type === "rubric" && (!Number.isInteger(numeric) || numeric < 1 || numeric > rubricLevels.length || value.split("::").slice(1).join("::") !== rubricLevels[numeric - 1])) {
         setError(`Pilih tahap rubrik yang tersedia untuk ${indicator.name}.`);
+        notifyActionFeedback({ kind: "error", message: `Pilih tahap rubrik yang tersedia untuk ${indicator.name}.` });
         return;
       }
       if (indicator.type !== "checklist" && (!Number.isFinite(numeric)
         || (indicator.type === "score" && (min === null || max === null || numeric < min || numeric > max)))) {
         setError(`Nilai ${indicator.name} tidak sesuai pengaturan indikator.`);
+        notifyActionFeedback({ kind: "error", message: `Nilai ${indicator.name} tidak sesuai pengaturan indikator.` });
         return;
       }
       rows.push({
@@ -106,6 +110,7 @@ export function QuickAssessmentManager({
     }
     if (rows.length === 0) {
       setError("Isi minimal satu indikator sebelum menyimpan.");
+      notifyActionFeedback({ kind: "error", message: "Isi minimal satu indikator sebelum menyimpan." });
       return;
     }
 
@@ -116,12 +121,15 @@ export function QuickAssessmentManager({
       const { error: saveError } = await createClient().from("assessment_results").insert(rows);
       if (saveError) {
         setError("Nilai belum tersimpan. Periksa koneksi, lalu coba lagi.");
+        notifyActionFeedback({ kind: "error", message: "Nilai belum tersimpan. Periksa koneksi, lalu coba lagi." });
         return;
       }
       setMessage(`${rows.length} nilai untuk ${selectedStudent.name} berhasil disimpan.`);
+      notifyActionFeedback({ kind: "success", message: `${rows.length} nilai untuk ${selectedStudent.name} berhasil disimpan.` });
       setValues({});
     } catch {
       setError("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba lagi." });
     } finally {
       setSaving(false);
     }

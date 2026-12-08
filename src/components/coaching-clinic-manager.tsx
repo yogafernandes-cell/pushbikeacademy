@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, Copy, UsersRound } from "lucide-react";
-import { activateCoachingClinicGuestAccess, createCoachingClinic } from "@/app/actions/coaching-clinics";
+import { activateCoachingClinicGuestAccess, createCoachingClinic, sendCoachingClinicGuestInvite } from "@/app/actions/coaching-clinics";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 import { createClient } from "@/lib/supabase/client";
 
 type Clinic = {
@@ -97,11 +98,17 @@ export function CoachingClinicManager({
     setSaving(false);
     if (!result.ok || !result.clinicId) {
       setError(result.message);
+      notifyActionFeedback({ kind: "error", message: result.message });
       return;
     }
     setTitle(""); setDetails(""); setLocation(""); setStartsAt(""); setDeadline("");
     setCapacity(""); setCoachName(""); setCoachEmails(""); setCoachExpertise("");
     setMessage(result.message);
+    notifyActionFeedback({
+      kind: result.emailDelivery === "partial" ? "info" : "success",
+      title: result.emailDelivery === "partial" ? "Clinic dibuat, email belum lengkap" : undefined,
+      message: result.message,
+    });
     setGuestClinicId(result.clinicId);
     await loadGuestCoaches(result.clinicId);
     router.refresh();
@@ -119,9 +126,23 @@ export function CoachingClinicManager({
     setBusy(true); setError(""); setMessage("");
     const result = await activateCoachingClinicGuestAccess(communityId, clinicId, coach.guest_coach_id);
     setBusy(false);
-    if (!result.ok) { setError(result.message); return; }
+    if (!result.ok) { setError(result.message); notifyActionFeedback({ kind: "error", message: result.message }); return; }
     setMessage(result.message);
+    notifyActionFeedback({ kind: "success", message: result.message });
     await loadGuestCoaches(clinicId);
+  }
+
+  async function sendGuestCoachInvite(clinicId: string, coach: GuestCoachAccess) {
+    setBusy(true); setError(""); setMessage("");
+    const result = await sendCoachingClinicGuestInvite(communityId, clinicId, coach.guest_coach_id);
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.message);
+      notifyActionFeedback({ kind: "error", message: result.message });
+      return;
+    }
+    setMessage(result.message);
+    notifyActionFeedback({ kind: "success", message: result.message });
   }
 
   async function copyGuestCoachLink(clinicId: string, coach: GuestCoachAccess) {
@@ -132,9 +153,11 @@ export function CoachingClinicManager({
     try {
       await navigator.clipboard.writeText(invitation);
       setMessage(`Teks undangan untuk ${coach.full_name} disalin. Bagikan melalui WhatsApp atau pesan pribadi.`);
+      notifyActionFeedback({ kind: "success", title: "Teks undangan disalin", message: `Undangan untuk ${coach.full_name} siap dibagikan.` });
       setError("");
     } catch {
       setError("Teks undangan tidak dapat disalin otomatis. Coba lagi dari browser yang mengizinkan akses clipboard.");
+      notifyActionFeedback({ kind: "error", message: "Teks undangan tidak dapat disalin otomatis. Coba lagi dari browser yang mengizinkan akses clipboard." });
     }
   }
 
@@ -144,8 +167,9 @@ export function CoachingClinicManager({
       p_clinic_id: clinicId, p_guest_coach_id: coach.guest_coach_id,
     });
     setBusy(false);
-    if (revokeError) { setError("Akses coach belum berhasil dicabut."); return; }
+    if (revokeError) { setError("Akses coach belum berhasil dicabut."); notifyActionFeedback({ kind: "error", message: "Akses coach belum berhasil dicabut." }); return; }
     setMessage(`Akses ${coach.full_name} ke clinic ini dicabut.`);
+    notifyActionFeedback({ kind: "success", message: `Akses ${coach.full_name} ke clinic ini dicabut.` });
     await loadGuestCoaches(clinicId);
   }
 
@@ -166,7 +190,8 @@ export function CoachingClinicManager({
       p_attendance_status: status,
     });
     setBusy(false);
-    if (updateError) { setError("Kehadiran belum tersimpan."); return; }
+    if (updateError) { setError("Kehadiran belum tersimpan."); notifyActionFeedback({ kind: "error", message: "Kehadiran belum tersimpan." }); return; }
+    notifyActionFeedback({ kind: "success", message: `Kehadiran ${entry.child_name} berhasil dicatat.` });
     await openRoster(selectedClinicId);
   }
 
@@ -184,8 +209,9 @@ export function CoachingClinicManager({
       p_home_practice: String(form.get("home_practice") ?? "").trim(),
     });
     setBusy(false);
-    if (saveError) { setError("Laporan belum tersimpan. Pastikan ringkasan sudah diisi."); return; }
+    if (saveError) { setError("Laporan belum tersimpan. Pastikan ringkasan sudah diisi."); notifyActionFeedback({ kind: "error", message: "Laporan belum tersimpan. Pastikan ringkasan sudah diisi." }); return; }
     setMessage(`Laporan ${entry.child_name} berhasil disimpan.`);
+    notifyActionFeedback({ kind: "success", message: `Laporan ${entry.child_name} berhasil disimpan.` });
     await openRoster(selectedClinicId);
   }
 
@@ -195,8 +221,9 @@ export function CoachingClinicManager({
       p_clinic_id: clinic.id, p_status: status,
     });
     setBusy(false);
-    if (statusError) { setError("Status klinik belum berhasil diperbarui."); return; }
+    if (statusError) { setError("Status klinik belum berhasil diperbarui."); notifyActionFeedback({ kind: "error", message: "Status klinik belum berhasil diperbarui." }); return; }
     setMessage(status === "cancelled" ? "Klinik dibatalkan." : "Klinik ditandai selesai.");
+    notifyActionFeedback({ kind: "success", message: status === "cancelled" ? "Klinik dibatalkan." : "Klinik ditandai selesai." });
     router.refresh();
   }
 
@@ -204,8 +231,10 @@ export function CoachingClinicManager({
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/clinics/${clinicId}`);
       setMessage("Tautan pendaftaran disalin."); setError("");
+      notifyActionFeedback({ kind: "success", message: "Tautan pendaftaran disalin." });
     } catch {
       setError("Tautan tidak dapat disalin otomatis. Salin dari bilah alamat halaman pendaftaran.");
+      notifyActionFeedback({ kind: "error", message: "Tautan tidak dapat disalin otomatis. Salin dari bilah alamat halaman pendaftaran." });
     }
   }
 
@@ -215,7 +244,7 @@ export function CoachingClinicManager({
 
       <section className="rounded-2xl border border-[#e8e2d8] bg-white p-4 shadow-sm dark:border-border dark:bg-card sm:p-6">
         <h2 className="text-lg font-black">Buat Coaching Clinic</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Atur sesi, daftarkan coach tamu dengan email Google-nya, lalu bagikan tautan akses coach dan tautan pendaftaran kepada wali.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Atur sesi dan daftarkan coach tamu dengan email Google-nya. Sistem mengirim undangan ke email coach; tautan pendaftaran dibagikan kepada wali.</p>
         <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={createClinic}>
           <label className="space-y-1 text-sm font-semibold">Nama klinik<input className={inputClass} maxLength={120} minLength={3} onChange={(e) => setTitle(e.target.value)} required value={title} /></label>
           <label className="space-y-1 text-sm font-semibold">Lokasi<input className={inputClass} maxLength={240} minLength={2} onChange={(e) => setLocation(e.target.value)} required value={location} /></label>
@@ -247,7 +276,7 @@ export function CoachingClinicManager({
         <div className="flex items-center justify-between"><div><h2 className="text-lg font-black">Akses coach tamu</h2><p className="text-sm text-muted-foreground">Akses hanya berlaku untuk clinic yang ditugaskan.</p></div><button className="text-sm font-semibold underline" onClick={() => setGuestClinicId(null)} type="button">Tutup</button></div>
         {busy && guestCoaches.length === 0 ? <p className="text-sm">Memuat coach…</p> : guestCoaches.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada coach tamu.</p> : guestCoaches.map((coach) => <article className="flex flex-col gap-3 rounded-xl border border-[#e8e2d8] bg-white p-4 dark:border-border dark:bg-card sm:flex-row sm:items-center sm:justify-between" key={coach.guest_coach_id}>
           <div><h3 className="font-bold">{coach.full_name}</h3><p className="text-sm text-muted-foreground">{coach.email ?? "Email Google belum dicatat"}</p><p className="mt-1 text-xs font-semibold">{coach.access_revoked_at ? "Akses dicabut" : coach.access_activated_at ? "Akses aktif" : "Menunggu coach masuk dengan Google"}</p></div>
-          <div className="flex flex-wrap gap-2"><button className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#d9ded8] px-3 text-xs font-bold disabled:opacity-50" disabled={busy || !coach.email} onClick={() => void copyGuestCoachLink(guestClinicId, coach)} type="button"><Copy size={14} />Salin teks undangan</button>{coach.access_revoked_at ? <button className="min-h-10 rounded-lg bg-[#204b35] px-3 text-xs font-bold text-white disabled:opacity-50" disabled={busy} onClick={() => void reactivateGuestCoach(guestClinicId, coach)} type="button">Aktifkan kembali</button> : <button className="min-h-10 rounded-lg border border-red-200 px-3 text-xs font-bold text-red-700 disabled:opacity-50" disabled={busy} onClick={() => void revokeGuestCoach(guestClinicId, coach)} type="button">Cabut akses</button>}</div>
+          <div className="flex flex-wrap gap-2"><button className="min-h-10 rounded-lg bg-[#204b35] px-3 text-xs font-bold text-white disabled:opacity-50" disabled={busy || !coach.email || Boolean(coach.access_revoked_at)} onClick={() => void sendGuestCoachInvite(guestClinicId, coach)} type="button">Kirim email undangan</button><button className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#d9ded8] px-3 text-xs font-bold disabled:opacity-50" disabled={busy || !coach.email} onClick={() => void copyGuestCoachLink(guestClinicId, coach)} type="button"><Copy size={14} />Salin teks undangan</button>{coach.access_revoked_at ? <button className="min-h-10 rounded-lg bg-[#204b35] px-3 text-xs font-bold text-white disabled:opacity-50" disabled={busy} onClick={() => void reactivateGuestCoach(guestClinicId, coach)} type="button">Aktifkan kembali</button> : <button className="min-h-10 rounded-lg border border-red-200 px-3 text-xs font-bold text-red-700 disabled:opacity-50" disabled={busy} onClick={() => void revokeGuestCoach(guestClinicId, coach)} type="button">Cabut akses</button>}</div>
         </article>)}
       </section>}
 

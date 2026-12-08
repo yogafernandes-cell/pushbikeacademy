@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type PlatformAnnouncementItem = {
   id: string;
@@ -31,6 +32,7 @@ export function PlatformAnnouncementsManager({
     setError("");
     if (!title.trim() || !content.trim()) {
       setError("Judul dan isi pengumuman wajib diisi.");
+      notifyActionFeedback({ kind: "error", message: "Judul dan isi pengumuman wajib diisi." });
       return;
     }
 
@@ -46,10 +48,12 @@ export function PlatformAnnouncementsManager({
         });
       if (insertError) {
         setError("Pengumuman belum berhasil dibuat.");
+        notifyActionFeedback({ kind: "error", message: "Pengumuman belum berhasil dibuat." });
         return;
       }
       setTitle("");
       setContent("");
+      notifyActionFeedback({ kind: "success", message: "Pengumuman berhasil diterbitkan." });
       router.refresh();
     } finally {
       setIsSaving(false);

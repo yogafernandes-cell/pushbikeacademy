@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { CurriculumIndicator, CurriculumLevel, CurriculumSkill, IndicatorDirection, IndicatorType } from "@/lib/curriculum";
 import { FormModal } from "@/components/form-modal";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 export type { CurriculumIndicator, CurriculumLevel, CurriculumSkill } from "@/lib/curriculum";
 
 type ManagerProps = {
@@ -79,6 +80,7 @@ function LevelForm({ communityId, curriculumId, canWrite, level, nextOrder, onCa
     setErrorMessage("");
     if (!name.trim() || !Number.isInteger(Number(sortOrder)) || Number(sortOrder) < 0) {
       setErrorMessage("Isi nama level dan urutan bilangan bulat nol atau lebih.");
+      notifyActionFeedback({ kind: "error", message: "Isi nama level dan urutan bilangan bulat nol atau lebih." });
       return;
     }
     setIsSubmitting(true);
@@ -92,11 +94,14 @@ function LevelForm({ communityId, curriculumId, canWrite, level, nextOrder, onCa
         : await supabase.from("levels").insert({ ...values, community_id: communityId, curriculum_id: curriculumId ?? null });
       if (result.error) {
         setErrorMessage("Level belum berhasil disimpan. Periksa nama dan urutannya.");
+        notifyActionFeedback({ kind: "error", message: "Level belum berhasil disimpan. Periksa nama dan urutannya." });
         return;
       }
+      notifyActionFeedback({ kind: "success", message: level ? "Level berhasil diperbarui." : "Level berhasil ditambahkan." });
       onSaved();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi." });
     } finally {
       setIsSubmitting(false);
     }
@@ -135,6 +140,7 @@ function SkillForm({ communityId, levelId, canWrite, skill, nextOrder, onCancel,
     setErrorMessage("");
     if (!name.trim() || !Number.isInteger(Number(sortOrder)) || Number(sortOrder) < 0) {
       setErrorMessage("Isi nama skill dan urutan bilangan bulat nol atau lebih.");
+      notifyActionFeedback({ kind: "error", message: "Isi nama skill dan urutan bilangan bulat nol atau lebih." });
       return;
     }
     setIsSubmitting(true);
@@ -148,11 +154,14 @@ function SkillForm({ communityId, levelId, canWrite, skill, nextOrder, onCancel,
         : await supabase.from("skills").insert({ ...values, community_id: communityId, level_id: levelId });
       if (result.error) {
         setErrorMessage("Skill belum berhasil disimpan. Periksa nama dan urutannya.");
+        notifyActionFeedback({ kind: "error", message: "Skill belum berhasil disimpan. Periksa nama dan urutannya." });
         return;
       }
+      notifyActionFeedback({ kind: "success", message: skill ? "Skill berhasil diperbarui." : "Skill berhasil ditambahkan." });
       onSaved();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi." });
     } finally {
       setIsSubmitting(false);
     }
@@ -205,22 +214,27 @@ function IndicatorForm({ communityId, skillId, canWrite, indicator, hasResults =
     const maxValue = Number(scoreMax);
     if (!name.trim() || !Number.isInteger(Number(sortOrder)) || Number(sortOrder) < 0) {
       setErrorMessage("Isi nama indikator dan urutan bilangan bulat nol atau lebih.");
+      notifyActionFeedback({ kind: "error", message: "Isi nama indikator dan urutan bilangan bulat nol atau lebih." });
       return;
     }
     if (type !== "checklist" && (!target.trim() || !Number.isFinite(targetValue))) {
       setErrorMessage("Isi target indikator dengan angka yang valid.");
+      notifyActionFeedback({ kind: "error", message: "Isi target indikator dengan angka yang valid." });
       return;
     }
     if (type === "score" && (!Number.isFinite(minValue) || !Number.isFinite(maxValue) || maxValue <= minValue || targetValue < minValue || targetValue > maxValue)) {
       setErrorMessage("Rentang skor harus valid dan mencakup target.");
+      notifyActionFeedback({ kind: "error", message: "Rentang skor harus valid dan mencakup target." });
       return;
     }
     if (type === "rubric" && (rubricOptions.length < 2 || !Number.isInteger(targetValue) || targetValue < 1 || targetValue > rubricOptions.length)) {
       setErrorMessage("Rubrik perlu minimal dua tahap. Target harus sesuai nomor tahap.");
+      notifyActionFeedback({ kind: "error", message: "Rubrik perlu minimal dua tahap. Target harus sesuai nomor tahap." });
       return;
     }
     if (type === "measured" && !unit.trim()) {
       setErrorMessage("Isi satuan untuk indikator terukur.");
+      notifyActionFeedback({ kind: "error", message: "Isi satuan untuk indikator terukur." });
       return;
     }
 
@@ -251,11 +265,14 @@ function IndicatorForm({ communityId, skillId, canWrite, indicator, hasResults =
         : await supabase.from("indicators").insert({ ...values, community_id: communityId, skill_id: skillId });
       if (result.error) {
         setErrorMessage("Indikator belum berhasil disimpan. Periksa data dan koneksi Supabase.");
+        notifyActionFeedback({ kind: "error", message: "Indikator belum berhasil disimpan. Periksa data dan koneksi Supabase." });
         return;
       }
+      notifyActionFeedback({ kind: "success", message: indicator ? "Indikator berhasil diperbarui." : "Indikator berhasil ditambahkan." });
       onSaved();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi." });
     } finally {
       setIsSubmitting(false);
     }
@@ -387,6 +404,7 @@ function TemplateCopyForm({
         .single();
       if (levelError || !copiedLevel) {
         setErrorMessage("Template belum berhasil disalin. Periksa akses dan koneksi Supabase.");
+        notifyActionFeedback({ kind: "error", message: "Template belum berhasil disalin. Periksa akses dan koneksi Supabase." });
         return;
       }
       copiedLevelId = copiedLevel.id;
@@ -426,6 +444,7 @@ function TemplateCopyForm({
       }
 
       setFormOpen(false);
+      notifyActionFeedback({ kind: "success", message: `Template ${selectedTemplate.name} berhasil disalin ke kurikulum.` });
       onCopied();
     } catch {
       if (copiedLevelId) {
@@ -437,8 +456,12 @@ function TemplateCopyForm({
         setErrorMessage(rollbackError
           ? "Penyalinan gagal dan pembersihan data parsial juga gagal. Hubungi admin sebelum mencoba lagi."
           : "Template belum berhasil disalin. Data parsial sudah dibersihkan; coba lagi.");
+        notifyActionFeedback({ kind: "error", message: rollbackError
+          ? "Penyalinan gagal dan pembersihan data parsial juga gagal. Hubungi admin sebelum mencoba lagi."
+          : "Template belum berhasil disalin. Data parsial sudah dibersihkan; coba lagi." });
       } else {
         setErrorMessage("Template belum berhasil disalin. Periksa akses dan koneksi Supabase.");
+        notifyActionFeedback({ kind: "error", message: "Template belum berhasil disalin. Periksa akses dan koneksi Supabase." });
       }
     } finally {
       setIsCopying(false);
@@ -478,6 +501,7 @@ function CurriculumPackageForm({ communityId, curriculum, onSaved }: { community
     const cleanName = name.trim();
     if (!cleanName) {
       setErrorMessage("Isi nama kurikulum terlebih dahulu.");
+      notifyActionFeedback({ kind: "error", message: "Isi nama kurikulum terlebih dahulu." });
       return;
     }
     setIsSubmitting(true);
@@ -488,12 +512,15 @@ function CurriculumPackageForm({ communityId, curriculum, onSaved }: { community
         : await supabase.from("curricula").insert({ community_id: communityId, name: cleanName });
       if (result.error) {
         setErrorMessage("Kurikulum belum berhasil disimpan. Nama mungkin sudah digunakan; periksa koneksi lalu coba lagi.");
+        notifyActionFeedback({ kind: "error", message: "Kurikulum belum berhasil disimpan. Nama mungkin sudah digunakan; periksa koneksi lalu coba lagi." });
         return;
       }
       setFormOpen(false);
+      notifyActionFeedback({ kind: "success", message: curriculum ? "Nama kurikulum berhasil diperbarui." : "Kurikulum berhasil dibuat." });
       onSaved();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi." });
     } finally {
       setIsSubmitting(false);
     }

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 import { downloadCsv } from "@/lib/csv";
 import { prepareProofFile } from "@/lib/images/prepare-proof-file";
 import { FormModal } from "@/components/form-modal";
@@ -135,12 +136,14 @@ export function InvoiceManager({
     const invoiceTitle = title.trim();
     if (!invoiceTitle) {
       setErrorMessage("Masukkan nama tagihan.");
+      notifyActionFeedback({ kind: "error", message: "Masukkan nama tagihan." });
       return;
     }
 
     const amountInRupiah = Number(amount);
     if (!Number.isSafeInteger(amountInRupiah) || amountInRupiah < 1) {
       setErrorMessage("Masukkan jumlah tagihan dalam rupiah, minimal Rp1.");
+      notifyActionFeedback({ kind: "error", message: "Masukkan jumlah tagihan dalam rupiah, minimal Rp1." });
       return;
     }
 
@@ -157,6 +160,7 @@ export function InvoiceManager({
 
       if (error) {
         setErrorMessage("Tagihan belum berhasil dibuat. Periksa data lalu coba lagi.");
+        notifyActionFeedback({ kind: "error", message: "Tagihan belum berhasil dibuat. Periksa data lalu coba lagi." });
         return;
       }
 
@@ -165,10 +169,12 @@ export function InvoiceManager({
       setAmount("");
       setDueDate("");
       setSuccessMessage("Tagihan berhasil dibuat.");
+      notifyActionFeedback({ kind: "success", message: "Tagihan berhasil dibuat." });
       closeCreateModal();
       router.refresh();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba lagi." });
     } finally {
       setIsCreating(false);
     }
@@ -191,6 +197,7 @@ export function InvoiceManager({
 
       if (error) {
         setErrorMessage("Status tagihan belum berhasil diubah. Coba lagi.");
+        notifyActionFeedback({ kind: "error", message: "Status tagihan belum berhasil diubah. Coba lagi." });
         return;
       }
 
@@ -217,9 +224,11 @@ export function InvoiceManager({
       }
 
       setSuccessMessage("Status tagihan berhasil diperbarui.");
+      notifyActionFeedback({ kind: "success", message: "Status tagihan berhasil diperbarui." });
       router.refresh();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba lagi." });
     } finally {
       setUpdatingId(null);
     }
@@ -235,6 +244,7 @@ export function InvoiceManager({
         prepared = await prepareProofFile(file);
       } catch (prepErr) {
         setErrorMessage(prepErr instanceof Error ? prepErr.message : "File bukti belum bisa diproses.");
+        notifyActionFeedback({ kind: "error", message: prepErr instanceof Error ? prepErr.message : "File bukti belum bisa diproses." });
         return;
       }
 
@@ -249,6 +259,7 @@ export function InvoiceManager({
 
       if (uploadErr) {
         setErrorMessage("Bukti transfer gagal diunggah. Coba lagi.");
+        notifyActionFeedback({ kind: "error", message: "Bukti transfer gagal diunggah. Coba lagi." });
         return;
       }
 
@@ -261,6 +272,7 @@ export function InvoiceManager({
       if (updateErr) {
         await supabase.storage.from("invoice-proofs").remove([path]);
         setErrorMessage("Bukti transfer belum berhasil disimpan.");
+        notifyActionFeedback({ kind: "error", message: "Bukti transfer belum berhasil disimpan." });
         return;
       }
 
@@ -269,9 +281,11 @@ export function InvoiceManager({
       }
 
       setSuccessMessage("Bukti transfer berhasil diunggah.");
+      notifyActionFeedback({ kind: "success", message: "Bukti transfer berhasil diunggah." });
       router.refresh();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba lagi." });
     } finally {
       setUploadingProofId(null);
     }
@@ -598,14 +612,16 @@ function BulkInvoiceForm({
     setSuccessMessage("");
 
     const invoiceTitle = bulkTitle.trim();
-    if (!invoiceTitle) { setErrorMessage("Masukkan nama tagihan."); return; }
+    if (!invoiceTitle) { setErrorMessage("Masukkan nama tagihan."); notifyActionFeedback({ kind: "error", message: "Masukkan nama tagihan." }); return; }
     const amountInRupiah = Number(bulkAmount);
     if (!Number.isSafeInteger(amountInRupiah) || amountInRupiah < 1) {
       setErrorMessage("Masukkan jumlah tagihan dalam rupiah, minimal Rp1.");
+      notifyActionFeedback({ kind: "error", message: "Masukkan jumlah tagihan dalam rupiah, minimal Rp1." });
       return;
     }
     if (targetStudentIds.length === 0) {
       setErrorMessage("Tidak ada Rider aktif pada target yang dipilih.");
+      notifyActionFeedback({ kind: "error", message: "Tidak ada Rider aktif pada target yang dipilih." });
       return;
     }
     if (!window.confirm(`Buat ${targetStudentIds.length} tagihan "${invoiceTitle}"?`)) return;
@@ -624,6 +640,7 @@ function BulkInvoiceForm({
       const { error } = await createClient().from("invoices").insert(rows);
       if (error) {
         setErrorMessage("Tagihan massal belum berhasil dibuat. Coba lagi.");
+        notifyActionFeedback({ kind: "error", message: "Tagihan massal belum berhasil dibuat. Coba lagi." });
         return;
       }
       setBulkTitle("");
@@ -631,10 +648,12 @@ function BulkInvoiceForm({
       setBulkDueDate("");
       setBulkTarget("all");
       setSuccessMessage(`${targetStudentIds.length} tagihan berhasil dibuat.`);
+      notifyActionFeedback({ kind: "success", message: `${targetStudentIds.length} tagihan berhasil dibuat.` });
       onCreated();
       router.refresh();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba lagi." });
     } finally {
       setIsSaving(false);
     }

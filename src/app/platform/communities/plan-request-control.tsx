@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { formatIdr } from "@/lib/pricing";
 import { reviewCommunityPlanRequest, type CommunityControlState } from "./actions";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 const initialState: CommunityControlState = { ok: false, message: "" };
 
@@ -15,6 +16,9 @@ export function PlanRequestControl({ requestId, communityName, planName, created
   totalPrice: number;
 }) {
   const [state, action, pending] = useActionState(reviewCommunityPlanRequest, initialState);
+  useEffect(() => {
+    if (state.message) notifyActionFeedback({ kind: state.ok ? "success" : "error", message: state.message });
+  }, [state]);
   return (
     <article className="rounded-2xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">

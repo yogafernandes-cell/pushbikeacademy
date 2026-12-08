@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { InlineLoader } from "@/components/page-loader";
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type AssessmentIndicatorType = "score" | "checklist" | "rubric" | "measured";
 export type AssessmentDirection = "higher_better" | "lower_better";
@@ -350,13 +351,17 @@ function AssessmentEntry({ communityId, student, indicator, userId, isAdmin, can
     setErrorMessage("");
     setSuccessMessage("");
     if (!configReady) {
-      setErrorMessage("Pengaturan indikator belum lengkap. Perbaiki indikator di halaman Kurikulum.");
+      const message = "Pengaturan indikator belum lengkap. Perbaiki indikator di halaman Kurikulum.";
+      setErrorMessage(message);
+      notifyActionFeedback({ kind: "error", message });
       return;
     }
 
     const parsed = makeValues();
     if (!parsed.values) {
-      setErrorMessage(parsed.error ?? "Nilai belum valid.");
+      const message = parsed.error ?? "Nilai belum valid.";
+      setErrorMessage(message);
+      notifyActionFeedback({ kind: "error", message });
       return;
     }
 
@@ -378,18 +383,24 @@ function AssessmentEntry({ communityId, student, indicator, userId, isAdmin, can
         });
 
       if (result.error) {
-        setErrorMessage("Penilaian belum berhasil disimpan. Periksa akses dan koneksi Supabase.");
+        const message = "Penilaian belum berhasil disimpan. Periksa akses dan koneksi Supabase.";
+        setErrorMessage(message);
+        notifyActionFeedback({ kind: "error", message });
         return;
       }
 
-      setSuccessMessage(editingResult ? "Koreksi penilaian tersimpan." : "Penilaian tersimpan.");
+      const message = editingResult ? "Koreksi penilaian tersimpan." : "Penilaian tersimpan.";
+      setSuccessMessage(message);
+      notifyActionFeedback({ kind: "success", message });
       setEditingResult(null);
       setValue("");
       setConditionNote("");
       setFormOpen(false);
       await refreshHistory();
     } catch {
-      setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      const message = "Koneksi belum siap. Periksa jaringan, lalu coba lagi.";
+      setErrorMessage(message);
+      notifyActionFeedback({ kind: "error", message });
     } finally {
       setIsSaving(false);
     }
@@ -407,14 +418,19 @@ function AssessmentEntry({ communityId, student, indicator, userId, isAdmin, can
         .eq("community_id", communityId)
         .eq("id", result.id);
       if (error) {
-        setErrorMessage("Hasil penilaian belum berhasil dihapus. Periksa akses, lalu coba lagi.");
+        const message = "Hasil penilaian belum berhasil dihapus. Periksa akses, lalu coba lagi.";
+        setErrorMessage(message);
+        notifyActionFeedback({ kind: "error", message });
         return;
       }
       if (editingResult?.id === result.id) cancelCorrection();
       setSuccessMessage("Hasil penilaian dihapus.");
+      notifyActionFeedback({ kind: "success", message: "Hasil penilaian dihapus." });
       await refreshHistory();
     } catch {
-      setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      const message = "Koneksi belum siap. Periksa jaringan, lalu coba lagi.";
+      setErrorMessage(message);
+      notifyActionFeedback({ kind: "error", message });
     } finally {
       setBusyResultId(null);
     }
@@ -584,12 +600,17 @@ function StudentLevelUpdater({
         .eq("id", student.id);
 
       if (updateError) {
-        setError("Level Rider belum berhasil diperbarui.");
+        const errorMessage = "Level Rider belum berhasil diperbarui.";
+        setError(errorMessage);
+        notifyActionFeedback({ kind: "error", message: errorMessage });
         return;
       }
       setMessage("Level Rider berhasil diperbarui.");
+      notifyActionFeedback({ kind: "success", message: "Level Rider berhasil diperbarui." });
     } catch {
-      setError("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      const errorMessage = "Koneksi belum siap. Periksa jaringan, lalu coba lagi.";
+      setError(errorMessage);
+      notifyActionFeedback({ kind: "error", message: errorMessage });
     } finally {
       setIsSaving(false);
     }
@@ -688,6 +709,7 @@ function BulkAssessmentForm({ communityId, classes, indicators, userId, canWrite
 
     if (entries.length === 0) {
       setErrorMessage("Isi minimal satu nilai sebelum menyimpan.");
+      notifyActionFeedback({ kind: "error", message: "Isi minimal satu nilai sebelum menyimpan." });
       return;
     }
 
@@ -706,20 +728,24 @@ function BulkAssessmentForm({ communityId, classes, indicators, userId, canWrite
       if (selectedIndicator.type === "checklist") {
         if (value !== "0" && value !== "1") {
           setErrorMessage("Pilih Bisa atau Belum bisa untuk semua Rider yang diisi.");
+          notifyActionFeedback({ kind: "error", message: "Pilih Bisa atau Belum bisa untuk semua Rider yang diisi." });
           return;
         }
         rows.push({ community_id: communityId, student_id: studentId, indicator_id: bulkIndicatorId, recorded_by: userId, value_num: Number(value), value_text: null, condition_note: null });
       } else if (!Number.isFinite(Number(value))) {
         setErrorMessage("Semua nilai harus berupa angka yang valid.");
+        notifyActionFeedback({ kind: "error", message: "Semua nilai harus berupa angka yang valid." });
         return;
       } else {
         const num = Number(value);
         if (selectedIndicator.type === "score" && (minValue !== null && maxValue !== null) && (num < minValue || num > maxValue)) {
           setErrorMessage(`Nilai harus di antara ${minValue} dan ${maxValue}.`);
+          notifyActionFeedback({ kind: "error", message: `Nilai harus di antara ${minValue} dan ${maxValue}.` });
           return;
         }
         if (selectedIndicator.type === "rubric" && (!Number.isInteger(num) || num < 1 || num > rubrics.length)) {
           setErrorMessage("Pilih tahap rubrik yang tersedia.");
+          notifyActionFeedback({ kind: "error", message: "Pilih tahap rubrik yang tersedia." });
           return;
         }
         rows.push({
@@ -739,13 +765,16 @@ function BulkAssessmentForm({ communityId, classes, indicators, userId, canWrite
       const { error } = await createClient().from("assessment_results").insert(rows);
       if (error) {
         setErrorMessage("Penilaian massal belum berhasil disimpan. Periksa koneksi, lalu coba lagi.");
+        notifyActionFeedback({ kind: "error", message: "Penilaian massal belum berhasil disimpan. Periksa koneksi, lalu coba lagi." });
         return;
       }
       setSuccessMessage(`${rows.length} penilaian berhasil disimpan.`);
+      notifyActionFeedback({ kind: "success", message: `${rows.length} penilaian berhasil disimpan.` });
       setValues({});
       setFormOpen(false);
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba lagi." });
     } finally {
       setIsSaving(false);
     }

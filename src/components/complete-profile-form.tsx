@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 type CompleteProfileFormProps = {
   initialName: string;
@@ -24,6 +25,7 @@ export function CompleteProfileForm({ initialName, initialPhone, nextPath, userI
 
     if (fullName.length < 2 || fullName.length > 120) {
       setErrorMessage("Nama harus berisi 2 sampai 120 karakter.");
+      notifyActionFeedback({ kind: "error", message: "Nama harus berisi 2 sampai 120 karakter." });
       return;
     }
 
@@ -43,6 +45,7 @@ export function CompleteProfileForm({ initialName, initialPhone, nextPath, userI
 
     if (error || !savedProfile) {
       setErrorMessage("Profil belum tersimpan. Periksa koneksi lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Profil belum tersimpan. Periksa koneksi lalu coba lagi." });
       setIsSubmitting(false);
       return;
     }

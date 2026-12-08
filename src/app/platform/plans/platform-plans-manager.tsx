@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { RupiahInput } from "@/components/rupiah-input";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type PlatformPlanRecord = {
   code: string;
@@ -57,9 +58,11 @@ function PlanEditorCard({ plan }: { plan: PlatformPlanRecord }) {
 
       if (updateError) {
         setError("Paket belum berhasil disimpan.");
+        notifyActionFeedback({ kind: "error", message: "Paket belum berhasil disimpan." });
         return;
       }
       setMessage("Pengaturan paket disimpan.");
+      notifyActionFeedback({ kind: "success", message: "Pengaturan paket berhasil disimpan." });
       router.refresh();
     } finally {
       setIsSaving(false);

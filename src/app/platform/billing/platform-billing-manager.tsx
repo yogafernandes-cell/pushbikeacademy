@@ -6,6 +6,7 @@ import { RupiahInput } from "@/components/rupiah-input";
 import { createClient } from "@/lib/supabase/client";
 import { formatIdr } from "@/lib/pricing";
 import { CalendarDays, CreditCard, Receipt, Wallet, ArrowDownLeft } from "lucide-react";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type PlatformPaymentRecord = {
   id: string;
@@ -57,6 +58,7 @@ export function PlatformBillingManager({
     const months = Number(periodMonths);
     if (!communityId || !Number.isSafeInteger(amount) || amount < 0 || !Number.isSafeInteger(months) || months < 1) {
       setError("Periksa komunitas, nominal, dan durasi bulan.");
+      notifyActionFeedback({ kind: "error", message: "Periksa komunitas, nominal, dan durasi bulan." });
       return;
     }
 
@@ -76,14 +78,17 @@ export function PlatformBillingManager({
 
       if (insertError) {
         setError("Pembayaran belum berhasil dicatat.");
+        notifyActionFeedback({ kind: "error", message: "Pembayaran belum berhasil dicatat." });
         return;
       }
 
       setNotes("");
       setSuccess("Pembayaran langganan berhasil dicatat.");
+      notifyActionFeedback({ kind: "success", message: "Pembayaran langganan berhasil dicatat." });
       router.refresh();
     } catch {
       setError("Koneksi belum siap. Coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Coba lagi." });
     } finally {
       setIsSaving(false);
     }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CalendarDays, MapPin, UsersRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type CoachingClinicDetails = {
   id: string;
@@ -38,15 +39,17 @@ export function CoachingClinicRegistration({ clinic, childProfiles, checkedAt }:
     && (!clinic.registration_deadline || Date.parse(clinic.registration_deadline) > Date.parse(checkedAt));
 
   async function register() {
-    if (!selectedChild) { setError("Pilih profil Rider yang akan didaftarkan."); return; }
+    if (!selectedChild) { const message = "Pilih profil Rider yang akan didaftarkan."; setError(message); notifyActionFeedback({ kind: "error", message }); return; }
     setBusyChildId(selectedChild); setError(""); setMessage("");
     const { data, error: registerError } = await createClient().rpc("register_rider_for_coaching_clinic", {
       p_clinic_id: clinic.id,
       p_child_id: selectedChild,
     });
     setBusyChildId(null);
-    if (registerError) { setError("Pendaftaran belum berhasil. Pastikan profil anak aktif dan pendaftaran belum ditutup."); return; }
-    setMessage(data === "waitlisted" ? "Kapasitas penuh. Rider masuk daftar tunggu." : "Rider berhasil didaftarkan.");
+    if (registerError) { const message = "Pendaftaran belum berhasil. Pastikan profil anak aktif dan pendaftaran belum ditutup."; setError(message); notifyActionFeedback({ kind: "error", message }); return; }
+    const message = data === "waitlisted" ? "Kapasitas penuh. Rider masuk daftar tunggu." : "Rider berhasil didaftarkan.";
+    setMessage(message);
+    notifyActionFeedback({ kind: data === "waitlisted" ? "info" : "success", message });
     setSelectedChild("");
     router.refresh();
   }
@@ -57,8 +60,10 @@ export function CoachingClinicRegistration({ clinic, childProfiles, checkedAt }:
       p_clinic_id: clinic.id, p_child_id: childId,
     });
     setBusyChildId(null);
-    if (cancelError) { setError("Pembatalan belum berhasil."); return; }
-    setMessage("Pendaftaran dibatalkan. Jika ada tempat kosong, peserta berikutnya dari daftar tunggu dipromosikan.");
+    if (cancelError) { const message = "Pembatalan belum berhasil."; setError(message); notifyActionFeedback({ kind: "error", message }); return; }
+    const message = "Pendaftaran dibatalkan. Jika ada tempat kosong, peserta berikutnya dari daftar tunggu dipromosikan.";
+    setMessage(message);
+    notifyActionFeedback({ kind: "success", message });
     router.refresh();
   }
 

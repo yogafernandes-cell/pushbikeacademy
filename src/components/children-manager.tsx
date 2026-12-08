@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 import { prepareProofFile } from "@/lib/images/prepare-proof-file";
 
 export type ChildWithHealth = {
@@ -90,6 +91,7 @@ export function ChildrenManager({
     e.preventDefault();
     if (emergencyPhone.trim() && emergencyPhone.replace(/\D/g, "").length < 8) {
       setError("Nomor kontak darurat minimal berisi 8 digit angka.");
+      notifyActionFeedback({ kind: "error", message: "Nomor kontak darurat minimal berisi 8 digit angka." });
       return;
     }
     setSaving(true);
@@ -112,6 +114,7 @@ export function ChildrenManager({
 
       if (updateErr) {
         setError(updateErr.message);
+        notifyActionFeedback({ kind: "error", message: "Profil anak belum berhasil diperbarui. Coba lagi." });
         setSaving(false);
         return;
       }
@@ -129,6 +132,7 @@ export function ChildrenManager({
 
       if (insertErr || !inserted) {
         setError(insertErr?.message ?? "Gagal menyimpan profil anak.");
+        notifyActionFeedback({ kind: "error", message: "Profil anak belum berhasil ditambahkan. Periksa data lalu coba lagi." });
         setSaving(false);
         return;
       }
@@ -151,12 +155,14 @@ export function ChildrenManager({
 
       if (healthErr) {
         setError(healthErr.message);
+        notifyActionFeedback({ kind: "error", message: "Kontak darurat atau catatan kesehatan belum berhasil disimpan." });
         setSaving(false);
         return;
       }
     }
 
     setMessage(editingId ? "Profil anak diperbarui." : "Profil anak ditambahkan.");
+    notifyActionFeedback({ kind: "success", message: editingId ? "Profil anak berhasil diperbarui." : "Profil anak berhasil ditambahkan." });
     resetForm();
     setSaving(false);
     if (!editingId && returnToRegistration) {
@@ -177,6 +183,7 @@ export function ChildrenManager({
       prepared = await prepareProofFile(file);
     } catch (prepErr) {
       setError(prepErr instanceof Error ? prepErr.message : "File bukti belum bisa diproses.");
+      notifyActionFeedback({ kind: "error", message: prepErr instanceof Error ? prepErr.message : "File bukti belum bisa diproses." });
       setBusyRegId(null);
       return;
     }
@@ -193,6 +200,7 @@ export function ChildrenManager({
 
     if (uploadErr) {
       setError(uploadErr.message);
+      notifyActionFeedback({ kind: "error", message: "Bukti pembayaran belum berhasil diunggah." });
       setBusyRegId(null);
       return;
     }
@@ -205,6 +213,7 @@ export function ChildrenManager({
     if (rpcErr) {
       await supabase.storage.from("payment-proofs").remove([path]);
       setError(rpcErr.message);
+      notifyActionFeedback({ kind: "error", message: "Bukti terunggah, tetapi belum berhasil ditautkan ke pendaftaran." });
       setBusyRegId(null);
       return;
     }
@@ -214,6 +223,7 @@ export function ChildrenManager({
     }
 
     setMessage("Bukti pembayaran berhasil diunggah.");
+    notifyActionFeedback({ kind: "success", message: "Bukti pembayaran berhasil diunggah." });
     setBusyRegId(null);
     router.refresh();
   }
@@ -230,6 +240,7 @@ export function ChildrenManager({
 
     if (rpcErr) {
       setError(rpcErr.message);
+      notifyActionFeedback({ kind: "error", message: "Pendaftaran belum berhasil dibatalkan." });
       setBusyRegId(null);
       return;
     }
@@ -239,6 +250,7 @@ export function ChildrenManager({
     }
 
     setMessage("Pendaftaran dibatalkan.");
+    notifyActionFeedback({ kind: "success", message: "Pendaftaran berhasil dibatalkan." });
     setBusyRegId(null);
     router.refresh();
   }

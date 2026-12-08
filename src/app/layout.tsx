@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { PwaRegister } from "@/components/pwa-register";
+import { ActionFeedbackProvider } from "@/components/action-feedback-provider";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -70,8 +71,10 @@ export default function RootLayout({
         <Script id="theme-init" strategy="beforeInteractive">
           {themeInitScript}
         </Script>
-        <PwaRegister />
-        {children}
+        <ActionFeedbackProvider>
+          <PwaRegister />
+          {children}
+        </ActionFeedbackProvider>
       </body>
     </html>
   );

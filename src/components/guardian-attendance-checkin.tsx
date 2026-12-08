@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { submitGuardianAttendanceCheckin } from "@/app/communities/[communityId]/attendance/actions";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type CheckinRider = { id: string; name: string };
 
@@ -16,10 +17,12 @@ export function GuardianAttendanceCheckin({ code, riders }: { code: string; ride
     setMessage("");
     setError("");
     const result = await submitGuardianAttendanceCheckin(code, rider.id);
-    if (!result.ok) setError(result.error);
+    if (!result.ok) { setError(result.error); notifyActionFeedback({ kind: "error", message: result.error }); }
     else {
       setCheckedInIds((ids) => ids.includes(rider.id) ? ids : [...ids, rider.id]);
-      setMessage(`Kehadiran ${rider.name} berhasil dicatat.`);
+      const message = `Kehadiran ${rider.name} berhasil dicatat.`;
+      setMessage(message);
+      notifyActionFeedback({ kind: "success", message });
     }
     setSavingRiderId("");
   }

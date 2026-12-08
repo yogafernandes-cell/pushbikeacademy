@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type OpenClassOption = {
   id: string;
@@ -64,6 +65,7 @@ export function ClassRegistrationForm({
     e.preventDefault();
     if (!accepted) {
       setError("Harap setujui seluruh pernyataan persetujuan terlebih dahulu.");
+      notifyActionFeedback({ kind: "error", message: "Harap setujui seluruh pernyataan persetujuan terlebih dahulu." });
       return;
     }
     setSubmitting(true);
@@ -81,11 +83,14 @@ export function ClassRegistrationForm({
     );
 
     if (submitErr || !registrationId) {
-      setError(submitErr?.message ?? "Gagal mengirim pendaftaran.");
+      const message = submitErr?.message ?? "Gagal mengirim pendaftaran.";
+      setError(message);
+      notifyActionFeedback({ kind: "error", message });
       setSubmitting(false);
       return;
     }
 
+    notifyActionFeedback({ kind: "success", message: "Pendaftaran berhasil dikirim. Anda akan diarahkan ke halaman profil anak." });
     router.push("/children");
     router.refresh();
   }

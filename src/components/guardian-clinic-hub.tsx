@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 type Child = { id: string; full_name: string };
 type HistoryRow = {
@@ -58,7 +59,7 @@ export function GuardianClinicHub({ childProfiles }: { childProfiles: Child[] })
 
   async function link(candidate: Candidate) {
     const childId = childByStudent[candidate.student_id];
-    if (!childId) { setError("Pilih profil anak yang sesuai terlebih dahulu."); return; }
+    if (!childId) { const message = "Pilih profil anak yang sesuai terlebih dahulu."; setError(message); notifyActionFeedback({ kind: "error", message }); return; }
     setBusyKey(`link:${candidate.student_id}`); setError(""); setMessage("");
     const { error: linkError } = await createClient().rpc("link_my_coaching_clinic_rider", {
       p_community_id: candidate.community_id,
@@ -66,8 +67,10 @@ export function GuardianClinicHub({ childProfiles }: { childProfiles: Child[] })
       p_child_id: childId,
     });
     setBusyKey("");
-    if (linkError) { setError("Rider belum dapat ditautkan. Pastikan admin komunitas sudah mengundang akun Anda ke Rider tersebut."); return; }
-    setMessage(`${candidate.student_name} berhasil ditautkan ke profil anak yang dipilih.`);
+    if (linkError) { const message = "Rider belum dapat ditautkan. Pastikan admin komunitas sudah mengundang akun Anda ke Rider tersebut."; setError(message); notifyActionFeedback({ kind: "error", message }); return; }
+    const message = `${candidate.student_name} berhasil ditautkan ke profil anak yang dipilih.`;
+    setMessage(message);
+    notifyActionFeedback({ kind: "success", message });
     await load();
   }
 
@@ -82,8 +85,10 @@ export function GuardianClinicHub({ childProfiles }: { childProfiles: Child[] })
       p_share: shouldShare,
     });
     setBusyKey("");
-    if (shareError) { setError("Izin berbagi belum berhasil diperbarui."); return; }
-    setMessage(shouldShare ? `Laporan ${row.child_name} dibagikan ke ${candidate.community_name}.` : `Akses laporan untuk ${candidate.community_name} dicabut.`);
+    if (shareError) { const message = "Izin berbagi belum berhasil diperbarui."; setError(message); notifyActionFeedback({ kind: "error", message }); return; }
+    const message = shouldShare ? `Laporan ${row.child_name} dibagikan ke ${candidate.community_name}.` : `Akses laporan untuk ${candidate.community_name} dicabut.`;
+    setMessage(message);
+    notifyActionFeedback({ kind: "success", message });
     await load();
   }
 

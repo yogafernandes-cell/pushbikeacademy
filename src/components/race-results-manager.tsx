@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type RaceResultItem = {
   id: string;
@@ -69,6 +70,7 @@ export function RaceResultsManager({
 
     if (err) {
       setError(err.message);
+      notifyActionFeedback({ kind: "error", message: "Riwayat lomba belum berhasil disimpan. Coba lagi." });
       setSaving(false);
       return;
     }
@@ -79,6 +81,7 @@ export function RaceResultsManager({
     setPosition("");
     setNotes("");
     setMessage("Riwayat lomba berhasil disimpan.");
+    notifyActionFeedback({ kind: "success", message: "Riwayat lomba berhasil disimpan." });
     setCreateOpen(false);
     setSaving(false);
     router.refresh();
@@ -90,9 +93,10 @@ export function RaceResultsManager({
     setMessage(null);
     const supabase = createClient();
     const { error: err } = await supabase.from("race_results").delete().eq("id", id);
-    if (err) setError(err.message);
+    if (err) { setError(err.message); notifyActionFeedback({ kind: "error", message: "Riwayat lomba belum berhasil dihapus." }); }
     else {
       setMessage("Riwayat lomba dihapus.");
+      notifyActionFeedback({ kind: "success", message: "Riwayat lomba berhasil dihapus." });
       router.refresh();
     }
     setBusyId(null);

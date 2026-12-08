@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export function ParentAbsenceForm({
   communityId,
@@ -42,14 +43,20 @@ export function ParentAbsenceForm({
       });
 
       if (rpcError) {
-        setError(rpcError.message || "Konfirmasi belum berhasil dikirim.");
+        const message = rpcError.message || "Konfirmasi belum berhasil dikirim.";
+        setError(message);
+        notifyActionFeedback({ kind: "error", message });
         return;
       }
 
-      setSuccess(`Konfirmasi ${status === "excused" ? "Izin" : "Sakit"} untuk ${studentName} berhasil dikirim ke Coach.`);
+      const message = `Konfirmasi ${status === "excused" ? "Izin" : "Sakit"} untuk ${studentName} berhasil dikirim ke Coach.`;
+      setSuccess(message);
+      notifyActionFeedback({ kind: "success", message });
       router.refresh();
     } catch {
-      setError("Koneksi belum siap. Coba lagi.");
+      const message = "Koneksi belum siap. Coba lagi.";
+      setError(message);
+      notifyActionFeedback({ kind: "error", message });
     } finally {
       setIsSaving(false);
     }

@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { resendCommunityInvite, revokeCommunityMember, type MemberActionState } from "./actions";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 const initialState: MemberActionState = { ok: false, message: "" };
 
@@ -35,6 +36,10 @@ const genderLabels: Record<string, string> = {
 export function MemberControls({ communityId, member, canWrite, canRevoke, serviceKeyAvailable }: Props) {
   const [revokeState, revokeAction, isRevoking] = useActionState(revokeCommunityMember, initialState);
   const [resendState, resendAction, isResending] = useActionState(resendCommunityInvite, initialState);
+  useEffect(() => {
+    if (revokeState.message) notifyActionFeedback({ kind: revokeState.ok ? "success" : "error", message: revokeState.message });
+    if (resendState.message) notifyActionFeedback({ kind: resendState.ok ? "success" : "error", message: resendState.message });
+  }, [resendState, revokeState]);
   const roleIsInvitable = member.role === "coach" || member.role === "parent";
   const invitationPending = roleIsInvitable && member.emailConfirmed === false;
 

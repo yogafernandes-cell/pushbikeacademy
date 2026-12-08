@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type AnnouncementItem = {
   id: string;
@@ -58,6 +59,7 @@ export function AnnouncementsManager({
 
     if (err) {
       setError(err.message);
+      notifyActionFeedback({ kind: "error", message: err.message });
       setSaving(false);
       return;
     }
@@ -66,6 +68,7 @@ export function AnnouncementsManager({
     setContent("");
     setClassId("");
     setMessage("Pengumuman dipublikasikan.");
+    notifyActionFeedback({ kind: "success", message: "Pengumuman dipublikasikan." });
     setCreateOpen(false);
     setSaving(false);
     router.refresh();
@@ -77,9 +80,10 @@ export function AnnouncementsManager({
     setMessage(null);
     const supabase = createClient();
     const { error: err } = await supabase.from("announcements").delete().eq("id", id);
-    if (err) setError(err.message);
+    if (err) { setError(err.message); notifyActionFeedback({ kind: "error", message: err.message }); }
     else {
       setMessage("Pengumuman dihapus.");
+      notifyActionFeedback({ kind: "success", message: "Pengumuman dihapus." });
       router.refresh();
     }
     setBusyId(null);

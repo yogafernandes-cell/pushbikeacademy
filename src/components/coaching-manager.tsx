@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { InlineLoader } from "@/components/page-loader";
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type CoachingStudent = {
   id: string;
@@ -257,6 +258,7 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
     setSuccessMessage("");
     if (!body.trim()) {
       setErrorMessage("Isi catatan sebelum menyimpan.");
+      notifyActionFeedback({ kind: "error", message: "Isi catatan sebelum menyimpan." });
       return;
     }
     setIsSaving(true);
@@ -267,13 +269,17 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
         : await supabase.from("coach_notes").insert({ community_id: communityId, student_id: studentId, body: body.trim(), visible_to_parent: visibleToParent, author_id: userId });
       if (result.error) {
         setErrorMessage("Catatan belum berhasil disimpan. Periksa akses dan koneksi Supabase.");
+        notifyActionFeedback({ kind: "error", message: "Catatan belum berhasil disimpan. Periksa akses dan koneksi Supabase." });
         return;
       }
       cancelEdit();
-      setSuccessMessage(editing ? "Catatan diperbarui." : "Catatan tersimpan.");
+      const message = editing ? "Catatan diperbarui." : "Catatan tersimpan.";
+      setSuccessMessage(message);
+      notifyActionFeedback({ kind: "success", message });
       await onSaved();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba lagi." });
     } finally {
       setIsSaving(false);
     }
@@ -287,13 +293,16 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
       const { error } = await createClient().from("coach_notes").delete().eq("community_id", communityId).eq("id", note.id);
       if (error) {
         setErrorMessage("Catatan belum berhasil dihapus. Periksa akses, lalu coba lagi.");
+        notifyActionFeedback({ kind: "error", message: "Catatan belum berhasil dihapus. Periksa akses, lalu coba lagi." });
         return;
       }
       if (editing?.id === note.id) cancelEdit();
       setSuccessMessage("Catatan dihapus.");
+      notifyActionFeedback({ kind: "success", message: "Catatan dihapus." });
       await onSaved();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba lagi." });
     } finally {
       setBusyId(null);
     }
@@ -399,6 +408,7 @@ function RecommendationSection({ communityId, student, exercises, recommendation
     setSuccessMessage("");
     if (!exerciseId && !customText.trim()) {
       setErrorMessage("Pilih latihan dari pustaka atau isi instruksi latihan.");
+      notifyActionFeedback({ kind: "error", message: "Pilih latihan dari pustaka atau isi instruksi latihan." });
       return;
     }
     setIsSaving(true);
@@ -419,13 +429,17 @@ function RecommendationSection({ communityId, student, exercises, recommendation
         });
       if (result.error) {
         setErrorMessage("Rekomendasi belum berhasil disimpan. Periksa akses dan koneksi Supabase.");
+        notifyActionFeedback({ kind: "error", message: "Rekomendasi belum berhasil disimpan. Periksa akses dan koneksi Supabase." });
         return;
       }
       cancelEdit();
-      setSuccessMessage(editing ? "Rekomendasi diperbarui." : "Rekomendasi tersimpan.");
+      const message = editing ? "Rekomendasi diperbarui." : "Rekomendasi tersimpan.";
+      setSuccessMessage(message);
+      notifyActionFeedback({ kind: "success", message });
       await onSaved();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba lagi." });
     } finally {
       setIsSaving(false);
     }
@@ -443,13 +457,16 @@ function RecommendationSection({ communityId, student, exercises, recommendation
         .eq("id", recommendation.id);
       if (error) {
         setErrorMessage("Rekomendasi belum berhasil dihapus. Periksa akses, lalu coba lagi.");
+        notifyActionFeedback({ kind: "error", message: "Rekomendasi belum berhasil dihapus. Periksa akses, lalu coba lagi." });
         return;
       }
       if (editing?.id === recommendation.id) cancelEdit();
       setSuccessMessage("Rekomendasi dihapus.");
+      notifyActionFeedback({ kind: "success", message: "Rekomendasi dihapus." });
       await onSaved();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba lagi." });
     } finally {
       setBusyId(null);
     }
@@ -585,6 +602,7 @@ function ExerciseForm({ communityId, indicators, exercise, canWrite, onCancel, o
     const max = maxAge ? Number(maxAge) : null;
     if (!name.trim() || (min !== null && (!Number.isInteger(min) || min < 0)) || (max !== null && (!Number.isInteger(max) || max < 0)) || (min !== null && max !== null && max < min)) {
       setErrorMessage("Periksa nama dan rentang usia latihan.");
+      notifyActionFeedback({ kind: "error", message: "Periksa nama dan rentang usia latihan." });
       return;
     }
     setIsSaving(true);
@@ -603,11 +621,14 @@ function ExerciseForm({ communityId, indicators, exercise, canWrite, onCancel, o
         : await supabase.from("exercises").insert({ ...values, community_id: communityId });
       if (result.error) {
         setErrorMessage("Latihan belum berhasil disimpan. Periksa data dan akses komunitas.");
+        notifyActionFeedback({ kind: "error", message: "Latihan belum berhasil disimpan. Periksa data dan akses komunitas." });
         return;
       }
+      notifyActionFeedback({ kind: "success", message: exercise ? "Latihan berhasil diperbarui." : "Latihan baru berhasil dibuat." });
       onSaved();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba lagi." });
     } finally {
       setIsSaving(false);
     }

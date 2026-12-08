@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type CoachOption = {
   id: string;
@@ -75,6 +76,7 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
 
       if (error) {
         setErrorMessage("Kelas belum berhasil dibuat. Periksa kembali data kelas dan coach.");
+        notifyActionFeedback({ kind: "error", message: "Kelas belum berhasil dibuat. Periksa kembali data kelas dan coach." });
         return;
       }
 
@@ -83,9 +85,11 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
       setLocation("");
       setCapacity("");
       setCoachUserId("");
+      notifyActionFeedback({ kind: "success", message: "Kelas berhasil dibuat." });
       onCreated();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi." });
     } finally {
       setIsSubmitting(false);
     }

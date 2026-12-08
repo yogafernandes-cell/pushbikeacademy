@@ -30,6 +30,21 @@ export async function sendMemberActivationLink(
   return !error;
 }
 
+export async function sendCoachingClinicGuestActivationLink(email: string) {
+  const emailRedirectTo = await getGoogleInvitationRedirect("/coach/clinics");
+  if (!emailRedirectTo) return false;
+
+  const { url, key } = getSupabaseConfig();
+  const authClient = createClient(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+  const { error } = await authClient.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: false, emailRedirectTo },
+  });
+  return !error;
+}
+
 export async function getMemberActivationRedirect(
   communityId: string,
   role: CommunityMemberRole,

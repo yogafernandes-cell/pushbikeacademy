@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { createPlatformCommunity } from "@/app/actions/platform-communities";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 function slugify(value: string) {
   return value
@@ -51,9 +52,11 @@ export function CommunityCreateForm({
         const result = await createPlatformCommunity(new FormData(event.currentTarget));
         if (!result.ok) {
           setErrorMessage(result.message);
+          notifyActionFeedback({ kind: "error", message: result.message });
           return;
         }
         setSuccessMessage(result.message);
+        notifyActionFeedback({ kind: "success", title: "Klub berhasil ditambahkan", message: result.message });
         router.refresh();
         return;
       }
@@ -65,20 +68,26 @@ export function CommunityCreateForm({
       });
 
       if (error || !data) {
-        setErrorMessage(error?.code === "23514" && error.message.includes("satu kali trial")
+        const message = error?.code === "23514" && error.message.includes("satu kali trial")
           ? "Akun ini sudah menggunakan satu kali trial komunitas. Hubungi Super Admin untuk opsi membuat komunitas berbayar."
           : error?.code === "23505"
             ? "Alamat komunitas sudah dipakai. Coba alamat lain."
-            : "Komunitas belum berhasil dibuat. Periksa nama dan alamat komunitas.");
+            : "Komunitas belum berhasil dibuat. Periksa nama dan alamat komunitas.";
+        setErrorMessage(message);
+        notifyActionFeedback({ kind: "error", message });
         return;
       }
 
+      notifyActionFeedback({ kind: "success", title: "Komunitas berhasil dibuat", message: requestedPlan
+        ? "Komunitas siap. Anda akan diarahkan untuk memilih paket."
+        : "Komunitas berhasil dibuat dan siap dikelola." });
       router.push(requestedPlan
         ? `/plans/continue?plan=${requestedPlan}&communityId=${data}`
         : `/communities/${data}`);
       router.refresh();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi." });
     } finally {
       setIsSubmitting(false);
     }

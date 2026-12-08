@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CalendarDays, ExternalLink, Flag, MapPin, PlusCircle, Trophy, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 type TrainingEvent = {
   id: string;
@@ -230,11 +231,13 @@ export function CommunityTrainingManager({
     const coachUserId = canAssignCoach ? selectedCoachUserId : currentUserId;
     if (!coachUserId) {
       setErrorMessage("Pilih Coach penanggung jawab untuk jadwal ini.");
+      notifyActionFeedback({ kind: "error", message: "Pilih Coach penanggung jawab untuk jadwal ini." });
       return;
     }
     const startsAtDate = new Date(`${startsAt}:00+07:00`);
     if (!Number.isFinite(startsAtDate.getTime()) || startsAtDate.getTime() <= Date.now()) {
       setErrorMessage("Pilih tanggal dan waktu latihan yang masih akan datang.");
+      notifyActionFeedback({ kind: "error", message: "Pilih tanggal dan waktu latihan yang masih akan datang." });
       return;
     }
     setBusyKey("create");
@@ -249,6 +252,7 @@ export function CommunityTrainingManager({
     });
     if (error) {
       setErrorMessage("Latihan belum tersimpan. Periksa isian dan akses komunitas, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Latihan belum tersimpan. Periksa isian dan akses komunitas, lalu coba lagi." });
       setBusyKey(null);
       return;
     }
@@ -257,6 +261,7 @@ export function CommunityTrainingManager({
     setStartsAt("");
     setLocation("");
     setNotice("Latihan dibuat. Bagikan undangannya ke grup wali lewat tombol WhatsApp.");
+    notifyActionFeedback({ kind: "success", message: "Jadwal latihan berhasil dibuat. Anda bisa menyalin tautan WhatsApp untuk dibagikan ke wali." });
     setCreateOpen(false);
     setBusyKey(null);
     router.refresh();

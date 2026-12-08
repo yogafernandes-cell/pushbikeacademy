@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type GlobalExerciseRecord = {
   id: string;
@@ -25,6 +26,7 @@ export function PlatformExercisesManager({ exercises }: { exercises: GlobalExerc
     setError("");
     if (!name.trim()) {
       setError("Nama latihan wajib diisi.");
+      notifyActionFeedback({ kind: "error", message: "Nama latihan wajib diisi." });
       return;
     }
 
@@ -41,12 +43,14 @@ export function PlatformExercisesManager({ exercises }: { exercises: GlobalExerc
 
       if (insertError) {
         setError("Latihan belum berhasil ditambahkan.");
+        notifyActionFeedback({ kind: "error", message: "Latihan belum berhasil ditambahkan." });
         return;
       }
 
       setName("");
       setDescription("");
       setDosage("");
+      notifyActionFeedback({ kind: "success", message: "Latihan berhasil ditambahkan ke daftar global." });
       router.refresh();
     } finally {
       setIsSaving(false);

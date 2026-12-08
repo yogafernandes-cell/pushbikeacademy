@@ -7,6 +7,7 @@ import { inviteParentToStudent, resendParentStudentInvite, updateStudentGuardian
 import { compressImage } from "@/lib/images/compress-image";
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type StudentRecord = {
   id: string;
@@ -273,6 +274,7 @@ function StudentForm({
     setWhatsappShareUrl(null);
     if (emergencyPhone.trim() && emergencyPhone.replace(/\D/g, "").length < 8) {
       setErrorMessage("Nomor kontak darurat minimal berisi 8 digit angka.");
+      notifyActionFeedback({ kind: "error", message: "Nomor kontak darurat minimal berisi 8 digit angka." });
       return;
     }
     setIsSubmitting(true);
@@ -306,11 +308,11 @@ function StudentForm({
           .single();
 
       if (result.error) {
-        setErrorMessage(
-          result.error.code === "23514" && result.error.message.includes("batas Rider")
-            ? "Paket komunitas sudah mencapai batas Rider. Ajukan perubahan paket sebelum menambah Rider."
-            : "Data Rider belum berhasil disimpan. Periksa kembali isian Anda.",
-        );
+        const message = result.error.code === "23514" && result.error.message.includes("batas Rider")
+          ? "Paket komunitas sudah mencapai batas Rider. Ajukan perubahan paket sebelum menambah Rider."
+          : "Data Rider belum berhasil disimpan. Periksa kembali isian Anda.";
+        setErrorMessage(message);
+        notifyActionFeedback({ kind: "error", message });
         return;
       }
 
@@ -323,6 +325,7 @@ function StudentForm({
       if (!guardianResult.ok) {
         setCreatedStudentId(savedId);
         setErrorMessage(`Data Rider tersimpan, tetapi daftar wali belum berhasil diperbarui: ${guardianResult.message}`);
+        notifyActionFeedback({ kind: "error", title: "Data Rider tersimpan sebagian", message: `Daftar wali belum berhasil diperbarui: ${guardianResult.message}` });
         return;
       }
 
@@ -338,6 +341,7 @@ function StudentForm({
       if (!photoSync.ok) {
         setCreatedStudentId(savedId);
         setErrorMessage(photoSync.message);
+        notifyActionFeedback({ kind: "error", title: "Data Rider tersimpan sebagian", message: photoSync.message });
         return;
       }
 
@@ -351,6 +355,7 @@ function StudentForm({
         if (!inviteResult.ok) {
           setCreatedStudentId(savedId);
           setErrorMessage(`Data Rider tersimpan, tetapi undangan wali belum berhasil: ${inviteResult.message}`);
+          notifyActionFeedback({ kind: "error", title: "Data Rider tersimpan sebagian", message: `Undangan wali belum berhasil: ${inviteResult.message}` });
           return;
         }
         setSuccessMessage(
@@ -360,9 +365,15 @@ function StudentForm({
               ? "Tautan aktivasi baru terkirim. Wali perlu mengonfirmasi email lalu masuk dengan Google memakai alamat yang diundang."
               : "Akun wali yang sudah terdaftar berhasil ditautkan.",
         );
+        notifyActionFeedback({ kind: "success", message: inviteResult.status === "invited"
+          ? "Data Rider tersimpan dan undangan wali berhasil dikirim."
+          : inviteResult.status === "resent"
+            ? "Data Rider tersimpan dan tautan aktivasi wali berhasil dikirim ulang."
+            : "Data Rider tersimpan dan akun wali berhasil ditautkan." });
         setWhatsappShareUrl(inviteResult.whatsappUrl ?? null);
       } else {
         setSuccessMessage("Data Rider berhasil disimpan.");
+        notifyActionFeedback({ kind: "success", message: "Data Rider berhasil disimpan." });
       }
 
       if (!isEditing) {
@@ -371,6 +382,7 @@ function StudentForm({
       onSaved();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
+      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi." });
     } finally {
       setIsSubmitting(false);
     }

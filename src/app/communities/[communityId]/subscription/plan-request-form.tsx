@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { formatIdr } from "@/lib/pricing";
 import { requestPlanChange, type PlanRequestState } from "./actions";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 const initialState: PlanRequestState = { ok: false, message: "" };
 
@@ -37,6 +38,9 @@ export function PlanRequestForm({
   );
   const [durationMonths, setDurationMonths] = useState(1);
   const [state, action, pending] = useActionState(requestPlanChange, initialState);
+  useEffect(() => {
+    if (state.message) notifyActionFeedback({ kind: state.ok ? "success" : "error", message: state.message });
+  }, [state]);
   const selectedPlanDetails = plans.find((plan) => plan.code === selectedPlan);
   const totalPrice = selectedPlanDetails?.monthly_price_idr === null || selectedPlanDetails?.monthly_price_idr === undefined
     ? null

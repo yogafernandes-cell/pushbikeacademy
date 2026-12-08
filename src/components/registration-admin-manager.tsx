@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type AdminRegistrationItem = {
   id: string;
@@ -65,8 +66,10 @@ export function RegistrationAdminManager({
     try {
       await navigator.clipboard.writeText(getRegistrationUrl());
       setCopyMessage("Tautan pendaftaran berhasil disalin.");
+      notifyActionFeedback({ kind: "success", message: "Tautan pendaftaran berhasil disalin." });
     } catch {
       setCopyMessage("Tautan belum bisa disalin. Buka halaman pendaftaran lalu salin alamatnya dari browser.");
+      notifyActionFeedback({ kind: "error", message: "Tautan belum bisa disalin. Buka halaman pendaftaran lalu salin alamatnya dari browser." });
     }
   }
 
@@ -91,17 +94,17 @@ export function RegistrationAdminManager({
       .eq("id", communityId);
 
     if (err) {
-      setError(
-        err.message.includes("Public registration requires platform approval")
+      const message = err.message.includes("Public registration requires platform approval")
           ? "Pendaftaran mandiri memerlukan persetujuan Super Admin platform terlebih dahulu. Hubungi pengelola platform untuk menyetujui komunitas ini."
-          : err.message,
-      );
+          : err.message;
+      setError(message);
+      notifyActionFeedback({ kind: "error", message });
     } else {
-      setMessage(
-        !publicRegistrationEnabled
+      const message = !publicRegistrationEnabled
           ? "Pendaftaran mandiri komunitas diaktifkan."
-          : "Pendaftaran mandiri komunitas dinonaktifkan."
-      );
+          : "Pendaftaran mandiri komunitas dinonaktifkan.";
+      setMessage(message);
+      notifyActionFeedback({ kind: "success", message });
       router.refresh();
     }
     setToggling(false);
@@ -117,13 +120,16 @@ export function RegistrationAdminManager({
     });
 
     if (err) {
-      setError(err.code === "42501"
+      const message = err.code === "42501"
         ? "Hanya owner komunitas yang masih aktif dapat mengajukan persetujuan."
         : err.code === "PGRST202" || err.code === "42883"
           ? "Fitur pengajuan belum tersedia di database. Terapkan migration terbaru terlebih dahulu."
-          : "Pengajuan belum berhasil dikirim. Muat ulang halaman lalu coba lagi.");
+          : "Pengajuan belum berhasil dikirim. Muat ulang halaman lalu coba lagi.";
+      setError(message);
+      notifyActionFeedback({ kind: "error", message });
     } else {
       setMessage("Pengajuan pembukaan pendaftaran wali dikirim ke Super Admin.");
+      notifyActionFeedback({ kind: "success", message: "Pengajuan pembukaan pendaftaran wali dikirim ke Super Admin." });
       router.refresh();
     }
     setRequestingApproval(false);
@@ -137,9 +143,10 @@ export function RegistrationAdminManager({
     const { error: err } = await supabase.rpc("approve_registration", {
       p_registration_id: id,
     });
-    if (err) setError(err.message);
+    if (err) { setError(err.message); notifyActionFeedback({ kind: "error", message: err.message }); }
     else {
       setMessage("Pendaftaran disetujui.");
+      notifyActionFeedback({ kind: "success", message: "Pendaftaran disetujui." });
       router.refresh();
     }
     setBusyId(null);
@@ -153,9 +160,10 @@ export function RegistrationAdminManager({
     const { error: err } = await supabase.rpc("promote_from_waitlist", {
       p_registration_id: id,
     });
-    if (err) setError(err.message);
+    if (err) { setError(err.message); notifyActionFeedback({ kind: "error", message: err.message }); }
     else {
       setMessage("Pendaftar dipromosikan dari waitlist.");
+      notifyActionFeedback({ kind: "success", message: "Pendaftar dipromosikan dari waitlist." });
       router.refresh();
     }
     setBusyId(null);
@@ -173,9 +181,10 @@ export function RegistrationAdminManager({
       p_registration_id: id,
       p_reason: reason.trim(),
     });
-    if (err) setError(err.message);
+    if (err) { setError(err.message); notifyActionFeedback({ kind: "error", message: err.message }); }
     else {
       setMessage("Pendaftaran ditolak.");
+      notifyActionFeedback({ kind: "success", message: "Pendaftaran ditolak." });
       router.refresh();
     }
     setBusyId(null);
