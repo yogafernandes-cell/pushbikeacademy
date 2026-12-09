@@ -359,7 +359,8 @@ MIT License, Copyright (c) SchawnnahJ
 From Uiverse.io by cssbuttons-io - https://uiverse.io/cssbuttons-io/stale-rattlesnake-87
 MIT License, Copyright (c) cssbuttons-io (cssbuttons.io)
 */
-.pba-uiverse-btn {
+.pba-uiverse-btn,
+.community-theme .pba-uiverse-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -372,7 +373,7 @@ MIT License, Copyright (c) cssbuttons-io (cssbuttons.io)
   font-weight: 500;
   color: #1b1c19;
   background-color: #ffffff;
-  border: none;
+  border: 1px solid rgba(27, 28, 25, 0.08);
   border-radius: 45px;
   box-shadow: 0px 8px 15px rgba(0, 0, 0, 0.1);
   transition: all 0.3s ease 0s;
@@ -386,12 +387,16 @@ MIT License, Copyright (c) cssbuttons-io (cssbuttons.io)
 
 .pba-uiverse-btn:hover:not(:disabled) {
   background-color: var(--community-forest, #24402f);
+  border-color: transparent;
   box-shadow: 0px 15px 20px rgba(36, 64, 47, 0.35);
   color: #ffffff;
   transform: translateY(-7px);
 }
 
 .pba-uiverse-btn:active:not(:disabled) {
+  background-color: var(--community-forest, #24402f);
+  border-color: transparent;
+  color: #ffffff;
   transform: translateY(-1px);
 }
 
@@ -401,26 +406,41 @@ MIT License, Copyright (c) cssbuttons-io (cssbuttons.io)
   transform: none;
 }
 
-.pba-uiverse-btn-danger:hover:not(:disabled) {
+.pba-uiverse-btn-danger:hover:not(:disabled),
+.pba-uiverse-btn-danger:active:not(:disabled) {
   background-color: #dc2626;
+  border-color: transparent;
   box-shadow: 0px 15px 20px rgba(220, 38, 38, 0.35);
   color: #ffffff;
 }
 
-.dark .pba-uiverse-btn {
-  color: var(--foreground, #f2f1ec);
-  background-color: var(--card, #1d211e);
-  box-shadow: 0px 8px 15px rgba(0, 0, 0, 0.35);
+.dark .pba-uiverse-btn,
+.dark .community-theme .pba-uiverse-btn {
+  color: #f2f1ec;
+  background-color: #262e29;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0px 8px 15px rgba(0, 0, 0, 0.45);
 }
 
-.dark .pba-uiverse-btn:hover:not(:disabled) {
+.dark .pba-uiverse-btn:hover:not(:disabled),
+.dark .community-theme .pba-uiverse-btn:hover:not(:disabled) {
   background-color: #2f5a41;
+  border-color: #4f8f69;
   box-shadow: 0px 15px 20px rgba(47, 90, 65, 0.45);
   color: #ffffff;
 }
 
-.dark .pba-uiverse-btn-danger:hover:not(:disabled) {
+.dark .pba-uiverse-btn:active:not(:disabled),
+.dark .community-theme .pba-uiverse-btn:active:not(:disabled) {
+  background-color: #2f5a41;
+  border-color: #4f8f69;
+  color: #ffffff;
+}
+
+.dark .pba-uiverse-btn-danger:hover:not(:disabled),
+.dark .pba-uiverse-btn-danger:active:not(:disabled) {
   background-color: #dc2626;
+  border-color: #f87171;
   box-shadow: 0px 15px 20px rgba(220, 38, 38, 0.4);
   color: #ffffff;
 }
