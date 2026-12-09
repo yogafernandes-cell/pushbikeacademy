@@ -26,7 +26,7 @@ async function PlatformTemplatesContent() {
 
   return (
     <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
-      <div className="mx-auto w-full max-w-7xl">
+      <div className="mx-auto w-full max-w-7xl pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
           <div>
             <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href="/dashboard">Pushbike Academy Indonesia</Link>

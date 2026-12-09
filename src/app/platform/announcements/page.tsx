@@ -36,7 +36,7 @@ async function PlatformAnnouncementsContent() {
 
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-5 text-foreground sm:px-8 sm:py-8">
-      <div className="mx-auto w-full max-w-7xl pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto w-full max-w-7xl pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
           <div>
             <Link className="text-xs font-semibold uppercase tracking-[0.16em] text-primary" href="/platform/communities">

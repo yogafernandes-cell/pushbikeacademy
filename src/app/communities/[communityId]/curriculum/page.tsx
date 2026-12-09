@@ -1,9 +1,7 @@
-import { BackLink } from "@/components/back-link";
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { CommunityPageHeader } from "@/components/community-page-header";
 import { CurriculumManager } from "@/components/curriculum-manager";
 import { requireCommunityStaff } from "@/lib/communities/staff";
 import { loadCurriculumTree } from "@/lib/curriculum";
@@ -46,24 +44,7 @@ async function CurriculumContent({
   return (
     <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
-        <header className="border-b border-border pb-6">
-          <div className="flex items-center justify-between gap-3">
-            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
-              {community.name}
-            </Link>
-            <ThemeToggle />
-          </div>
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="community-section-label">Pengaturan komunitas</p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Kurikulum</h1>
-            </div>
-            <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
-          </div>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Susun kurikulum komunitas dalam urutan level, skill, dan indikator penilaian.
-          </p>
-        </header>
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Pengaturan komunitas" title="Kurikulum" description="Susun level, skill, dan indikator penilaian komunitas." />
 
         {!canWrite && (
           <p className="mt-6 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">

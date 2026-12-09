@@ -15,11 +15,12 @@ export function getSupabaseConfig() {
 
   try {
     const parsedUrl = new URL(url);
-    if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+    const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(parsedUrl.hostname.toLowerCase());
+    if (parsedUrl.protocol !== "https:" && !(parsedUrl.protocol === "http:" && isLoopback)) {
       throw new Error();
     }
   } catch {
-    throw new Error("Supabase URL must be a valid HTTP or HTTPS URL.");
+    throw new Error("Supabase URL must use HTTPS, except for local loopback development URLs.");
   }
 
   return { url, key };

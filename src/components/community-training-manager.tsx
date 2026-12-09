@@ -7,6 +7,7 @@ import { CalendarDays, ExternalLink, Flag, MapPin, PlusCircle, Trophy, UserRound
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
+import { CommunityTrainingCheckinQr } from "@/components/community-training-checkin-qr";
 
 type TrainingEvent = {
   id: string;
@@ -48,7 +49,7 @@ const attendanceLabels: Record<AttendanceStatus, string> = {
   present: "Hadir",
   excused: "Izin",
   sick: "Sakit",
-  absent: "Tidak hadir",
+  absent: "Alpa",
 };
 
 function formatTrainingDate(value: string) {
@@ -183,6 +184,20 @@ export function CommunityTrainingManager({
     return () => window.clearInterval(timer);
   }, []);
 
+  const hasActiveCheckin = events.some((event) => {
+    const startsAt = Date.parse(event.startsAt);
+    return !event.cancelledAt && now >= startsAt && now < startsAt + 2 * 60 * 60 * 1000;
+  });
+  const hasPendingAutoAbsence = events.some((event) => {
+    const absenceDeadline = Date.parse(event.startsAt) + 2 * 60 * 60 * 1000;
+    return !event.cancelledAt && now >= absenceDeadline && now < absenceDeadline + 3 * 60 * 1000;
+  });
+  useEffect(() => {
+    if (!(isStaff && hasActiveCheckin) && !hasPendingAutoAbsence) return;
+    const timer = window.setInterval(() => router.refresh(), isStaff ? 15_000 : 30_000);
+    return () => window.clearInterval(timer);
+  }, [hasActiveCheckin, hasPendingAutoAbsence, isStaff, router]);
+
   const sortedEvents = useMemo(() => [...events].sort((a, b) => a.startsAt.localeCompare(b.startsAt)), [events]);
   const upcomingEvents = sortedEvents.filter((event) => !event.cancelledAt && Date.parse(event.startsAt) > now);
   const historyEvents = sortedEvents
@@ -292,12 +307,11 @@ export function CommunityTrainingManager({
     setErrorMessage(null);
     setBusyKey(key);
     const supabase = createClient();
-    const { error } = await supabase.from("community_training_participants").upsert({
-      community_id: communityId,
-      training_id: training.id,
-      student_id: student.id,
-      rsvp_status: rsvpStatus,
-    }, { onConflict: "training_id,student_id" });
+    const { error } = await supabase.rpc("respond_to_community_training", {
+      p_training_id: training.id,
+      p_student_id: student.id,
+      p_rsvp_status: rsvpStatus,
+    });
     if (error) {
       setErrorMessage("Jawaban belum tersimpan. Pastikan latihan belum dimulai dan komunitas masih bisa menerima perubahan.");
       setBusyKey(null);
@@ -310,7 +324,6 @@ export function CommunityTrainingManager({
 
   async function updateParticipant(participant: RosterParticipant, changes: {
     field_category?: string | null;
-    attendance_status?: AttendanceStatus | null;
   }) {
     const key = `${participant.trainingId}:${participant.studentId}`;
     setErrorMessage(null);
@@ -376,8 +389,12 @@ export function CommunityTrainingManager({
             {participants.map((participant) => {
               const key = `${participant.trainingId}:${participant.studentId}`;
               const categoryValue = categoryDrafts[key] ?? participant.fieldCategory ?? "";
-              const isUpcoming = Date.parse(training.startsAt) > now && !training.cancelledAt;
-              const canMarkAttendance = canWrite && participant.rsvpStatus === "attending" && !isUpcoming && !training.cancelledAt;
+              const checkinClosed = now >= Date.parse(training.startsAt) + 2 * 60 * 60 * 1000;
+              const attendanceLabel = participant.attendanceStatus
+                ? attendanceLabels[participant.attendanceStatus]
+                : participant.rsvpStatus === "attending"
+                  ? checkinClosed ? "Alpa otomatis diproses" : "Belum scan"
+                  : "—";
               return (
                 <li className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-[minmax(8rem,1fr)_minmax(8rem,1fr)_minmax(9rem,1fr)] sm:items-end" key={participant.studentId}>
                   <div className="min-w-0">
@@ -401,20 +418,12 @@ export function CommunityTrainingManager({
                       value={categoryValue}
                     />
                   </label>
-                  <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+                  <div className="grid gap-1 text-xs font-medium text-muted-foreground">
                     Kehadiran
-                    <select
-                      className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
-                      disabled={!canMarkAttendance || busyKey === key}
-                      onChange={(event) => void updateParticipant(participant, {
-                        attendance_status: event.target.value ? event.target.value as AttendanceStatus : null,
-                      })}
-                      value={participant.attendanceStatus ?? ""}
-                    >
-                      <option value="">Belum dicatat</option>
-                      {Object.entries(attendanceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                    </select>
-                  </label>
+                    <span className={`inline-flex min-h-10 items-center rounded-lg px-3 text-sm ${participant.attendanceStatus === "present" ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100" : participant.attendanceStatus === "absent" ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}>
+                      {attendanceLabel}
+                    </span>
+                  </div>
                 </li>
               );
             })}
@@ -429,7 +438,12 @@ export function CommunityTrainingManager({
   function renderStaffEvent(training: TrainingEvent, history = false) {
     const participants = rosterByEvent.get(training.id) ?? [];
     const attendingCount = participants.filter((participant) => participant.rsvpStatus === "attending").length;
+    const presentCount = participants.filter((participant) => participant.rsvpStatus === "attending" && participant.attendanceStatus === "present").length;
+    const absentCount = participants.filter((participant) => participant.rsvpStatus === "attending" && participant.attendanceStatus === "absent").length;
+    const pendingScanCount = participants.filter((participant) => participant.rsvpStatus === "attending" && participant.attendanceStatus === null).length;
     const categories = [...new Set(participants.map((participant) => participant.fieldCategory?.trim()).filter((value): value is string => Boolean(value)))];
+    const startsAtMs = Date.parse(training.startsAt);
+    const isCheckinOpen = !training.cancelledAt && now >= startsAtMs && now < startsAtMs + 2 * 60 * 60 * 1000;
     const startedToday = history && !training.cancelledAt && jakartaDateKey(training.startsAt) === jakartaDateKey(now);
     const EventIcon = training.cancelledAt ? Flag : history ? Trophy : CalendarDays;
     const statusLabel = training.cancelledAt ? "Dibatalkan" : startedToday ? "Berjalan" : history ? "Selesai" : jakartaDateKey(training.startsAt) === jakartaDateKey(now) ? "Hari ini" : "Terjadwal";
@@ -457,6 +471,7 @@ export function CommunityTrainingManager({
             <p className="mt-1 text-sm font-semibold">{training.title}</p>
             <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><UserRound aria-hidden="true" size={13} /> Coach: {training.coachName || (training.coachUserId ? "Coach tidak aktif" : "Belum ditentukan")}</p>
             {training.details && <p className="mt-1 line-clamp-2 whitespace-pre-line text-xs leading-5 text-muted-foreground">{training.details}</p>}
+            {isCheckinOpen && canWrite && <CommunityTrainingCheckinQr communityId={communityId} startsAt={training.startsAt} trainingId={training.id} />}
             {canAssignCoach && canWrite && !history && !training.cancelledAt && (
               <label className="mt-2 grid gap-1 text-xs font-semibold text-muted-foreground">
                 Coach penanggung jawab
@@ -474,8 +489,8 @@ export function CommunityTrainingManager({
             )}
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#eee8de] pt-2 dark:border-border">
               <span className="text-xs text-muted-foreground">
-                {categories.length > 0 ? categories.join(" · ") : `${attendingCount} Rider konfirmasi ikut`}
-                {categories.length > 0 ? ` · ${attendingCount} Rider ikut` : ""}
+                {categories.length > 0 ? `${categories.join(" · ")} · ` : ""}
+                {`${attendingCount} RSVP ikut · ${presentCount} hadir · ${absentCount} Alpa · ${pendingScanCount} belum scan`}
               </span>
               <div className="flex flex-wrap items-center gap-3">
                 {!history && !training.cancelledAt && (
@@ -521,6 +536,13 @@ export function CommunityTrainingManager({
             const key = `${training.id}:${student.id}`;
             const response = responses.get(key);
             const status = response?.rsvpStatus;
+            const attendanceStatusLabel = response?.attendanceStatus
+              ? attendanceLabels[response.attendanceStatus]
+              : status === "attending" && now >= Date.parse(training.startsAt)
+                ? now < Date.parse(training.startsAt) + 2 * 60 * 60 * 1000
+                  ? "Belum scan"
+                  : "Alpa otomatis diproses"
+                : null;
             const isBusy = busyKey === key;
             return (
               <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-3 sm:flex-row sm:items-center sm:justify-between" key={student.id}>
@@ -529,7 +551,7 @@ export function CommunityTrainingManager({
                   <p className="mt-1 text-xs text-muted-foreground">
                     {status ? `Jawaban: ${rsvpLabels[status]}` : "Belum memberi jawaban"}
                     {response?.fieldCategory ? ` · ${response.fieldCategory}` : ""}
-                    {response?.attendanceStatus ? ` · Kehadiran: ${attendanceLabels[response.attendanceStatus]}` : ""}
+                    {attendanceStatusLabel ? ` · Kehadiran: ${attendanceStatusLabel}` : ""}
                     {!student.isActive ? " · Rider nonaktif" : ""}
                   </p>
                 </div>

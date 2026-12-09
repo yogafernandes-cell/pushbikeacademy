@@ -3,7 +3,7 @@ import { ParentAbsenceForm } from "@/components/parent-absence-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { CommunityPageHeader } from "@/components/community-page-header";
 import { requireCommunityParent } from "@/lib/communities/parent";
 import { getGuardianStudentIds } from "@/lib/communities/guardians";
 
@@ -105,23 +105,14 @@ async function ParentScheduleContent({ params, searchParams }: PageProps) {
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl">
-        <header className="border-b border-border pb-5 sm:pb-6">
-          <div className="flex items-center justify-between gap-3">
-            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
-              {community.name}
-            </Link>
-            <ThemeToggle />
-          </div>
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="community-section-label">Untuk orang tua</p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Jadwal dan kehadiran</h1>
-            </div>
-            <Link className="inline-flex min-h-11 items-center rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted" href={`/communities/${communityId}/progress${selectedStudent ? `?student=${selectedStudent.id}` : ""}`}>
-              Lihat progres Rider
-            </Link>
-          </div>
-        </header>
+        <CommunityPageHeader
+          communityId={communityId}
+          communityName={community.name}
+          section="Untuk orang tua"
+          title="Jadwal dan kehadiran"
+          description="Lihat kelas dan riwayat kehadiran Rider Anda."
+          action={<Link className="inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium transition hover:bg-muted" href={`/communities/${communityId}/progress${selectedStudent ? `?student=${selectedStudent.id}` : ""}`}>Lihat progres Rider</Link>}
+        />
 
         {loadError ? (
           <p className="mt-6 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">Jadwal atau kehadiran belum dapat dimuat. Coba muat ulang halaman.</p>

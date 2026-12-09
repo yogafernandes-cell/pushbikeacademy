@@ -12,6 +12,7 @@ import {
 import { requireCommunityAdmin } from "@/lib/communities/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getAppOrigin, getCurrentTimestamp, getGuardianWhatsappShareUrl } from "@/lib/communities/member-activation";
+import { PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS } from "@/lib/supabase/storage";
 
 export const metadata: Metadata = {
   title: "Rider | Pushbike Academy Indonesia",
@@ -94,7 +95,7 @@ async function StudentsContent({
   if (photoPaths.length > 0) {
     const { data: signedUrls } = await supabase.storage
       .from("student-photos")
-      .createSignedUrls(photoPaths, 3600);
+      .createSignedUrls(photoPaths, PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS);
     for (const item of signedUrls ?? []) {
       if (item.path && item.signedUrl) {
         signedUrlMap.set(item.path, item.signedUrl);

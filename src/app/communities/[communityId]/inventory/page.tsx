@@ -1,9 +1,7 @@
-import { BackLink } from "@/components/back-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { PageLoader } from "@/components/page-loader";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { CommunityPageHeader } from "@/components/community-page-header";
 import { requireCommunityStaff } from "@/lib/communities/staff";
 import { InventoryManager, type CommunityBorrowedItemRecord, type InventoryItemRecord, type InventoryLoanRecord } from "@/components/inventory-manager";
 
@@ -85,21 +83,7 @@ async function InventoryContent({
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-5 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-        <header className="border-b border-border pb-5">
-          <div className="flex items-center justify-between gap-3">
-            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
-              {community.name}
-            </Link>
-            <ThemeToggle />
-          </div>
-          <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="community-section-label">Operasional lapangan</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Inventaris &amp; Peminjaman</h1>
-            </div>
-            <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
-          </div>
-        </header>
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Operasional lapangan" title="Inventaris & Peminjaman" description="Kelola alat komunitas, peminjaman, dan barang yang sedang dipinjam." />
 
         {itemsError || loansError || borrowedError ? (
           <p className="mt-6 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">

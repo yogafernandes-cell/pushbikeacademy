@@ -3,10 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { CommunityPageHeader } from "@/components/community-page-header";
 import { AttendanceManager, type AttendanceRecord, type AttendanceStatus, type AttendanceStudent } from "@/components/attendance-manager";
 import { AttendanceCheckinQr } from "@/components/attendance-checkin-qr";
 import { requireCommunityStaff } from "@/lib/communities/staff";
+import { PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS } from "@/lib/supabase/storage";
 
 export const metadata: Metadata = {
   title: "Catat Absensi | Pushbike Academy Indonesia",
@@ -90,7 +91,7 @@ async function ClassAttendanceContent({ params, searchParams }: PageProps) {
   if (photoPaths.length > 0) {
     const { data: signedUrls } = await supabase.storage
       .from("student-photos")
-      .createSignedUrls(photoPaths, 60 * 60);
+      .createSignedUrls(photoPaths, PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS);
     for (const entry of signedUrls ?? []) {
       if (entry.path && entry.signedUrl) photoUrlByPath.set(entry.path, entry.signedUrl);
     }
@@ -115,23 +116,16 @@ async function ClassAttendanceContent({ params, searchParams }: PageProps) {
   return (
     <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
-        <header className="border-b border-border pb-6">
-          <div className="flex items-center justify-between gap-3">
-            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
-              {community.name}
-            </Link>
-            <ThemeToggle />
-          </div>
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="community-section-label">Absensi kelas</p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{classRecord.name}</h1>
-            </div>
-            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href={`/communities/${communityId}/attendance`}>
-              Pilih kelas lain
-            </Link>
-          </div>
-        </header>
+        <CommunityPageHeader
+          communityId={communityId}
+          communityName={community.name}
+          section="Absensi kelas"
+          title={classRecord.name}
+          description="Pilih tanggal pertemuan dan catat kehadiran Rider."
+          backHref={`/communities/${communityId}/attendance`}
+          backLabel="Kembali ke daftar kelas absensi"
+          action={<Link className="inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground transition hover:bg-muted" href={`/communities/${communityId}/attendance`}>Pilih kelas lain</Link>}
+        />
 
         <form className="mt-6 flex flex-wrap items-end gap-3" method="get">
           <label className="grid gap-2 text-sm font-medium">

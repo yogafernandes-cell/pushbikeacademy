@@ -2,6 +2,7 @@
 
 Database: Supabase (Postgres). Migrasi skema awal ada di `supabase/migrations/20261029135906_core_schema.sql`.
 Policy RLS ada di `supabase/migrations/20261029135908_access_policies.sql`.
+Pembatasan baca/hapus bukti invoice mengikuti status komunitas di `supabase/migrations/20261209140000_harden_invoice_proof_storage_access.sql`.
 Arsip indikator ditambahkan di `supabase/migrations/20261030170000_add_indicator_archiving.sql`.
 Template kurikulum awal ditambahkan di `supabase/migrations/20261030180000_seed_pushbike_curriculum_templates.sql`; dasar riset ada di `docs/CURRICULUM-TEMPLATE.md`.
 Paket kurikulum komunitas ditambahkan di `supabase/migrations/20261129090000_create_community_curricula.sql`.
@@ -13,6 +14,7 @@ Gender profil dan komunitas asal coach per keanggotaan ditambahkan di `supabase/
 Paket harga publik untuk landing dibaca melalui `get_public_subscription_plans()`; trial tanpa biaya di kelas dan promosi waitlist ditangani oleh `supabase/migrations/20261203090000_align_trial_and_public_plan_pricing.sql`.
 Latihan komunitas per tanggal, RSVP per Rider, kategori lapangan, dan kehadiran ditambahkan di `supabase/migrations/20261203130000_community_training_events.sql`.
 Coach penanggung jawab per latihan komunitas, pembatasan akses roster ke Coach yang ditugaskan, dan direktori Coach aman per komunitas ditambahkan di `supabase/migrations/20261207140000_assign_community_training_coach.sql`.
+Check-in QR per jadwal, pencatatan Hadir oleh wali, dan Alpa otomatis dua jam setelah jadwal mulai ditambahkan di `supabase/migrations/20261209150000_community_training_qr_attendance.sql`.
 Pembaruan invoice beserta entri kas atomik ditambahkan di `supabase/migrations/20261206160000_restore_cashbook_owner_access_and_atomic_invoice_posting.sql`; akses Buku Kas untuk semua admin komunitas menggantikan policy owner-only melalui `supabase/migrations/20261207130000_community_admin_cashbook_access.sql`.
 Hubungan banyak-ke-banyak wali–Rider, status undangan per hubungan, dan fungsi akses wali ditambahkan di `supabase/migrations/20261206110000_parent_guardian_links_and_invitations.sql`.
 Pembatasan baca profil wali dan penegakan mode hanya-baca untuk perubahan relasi wali ditambahkan di `supabase/migrations/20261206130000_harden_guardian_profile_access.sql`.
@@ -71,7 +73,9 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | `attendances` | Absensi per pertemuan per anak (unik per pertemuan dan anak) |
 | `attendance_checkin_codes` | Hash kode QR sesi yang kedaluwarsa dalam dua jam; hanya fungsi database yang dapat membuat atau memvalidasinya |
 | `community_trainings` | Latihan komunitas satu kali dengan waktu, lokasi, detail, status pembatalan, dan satu `coach_user_id` penanggung jawab; sesi lampau tetap menjadi riwayat |
-| `community_training_participants` | RSVP per sesi per Rider, kategori lapangan bebas, dan status kehadiran; wali hanya dapat membaca data Rider miliknya |
+| `community_training_participants` | RSVP per sesi per Rider dan kategori lapangan bebas; hak tulis status kehadiran langsung dicabut |
+| `community_training_checkin_codes` | Hash QR check-in singkat untuk satu jadwal latihan; hanya RPC yang dapat membuat dan memvalidasi kode |
+| `community_training_checkins` | Status Hadir hasil scan wali dan status Alpa hasil proses terjadwal; terpisah dari tabel RSVP |
 
 ### Coaching Clinic lintas komunitas
 | Tabel | Isi | Catatan |

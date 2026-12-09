@@ -2,27 +2,17 @@ import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { signOut } from "@/app/actions/auth";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { PlatformAdminNavigation } from "@/components/platform-admin-navigation";
 import { requirePlatformAdmin } from "@/lib/platform-admin";
 import {
   ArrowRight,
   BadgeCheck,
-  Bike,
-  BookOpen,
-  Building2,
-  ChartNoAxesColumnIncreasing,
   Check,
-  ClipboardList,
   Clock3,
-  CreditCard,
-  Home,
-  Megaphone,
-  MoreHorizontal,
   Plus,
   Receipt,
-  Settings,
 } from "lucide-react";
 import { CommunityApprovalQuickAction, type PlatformCommunity } from "./community-control";
 import { PlatformCommunitiesView } from "./platform-communities-view";
@@ -194,23 +184,7 @@ async function PlatformCommunitiesContent() {
               <ThemeToggle />
             </header>
 
-            <nav aria-label="Navigasi Super Admin" className="hidden items-center gap-2 border-b border-border py-3 lg:flex">
-              <Link aria-current="page" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#173b2b] px-4 text-sm font-bold text-white" href="/platform/communities"><Home className="size-4" />Beranda</Link>
-              <Link className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground" href="#community-list"><Building2 className="size-4" />Klub</Link>
-              <Link className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground" href="/platform/plans"><CreditCard className="size-4" />Paket</Link>
-              <Link className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground" href="/platform/billing"><ChartNoAxesColumnIncreasing className="size-4" />Laporan</Link>
-              <details className="group relative ml-auto">
-                <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl px-4 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-foreground [&::-webkit-details-marker]:hidden"><Settings className="size-4" />Atur</summary>
-                <div className="absolute right-0 top-full z-30 mt-2 w-60 rounded-xl border border-border bg-card p-2 shadow-xl">
-                  <Link className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-muted" href="/platform/announcements"><Megaphone className="size-4" />Pengumuman</Link>
-                  <Link className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-muted" href="/platform/exercises"><ClipboardList className="size-4" />Bank latihan</Link>
-                  <Link className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-muted" href="/platform/templates"><BookOpen className="size-4" />Template kurikulum</Link>
-                  <Link className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-muted" href="/platform/audit-logs"><MoreHorizontal className="size-4" />Log audit</Link>
-                  <Link className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm hover:bg-muted" href="/dashboard?stay=1"><Bike className="size-4" />Komunitas saya</Link>
-                  <form action={signOut}><button className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-destructive hover:bg-muted" type="submit">Keluar</button></form>
-                </div>
-              </details>
-            </nav>
+            <PlatformAdminNavigation active="communities" />
 
             <section aria-labelledby="platform-heading" className="mt-3 flex items-center justify-between gap-2 lg:mt-6">
               <div className="min-w-0">
@@ -342,37 +316,6 @@ async function PlatformCommunitiesContent() {
             </div>
           </div>
 
-          <nav aria-label="Navigasi Super Admin" className="fixed bottom-3 left-1/2 z-40 w-[calc(100%_-_1.5rem)] max-w-[420px] -translate-x-1/2 rounded-2xl border border-[#e7e1d6] bg-card/95 px-2 pt-1.5 shadow-[0_8px_28px_rgba(0,0,0,.14)] backdrop-blur lg:hidden" style={{ paddingBottom: "calc(0.375rem + env(safe-area-inset-bottom))" }}>
-            <div className="flex items-stretch justify-around">
-              <Link aria-current="page" className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[9px] font-bold text-[#d84d32]" href="/platform/communities">
-                <Home className="size-4" /><span>Beranda</span>
-              </Link>
-              <Link className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[9px] font-bold text-muted-foreground" href="#community-list">
-                <Building2 className="size-4" /><span>Klub</span>
-              </Link>
-              <Link className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[9px] font-bold text-muted-foreground" href="/platform/plans">
-                <CreditCard className="size-4" /><span>Paket</span>
-              </Link>
-              <Link className="flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[9px] font-bold text-muted-foreground" href="/platform/billing">
-                <ChartNoAxesColumnIncreasing className="size-4" /><span>Laporan</span>
-              </Link>
-              <details className="group relative flex flex-1 justify-center">
-                <summary className="flex min-h-12 cursor-pointer list-none flex-col items-center justify-center gap-0.5 rounded-xl text-[9px] font-bold text-muted-foreground [&::-webkit-details-marker]:hidden">
-                  <Settings className="size-4" /><span>Atur</span>
-                </summary>
-                <div className="absolute bottom-full right-0 mb-3 w-56 rounded-xl border border-border bg-card p-2 shadow-xl">
-                  <Link className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-muted" href="/platform/announcements"><Megaphone className="size-4" />Pengumuman</Link>
-                  <Link className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-muted" href="/platform/exercises"><ClipboardList className="size-4" />Bank latihan</Link>
-                  <Link className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-muted" href="/platform/templates"><BookOpen className="size-4" />Template kurikulum</Link>
-                  <Link className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-muted" href="/platform/audit-logs"><MoreHorizontal className="size-4" />Log audit</Link>
-                  <Link className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs hover:bg-muted" href="/dashboard?stay=1"><Bike className="size-4" />Komunitas saya</Link>
-                  <form action={signOut}>
-                    <button className="w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-destructive hover:bg-muted" type="submit">Keluar</button>
-                  </form>
-                </div>
-              </details>
-            </div>
-          </nav>
         </div>
       </div>
     </main>

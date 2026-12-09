@@ -420,12 +420,18 @@ async function CommunityContent({
 
     const trainingIds = todayTrainingRows.map((training) => training.id);
     if (trainingIds.length > 0) {
-      const { data, error } = await supabase
-        .from("community_training_participants")
-        .select("training_id, rsvp_status, attendance_status, field_category")
-        .eq("community_id", communityId)
-        .in("training_id", trainingIds);
-      trainingParticipantRows = data ?? [];
+      const { data, error } = await supabase.rpc("get_community_training_roster", {
+        p_community_id: communityId,
+      });
+      const selectedTrainingIds = new Set(trainingIds);
+      trainingParticipantRows = (data ?? [])
+        .filter((row) => selectedTrainingIds.has(row.training_id))
+        .map((row) => ({
+          training_id: row.training_id,
+          rsvp_status: row.rsvp_status,
+          attendance_status: row.attendance_status,
+          field_category: row.field_category,
+        }));
       adminDashboardLoadError ||= Boolean(error);
     }
 

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { CommunityPageHeader } from "@/components/community-page-header";
 import { CashbookManager, type CashTransactionRecord, type CashTransactionType } from "@/components/cashbook-manager";
 import { requireCommunityBillingAccess } from "@/lib/communities/billing";
+import { PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS } from "@/lib/supabase/storage";
 
 export const metadata: Metadata = {
   title: "Kas Komunitas | Pushbike Academy Indonesia",
@@ -100,7 +101,7 @@ async function CashbookContent({
   if (receiptPaths.length > 0) {
     const { data: signedUrls } = await supabase.storage
       .from("cash-receipts")
-      .createSignedUrls(receiptPaths, 60 * 60);
+      .createSignedUrls(receiptPaths, PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS);
     for (const entry of signedUrls ?? []) {
       if (entry.path && entry.signedUrl) {
         signedUrlByPath.set(entry.path, entry.signedUrl);

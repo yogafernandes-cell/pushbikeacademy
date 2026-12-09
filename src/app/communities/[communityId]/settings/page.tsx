@@ -1,10 +1,8 @@
-import { BackLink } from "@/components/back-link";
-import { BrandLogo } from "@/components/brand-logo";
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { CommunityPageHeader } from "@/components/community-page-header";
 import { CommunitySettingsForm } from "./community-settings-form";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
 import { isCommunityOwner } from "@/lib/communities/owner";
@@ -65,25 +63,7 @@ async function CommunitySettingsContent({ params }: { params: Promise<{ communit
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-4 text-foreground sm:px-8 sm:py-6">
       <div className="mx-auto max-w-3xl pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-        <header className="space-y-3 pb-2">
-          <div className="flex items-center justify-between gap-3">
-            <Link className="inline-flex min-h-10 items-center" href={`/communities/${communityId}`}>
-              <BrandLogo size="sm" />
-            </Link>
-            <ThemeToggle />
-          </div>
-          <div className="flex items-center gap-3">
-            <BackLink href={`/communities/${communityId}`}>
-              <span className="sr-only">Kembali</span>
-            </BackLink>
-            <div className="min-w-0">
-              <h1 className="truncate text-xl font-extrabold tracking-tight sm:text-2xl">Profil &amp; Pengaturan</h1>
-              <p className="truncate text-xs text-muted-foreground sm:text-sm">
-                {data?.name ?? community.name}{trainingLocation ? ` · ${trainingLocation}` : ""}
-              </p>
-            </div>
-          </div>
-        </header>
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Pengaturan komunitas" title="Profil & Pengaturan" description={`${data?.name ?? community.name}${trainingLocation ? ` · ${trainingLocation}` : ""}`} />
 
         {!canWrite && (
           <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">

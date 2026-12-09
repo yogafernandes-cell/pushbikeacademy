@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { BackLink } from "@/components/back-link";
 import { PageLoader } from "@/components/page-loader";
 import { StudentProfileTabs } from "@/components/student-profile-tabs";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { CommunityPageHeader } from "@/components/community-page-header";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
 
 export const metadata = { title: "Profil Rider | Pushbike Academy Indonesia" };
@@ -67,22 +65,15 @@ async function StudentProfileContent({
 
   return (
     <>
-      <header className="border-b border-border pb-5 sm:pb-6">
-        <div className="flex items-center justify-between gap-3">
-          <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}/students`}>
-            {community.name}
-          </Link>
-          <ThemeToggle />
-        </div>
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="community-section-label">Profil Rider</p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">{student.name}</h1>
-            <p className="mt-2 text-sm font-semibold text-foreground/75">{student.is_active ? "Rider aktif" : "Rider nonaktif"}</p>
-          </div>
-          <BackLink href={`/communities/${communityId}/students`}>Kembali ke daftar Rider</BackLink>
-        </div>
-      </header>
+      <CommunityPageHeader
+        communityId={communityId}
+        communityName={community.name}
+        section="Profil Rider"
+        title={student.name}
+        description={student.is_active ? "Rider aktif" : "Rider nonaktif"}
+        backHref={`/communities/${communityId}/students`}
+        backLabel="Kembali ke daftar Rider"
+      />
 
       <StudentProfileTabs activeTab="profile" communityId={communityId} studentId={student.id} />
 

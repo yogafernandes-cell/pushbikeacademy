@@ -123,11 +123,10 @@ async function CommunityTrainingContent({ params }: PageProps) {
     }));
   }
   if (eventIds.length > 0 && isParent && students.length > 0) {
-    const { data, error } = await supabase.from("community_training_participants")
-      .select("training_id, student_id, rsvp_status, attendance_status, field_category")
-      .eq("community_id", communityId)
-      .in("training_id", eventIds)
-      .in("student_id", students.map((student) => student.id));
+    const { data, error } = await supabase.rpc("get_my_community_training_responses", {
+      p_community_id: communityId,
+      p_training_ids: eventIds,
+    });
     participantError = error;
     parentResponses = (data ?? []).map((row) => ({
       trainingId: row.training_id,

@@ -1,12 +1,11 @@
-import { BackLink } from "@/components/back-link";
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { CommunityPageHeader } from "@/components/community-page-header";
 import { InvoiceManager, type InvoiceRecord, type InvoiceStatus, type InvoiceStudentOption, type InvoiceClassOption } from "@/components/invoice-manager";
 import { requireCommunityBillingAccess } from "@/lib/communities/billing";
 import { getGuardianStudentIds } from "@/lib/communities/guardians";
+import { PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS } from "@/lib/supabase/storage";
 
 export const metadata: Metadata = {
   title: "Iuran | Pushbike Academy Indonesia",
@@ -140,7 +139,7 @@ async function BillingContent({
   if (proofPaths.length > 0) {
     const { data: signedUrls } = await supabase.storage
       .from("invoice-proofs")
-      .createSignedUrls(proofPaths, 60 * 60);
+      .createSignedUrls(proofPaths, PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS);
     for (const entry of signedUrls ?? []) {
       if (entry.path && entry.signedUrl) {
         proofUrlByPath.set(entry.path, entry.signedUrl);
@@ -174,21 +173,7 @@ async function BillingContent({
   return (
     <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
-        <header className="border-b border-border pb-6">
-          <div className="flex items-center justify-between gap-3">
-            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>
-              {community.name}
-            </Link>
-            <ThemeToggle />
-          </div>
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="community-section-label">Operasional komunitas</p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Iuran</h1>
-            </div>
-            <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
-          </div>
-        </header>
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Operasional komunitas" title="Iuran" description="Kelola tagihan dan bukti pembayaran komunitas." />
 
         {!canWrite && isAdmin && (
           <p className="mt-6 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">

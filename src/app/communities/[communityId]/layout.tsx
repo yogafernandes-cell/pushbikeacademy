@@ -41,7 +41,7 @@ function CommunityWorkspaceLoading({ children }: { children: React.ReactNode }) 
           ))}
         </div>
       </aside>
-      <div className="min-w-0 pb-[calc(3.5rem+env(safe-area-inset-bottom))] print:pb-0 lg:ml-64 lg:pb-0 print:lg:ml-0">
+      <div className="min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] print:pb-0 lg:ml-64 lg:pb-0 print:lg:ml-0">
         {children}
       </div>
       <nav
@@ -52,8 +52,8 @@ function CommunityWorkspaceLoading({ children }: { children: React.ReactNode }) 
         <div className="border-b border-border px-3 py-1 text-center">
           <div className="mx-auto h-3 w-40 animate-pulse rounded bg-muted" />
         </div>
-        <div className="mx-auto grid max-w-md grid-cols-5">
-          {[0, 1, 2, 3, 4].map((item) => (
+        <div className="mx-auto grid max-w-md grid-cols-6">
+          {[0, 1, 2, 3, 4, 5].map((item) => (
             <div className="flex min-h-14 flex-col items-center justify-center gap-2" key={item}>
               <div className="size-5 animate-pulse rounded bg-muted" />
               <div className="h-2 w-10 animate-pulse rounded bg-muted" />
@@ -121,7 +121,7 @@ async function CommunityWorkspace({
         isOwner={isOwner}
         isParent={isParent}
       />
-      <div className="min-w-0 pb-[calc(3.5rem+env(safe-area-inset-bottom))] print:pb-0 lg:ml-64 lg:pb-0 print:lg:ml-0">{children}</div>
+      <div className="min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] print:pb-0 lg:ml-64 lg:pb-0 print:lg:ml-0">{children}</div>
     </div>
   );
 }

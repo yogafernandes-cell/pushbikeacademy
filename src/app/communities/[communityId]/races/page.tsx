@@ -1,11 +1,10 @@
-import { BackLink } from "@/components/back-link";
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { CommunityPageHeader } from "@/components/community-page-header";
 import {
   RaceResultsManager,
   type RaceResultItem,
@@ -122,18 +121,13 @@ async function CommunityRacesContent({
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl space-y-6">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <BackLink href={`/communities/${communityId}`}>Kembali ke {community.name}</BackLink>
-            <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">
-              {profileMode ? `Riwayat Lomba · ${profileStudent?.name ?? "Rider"}` : "Riwayat Lomba & Prestasi"}
-            </h1>
-            <p className="text-sm text-[#748078] dark:text-[#9aa89e]">
-              {profileMode ? "Riwayat lomba Rider ini." : "Catat hasil lomba Rider secara manual (siap disambungkan ke racepushbike.com)."}
-            </p>
-          </div>
-          <ThemeToggle />
-        </div>
+        <CommunityPageHeader
+          communityId={communityId}
+          communityName={community.name}
+          section="Aktivitas Rider"
+          title={profileMode ? `Riwayat Lomba · ${profileStudent?.name ?? "Rider"}` : "Riwayat Lomba & Prestasi"}
+          description={profileMode ? "Riwayat lomba Rider ini." : "Catat hasil lomba Rider secara manual."}
+        />
 
         {profileMode && profileStudent && <StudentProfileTabs activeTab="races" communityId={communityId} studentId={profileStudent.id} />}
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, LogOut } from "lucide-react";
-import { signOut } from "@/app/actions/auth";
+import type { ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -11,6 +11,9 @@ type CommunityPageHeaderProps = {
   title: string;
   description?: string;
   stickyBrand?: boolean;
+  backHref?: string;
+  backLabel?: string;
+  action?: ReactNode;
 };
 
 export function CommunityPageHeader({
@@ -20,6 +23,9 @@ export function CommunityPageHeader({
   title,
   description,
   stickyBrand = false,
+  backHref,
+  backLabel,
+  action,
 }: CommunityPageHeaderProps) {
   const brandBar = (
     <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#eee8de] bg-white px-3 py-2 dark:border-border dark:bg-card">
@@ -28,12 +34,6 @@ export function CommunityPageHeader({
       </Link>
       <div className="flex shrink-0 items-center gap-2">
         <ThemeToggle />
-        <form action={signOut}>
-          <button aria-label="Keluar dari akun" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#e9e1d5] px-2.5 text-xs font-bold text-[#39463d] transition hover:bg-[#f3f0e9] dark:border-border dark:text-foreground dark:hover:bg-muted" type="submit">
-            <LogOut aria-hidden="true" size={15} />
-            <span>Keluar</span>
-          </button>
-        </form>
       </div>
     </div>
   );
@@ -46,7 +46,7 @@ export function CommunityPageHeader({
         </div>
         <header className="mb-4 mt-1">
           <div className="flex items-center gap-2.5">
-            <Link aria-label="Kembali ke beranda komunitas" className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#e9e1d5] bg-white text-[#39463d] transition hover:bg-[#f3f0e9] dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted" href={`/communities/${communityId}`}>
+            <Link aria-label={backLabel ?? `Kembali ke ${communityName}`} className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#e9e1d5] bg-white text-[#39463d] transition hover:bg-[#f3f0e9] dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted" href={backHref ?? `/communities/${communityId}`}>
               <ArrowLeft aria-hidden="true" size={17} />
             </Link>
             <div className="min-w-0 flex-1">
@@ -63,7 +63,7 @@ export function CommunityPageHeader({
     <header className="mb-4">
       {brandBar}
       <div className="mt-3 flex items-center gap-2.5">
-        <Link aria-label="Kembali ke beranda komunitas" className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#e9e1d5] bg-white text-[#39463d] transition hover:bg-[#f3f0e9] dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted" href={`/communities/${communityId}`}>
+        <Link aria-label={backLabel ?? `Kembali ke ${communityName}`} className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#e9e1d5] bg-white text-[#39463d] transition hover:bg-[#f3f0e9] dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted" href={backHref ?? `/communities/${communityId}`}>
           <ArrowLeft aria-hidden="true" size={17} />
         </Link>
         <div className="min-w-0 flex-1">
@@ -72,6 +72,7 @@ export function CommunityPageHeader({
           {description && <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{description}</p>}
         </div>
       </div>
+      {action && <div className="mt-3 flex justify-end">{action}</div>}
     </header>
   );
 }

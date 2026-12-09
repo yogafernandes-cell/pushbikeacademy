@@ -202,7 +202,7 @@ export function CommunityNavigation({
         <nav aria-label="Navigasi komunitas" className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3">
           {visibleGroups.map((group) => (
             <section aria-label={group.label} key={group.label}>
-          <h2 className="mb-1 px-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-foreground/75">{group.label}</h2>
+              <h2 className="mb-1 px-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-foreground/75">{group.label}</h2>
               <div className="space-y-1">{renderItems(group.items)}</div>
             </section>
           ))}
@@ -226,7 +226,7 @@ export function CommunityNavigation({
       <div
         aria-labelledby="community-mobile-menu-title"
         aria-modal={menuOpen || undefined}
-        className="community-theme fixed inset-x-3 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-50 max-h-[65vh] overflow-y-auto rounded-2xl border border-border bg-card p-4 text-foreground shadow-2xl lg:hidden"
+        className="community-theme fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 max-h-[65vh] overflow-y-auto rounded-2xl border border-border bg-card p-4 text-foreground shadow-2xl lg:hidden"
         hidden={!menuOpen}
         id="community-mobile-menu"
         role="dialog"
@@ -262,14 +262,12 @@ export function CommunityNavigation({
       </div>
 
       <nav aria-label="Navigasi utama mobile" className="community-theme fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 lg:hidden print:hidden">
-        {!isAdmin && (
-          <div className="border-b border-border px-3 py-1 text-center text-[10px] font-semibold text-primary">
+        <div className="border-b border-border px-3 py-1 text-center text-[10px] font-semibold text-primary">
             <span className="block truncate" title={`${communityName} · Mode aktif: ${roleSummary}`}>
               {communityName} · Mode aktif: {roleSummary}
             </span>
-          </div>
-        )}
-        <div className="mx-auto grid max-w-md grid-cols-5 pb-[env(safe-area-inset-bottom)]">
+        </div>
+        <div className={`mx-auto grid max-w-md pb-[env(safe-area-inset-bottom)] ${isAdmin ? "grid-cols-6" : "grid-cols-5"}`}>
           {quickItems.map((item) => {
             const active = isActiveItem(pathname, item, searchParams);
             return (
@@ -289,18 +287,16 @@ export function CommunityNavigation({
               </Link>
             );
           })}
-          {!isAdmin && (
-            <button
-              aria-controls="community-mobile-menu"
-              aria-expanded={menuOpen}
-              className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold transition ${menuOpen ? "text-[#AF3017] dark:text-[#ff9277]" : "text-muted-foreground hover:text-foreground"}`}
-              onClick={() => setMenuOpen((open) => !open)}
-              type="button"
-            >
-              {menuOpen ? <X aria-hidden="true" size={20} /> : <MoreHorizontal aria-hidden="true" size={20} />}
-              <span>Lainnya</span>
-            </button>
-          )}
+          <button
+            aria-controls="community-mobile-menu"
+            aria-expanded={menuOpen}
+            className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold transition ${menuOpen ? "text-[var(--community-coral-text)]" : "text-muted-foreground hover:text-foreground"}`}
+            onClick={() => setMenuOpen((open) => !open)}
+            type="button"
+          >
+            {menuOpen ? <X aria-hidden="true" size={20} /> : <MoreHorizontal aria-hidden="true" size={20} />}
+            <span>Lainnya</span>
+          </button>
         </div>
       </nav>
     </>

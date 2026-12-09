@@ -1,10 +1,9 @@
-import { BackLink } from "@/components/back-link";
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PlanRequestForm } from "./plan-request-form";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { CommunityPageHeader } from "@/components/community-page-header";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
 import { isCommunityOwner } from "@/lib/communities/owner";
 import { FALLBACK_PLAN_PRICES } from "@/lib/pricing";
@@ -96,16 +95,7 @@ async function SubscriptionContent({
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-3xl">
-        <header className="border-b border-border pb-6">
-          <div className="flex items-center justify-between gap-3">
-            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href={`/communities/${communityId}`}>{community.name}</Link>
-            <ThemeToggle />
-          </div>
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-            <div><p className="community-section-label">Langganan komunitas</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Langganan</h1></div>
-            <BackLink href={`/communities/${communityId}`}>Kembali ke komunitas</BackLink>
-          </div>
-        </header>
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Langganan komunitas" title="Langganan" description="Lihat paket aktif dan kelola permintaan langganan komunitas." />
         <p className="mt-5 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
           Paket saat ini: <strong className="text-foreground">{currentPlanName}</strong>.
           {currentCommunity?.subscription_ends_at && <> Aktif sampai <strong className="text-foreground">{new Date(currentCommunity.subscription_ends_at).toLocaleDateString("id-ID", { dateStyle: "long", timeZone: "Asia/Jakarta" })}</strong>.</>}
