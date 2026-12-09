@@ -37,6 +37,11 @@ export async function selectWorkspace(formData: FormData) {
     redirect("/platform/communities");
   }
 
+  if (mode === "guest_coach") {
+    (await cookies()).delete(WORKSPACE_CONTEXT_COOKIE);
+    redirect("/coach/clinics");
+  }
+
   if (!isCommunityWorkspaceRole(mode) || !/^[0-9a-f-]{36}$/i.test(communityId)) {
     redirect("/dashboard");
   }

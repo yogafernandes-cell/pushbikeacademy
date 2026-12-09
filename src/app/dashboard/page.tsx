@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 type WorkspaceChoice = {
   id: string;
-  mode: "platform" | "admin" | "coach" | "parent";
+  mode: "platform" | "admin" | "coach" | "parent" | "guest_coach";
   communityId?: string;
   role: string;
   title: string;
@@ -58,7 +58,9 @@ async function DashboardContent() {
       .eq("user_id", userId)
       .maybeSingle(),
     supabase.rpc("can_create_trial_community"),
+    supabase.rpc("claim_my_coaching_clinic_guest_access"),
   ]);
+  const { data: assignedClinics } = await supabase.rpc("get_my_assigned_coaching_clinics");
   const canCreateCommunity = canCreateTrial !== false;
 
   const communityIds = [...new Set(memberships?.map((membership) => membership.community_id) ?? [])];
@@ -126,6 +128,17 @@ async function DashboardContent() {
         href: `/communities/${community.id}/progress`,
       });
     }
+  }
+
+  if (Array.isArray(assignedClinics) && assignedClinics.length > 0) {
+    workspaceChoices.push({
+      id: "guest-coach-clinics",
+      mode: "guest_coach",
+      role: "Coach tamu",
+      title: "Coaching Clinic",
+      description: `Kelola kehadiran, rubrik, dan laporan ${assignedClinics.length} clinic yang ditugaskan.`,
+      href: "/coach/clinics",
+    });
   }
 
   if (workspaceChoices.length === 1) {
