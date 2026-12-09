@@ -30,7 +30,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
-import { BrandLogo } from "@/components/brand-logo";
 import { InlineLoader } from "@/components/page-loader";
 import { communityWorkspaceRoleLabel, type CommunityWorkspaceRole } from "@/lib/workspace-types";
 
@@ -229,42 +228,11 @@ export function CommunityNavigation({
 
   return (
     <>
-      <aside className="community-theme fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-card text-foreground lg:flex print:hidden">
-        <div className="border-b border-border px-4 py-4">
-          <Link aria-label="Pushbike Academy, kembali ke beranda komunitas" className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" href={base}>
-            <BrandLogo size="sm" />
-          </Link>
-          <p className="mt-4 truncate text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Komunitas aktif</p>
-          <p className="mt-1 truncate text-base font-extrabold" title={communityName}>{communityName}</p>
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Mode aktif</p>
-          <p className="mt-1 text-xs font-semibold leading-5 text-primary">{roleSummary}</p>
-        </div>
-
-        <nav aria-label="Navigasi komunitas" className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3">
-          {visibleGroups.map((group) => (
-            <section aria-label={group.label} key={group.label}>
-              <h2 className="mb-1 px-3 text-[10px] font-extrabold uppercase tracking-[0.16em] text-foreground/75">{group.label}</h2>
-              <div className="space-y-1">{renderItems(group.items)}</div>
-            </section>
-          ))}
-        </nav>
-
-        <div className="space-y-1 border-t border-border p-3">
-          <Link className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/dashboard">
-            <ArrowLeftRight aria-hidden="true" size={18} />
-            {canSwitchWorkspace ? "Ganti peran / komunitas" : "Ganti komunitas"}
-          </Link>
-          <form action={signOut}>
-            <NavLogoutButton />
-          </form>
-        </div>
-      </aside>
-
-      {menuOpen && <button aria-label="Tutup menu navigasi" className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setMenuOpen(false)} type="button" />}
+      {menuOpen && <button aria-label="Tutup menu navigasi" className="fixed inset-0 z-40 bg-black/30" onClick={() => setMenuOpen(false)} type="button" />}
       <div
         aria-labelledby="community-mobile-menu-title"
         aria-modal={menuOpen || undefined}
-        className="community-theme fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 max-h-[65vh] overflow-y-auto rounded-2xl border border-border bg-card p-4 text-foreground shadow-2xl lg:hidden"
+        className="community-theme fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 mx-auto max-h-[65vh] max-w-md overflow-y-auto rounded-2xl border border-border bg-card p-4 text-foreground shadow-2xl"
         hidden={!menuOpen}
         id="community-mobile-menu"
         role="dialog"
@@ -304,7 +272,7 @@ export function CommunityNavigation({
         </div>
       </div>
 
-      <nav aria-label="Navigasi utama mobile" className="community-theme fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 lg:hidden print:hidden">
+      <nav aria-label="Navigasi utama" className="community-theme fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85 print:hidden">
         <div className="border-b border-border px-3 py-1 text-center text-[10px] font-semibold text-primary">
             <span className="block truncate" title={`${communityName} · Mode aktif: ${roleSummary}`}>
               {communityName} · Mode aktif: {roleSummary}

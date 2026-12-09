@@ -973,23 +973,28 @@ async function CommunityContent({
             <ChevronRight aria-hidden="true" className="shrink-0 text-muted-foreground" size={17} />
           </Link>
 
-          <section aria-labelledby="admin-all-menus-heading" className="mt-5 space-y-4">
-            <h2 className="text-[10px] font-black uppercase tracking-[.13em] text-[#55584f] dark:text-foreground/80" id="admin-all-menus-heading">Menu lengkap</h2>
-            {adminMenuGroups.map((group) => (
-              <div className="space-y-2" key={group.label}>
-                <h3 className="text-[10px] font-bold uppercase tracking-[.1em] text-muted-foreground">{group.label}</h3>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                  {group.items.map(({ href, title, icon: Icon, iconStyle, badge }) => (
-                    <Link className="group flex min-h-16 items-center gap-2 rounded-2xl border border-[#eae4d9] bg-white p-2.5 transition hover:border-primary/40 dark:border-border dark:bg-card" href={href} key={href}>
-                      <span className={`flex size-8 shrink-0 items-center justify-center rounded-xl ${iconStyle}`}><Icon aria-hidden="true" size={16} /></span>
-                      <span className="min-w-0 flex-1 truncate text-xs font-extrabold group-hover:text-primary">{title}</span>
-                      {badge !== undefined && <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">{badge}</span>}
-                    </Link>
-                  ))}
+          <details className="group mt-4 rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card">
+            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-[0.12em] text-[#55584f] dark:text-foreground/85 [&::-webkit-details-marker]:hidden">
+              <span>Semua menu lainnya</span>
+              <ChevronRight aria-hidden="true" className="size-4 transition-transform group-open:rotate-90" />
+            </summary>
+            <div className="mt-3 space-y-4 border-t border-[#eee8de] pt-3 dark:border-border">
+              {adminMenuGroups.map((group) => (
+                <div className="space-y-2" key={group.label}>
+                  <h3 className="text-[10px] font-bold uppercase tracking-[.1em] text-muted-foreground">{group.label}</h3>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                    {group.items.map(({ href, title, icon: Icon, iconStyle, badge }) => (
+                      <Link className="group flex min-h-14 items-center gap-2 rounded-2xl border border-[#eae4d9] bg-background/60 p-2.5 transition hover:border-primary/40 dark:border-border dark:bg-background/40" href={href} key={href}>
+                        <span className={`flex size-8 shrink-0 items-center justify-center rounded-xl ${iconStyle}`}><Icon aria-hidden="true" size={16} /></span>
+                        <span className="min-w-0 flex-1 truncate text-xs font-extrabold group-hover:text-primary">{title}</span>
+                        {badge !== undefined && <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">{badge}</span>}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </section>
+              ))}
+            </div>
+          </details>
 
           <section aria-labelledby="recent-cash-heading" className="mt-4">
               <h2 className="mb-2 text-[10px] font-black uppercase tracking-[.13em] text-[#55584f] dark:text-foreground/80" id="recent-cash-heading">Kas terbaru</h2>
