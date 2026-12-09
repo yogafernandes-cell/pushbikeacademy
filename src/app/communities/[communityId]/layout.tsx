@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CommunityNavigation } from "@/components/community-navigation";
+import { getCachedAuthUserId, getCachedCommunityMemberships } from "@/lib/communities/context-cache";
 import { isCommunityOwner } from "@/lib/communities/owner";
 import { getActiveCommunityWorkspaceRole } from "@/lib/workspace-context";
 import { createClient } from "@/lib/supabase/server";
@@ -56,17 +57,11 @@ async function CommunityWorkspace({
 }) {
   await connection();
   const { communityId } = await params;
-  const supabase = await createClient();
-  const { data: authData } = await supabase.auth.getClaims();
-  const userId = authData?.claims.sub;
+  const [supabase, userId] = await Promise.all([createClient(), getCachedAuthUserId()]);
   if (!userId) return children;
 
-  const [{ data: memberships }, { data: community }, { data: platformAdmin }] = await Promise.all([
-    supabase
-      .from("memberships")
-      .select("role")
-      .eq("community_id", communityId)
-      .eq("user_id", userId),
+  const [availableRoles, { data: community }, { data: platformAdmin }] = await Promise.all([
+    getCachedCommunityMemberships(communityId, userId),
     supabase
       .from("communities")
       .select("name")
@@ -79,9 +74,8 @@ async function CommunityWorkspace({
       .maybeSingle(),
   ]);
 
-  if (!memberships?.length) return children;
+  if (availableRoles.length === 0) return children;
 
-  const availableRoles = memberships.map((membership) => membership.role);
   const activeRole = await getActiveCommunityWorkspaceRole(communityId, availableRoles);
   if (!activeRole) redirect("/dashboard");
 

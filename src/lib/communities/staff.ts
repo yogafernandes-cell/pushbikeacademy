@@ -1,37 +1,29 @@
+import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
+import { getCachedAuthUserId, getCachedCommunityMemberships } from "@/lib/communities/context-cache";
 import { createClient } from "@/lib/supabase/server";
 import { getTrialState, type CommunityStatus } from "@/lib/trial";
 import { getActiveCommunityWorkspaceRole } from "@/lib/workspace-context";
 
-export async function requireCommunityStaff(communityId: string) {
+export const requireCommunityStaff = cache(async function requireCommunityStaff(communityId: string) {
   await connection();
-  const supabase = await createClient();
-  const { data: authData } = await supabase.auth.getClaims();
-  const userId = authData?.claims.sub;
+  const [supabase, userId] = await Promise.all([createClient(), getCachedAuthUserId()]);
 
   if (!userId) redirect("/login");
 
-  const [{ data: community }, { data: memberships }] = await Promise.all([
+  const [{ data: community }, roles] = await Promise.all([
     supabase
       .from("communities")
       .select("id, name, status, trial_ends_at, subscription_ends_at")
       .eq("id", communityId)
       .maybeSingle(),
-    supabase
-      .from("memberships")
-      .select("role")
-      .eq("community_id", communityId)
-      .eq("user_id", userId)
-      .in("role", ["admin", "coach", "parent"]),
+    getCachedCommunityMemberships(communityId, userId),
   ]);
 
-  if (!community || !memberships?.length) notFound();
+  if (!community || roles.length === 0) notFound();
 
-  const activeRole = await getActiveCommunityWorkspaceRole(
-    communityId,
-    memberships.map((membership) => membership.role),
-  );
+  const activeRole = await getActiveCommunityWorkspaceRole(communityId, roles);
   if (!activeRole) redirect("/dashboard");
   if (activeRole !== "admin" && activeRole !== "coach") notFound();
 
@@ -48,4 +40,4 @@ export async function requireCommunityStaff(communityId: string) {
     userId,
     canWrite: !trialState.isReadOnly,
   };
-}
+});
