@@ -124,7 +124,7 @@ async function CashbookContent({
   const loadError = monthError || allError;
 
   return (
-    <main className="community-theme min-h-screen bg-[#f7f5f0] px-3 py-2 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5">
+    <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
       <div className="mx-auto max-w-5xl">
         <CommunityPageHeader communityId={communityId} communityName={community.name} section="Keuangan komunitas" title="Keuangan" description={monthLabel} stickyBrand />
 

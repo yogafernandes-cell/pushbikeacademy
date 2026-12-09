@@ -818,7 +818,7 @@ async function CommunityContent({
     };
 
     return (
-      <main className="community-theme min-h-screen bg-[#f7f5f0] px-3 py-2 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5">
+      <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
         <div className="mx-auto max-w-5xl">
           <header className="flex items-center justify-between gap-2 rounded-2xl border border-[#eee8de] bg-white px-3 py-2 dark:border-border dark:bg-card">
             <Link aria-label="Pushbike Academy, beranda" className="inline-flex min-h-10 items-center" href="/dashboard">
@@ -1043,8 +1043,8 @@ async function CommunityContent({
 
   if (isCoach) {
     return (
-      <main className="community-theme min-h-screen bg-[#f7f5f0] px-3 py-2 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5">
-        <div className="mx-auto max-w-3xl space-y-3">
+      <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
+        <div className="mx-auto max-w-5xl space-y-3">
           <header className="flex items-center justify-between rounded-2xl border border-[#eee8de] bg-white px-3 py-2 dark:border-border dark:bg-card">
             <Link aria-label="Pushbike Academy, beranda komunitas" className="inline-flex min-h-10 items-center" href="/dashboard"><BrandLogo size="sm" /></Link>
             <ThemeToggle />
@@ -1124,8 +1124,8 @@ async function CommunityContent({
     const unpaidTotal = parentHomeInvoices.reduce((sum, invoice) => sum + invoice.amount, 0);
     const rsvpByStudentTraining = new Map(parentHomeRsvps.map((rsvp) => [`${rsvp.training_id}:${rsvp.student_id}`, rsvp.rsvp_status]));
     return (
-      <main className="community-theme min-h-screen bg-[#f7f5f0] px-3 py-2 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5">
-        <div className="mx-auto max-w-3xl space-y-3">
+      <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
+        <div className="mx-auto max-w-5xl space-y-3">
           <header className="flex items-center justify-between rounded-2xl border border-[#eee8de] bg-white px-3 py-2 dark:border-border dark:bg-card">
             <Link aria-label="Pushbike Academy, beranda komunitas" className="inline-flex min-h-10 items-center" href="/dashboard"><BrandLogo size="sm" /></Link>
             <ThemeToggle />
@@ -1181,7 +1181,7 @@ async function CommunityContent({
 
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-3 text-foreground sm:px-8 sm:py-5">
-      <div className="mx-auto max-w-7xl">
+      <div className="mx-auto max-w-5xl">
         <header className="flex items-center justify-between gap-3 py-1">
           <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-extrabold tracking-tight sm:hidden" href="/dashboard">
             <BrandLogo size="sm" />

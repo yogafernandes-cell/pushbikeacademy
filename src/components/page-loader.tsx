@@ -3,7 +3,7 @@ export function PageLoader({ label = "Memuat…" }: { label?: string }) {
     <main
       aria-label={label}
       aria-live="polite"
-      className="community-theme min-h-[55vh] bg-[#f7f5f0] px-3 py-3 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5"
+      className="community-theme min-h-[55vh] bg-background px-3 py-3 text-foreground sm:px-6 sm:py-5"
       role="status"
     >
       <div className="mx-auto max-w-5xl space-y-4">

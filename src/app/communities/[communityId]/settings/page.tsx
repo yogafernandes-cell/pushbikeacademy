@@ -62,7 +62,7 @@ async function CommunitySettingsContent({ params }: { params: Promise<{ communit
 
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-4 text-foreground sm:px-8 sm:py-6">
-      <div className="mx-auto max-w-3xl pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto max-w-5xl pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <CommunityPageHeader communityId={communityId} communityName={community.name} section="Pengaturan komunitas" title="Profil & Pengaturan" description={`${data?.name ?? community.name}${trainingLocation ? ` · ${trainingLocation}` : ""}`} />
 
         {!canWrite && (

@@ -40,7 +40,7 @@ async function CoachingClinicsContent({ params }: PageProps) {
     registered_count: number; waitlisted_count: number; guest_coaches: string[];
   }[];
 
-  return <main className="community-theme min-h-screen bg-[#f7f5f0] px-3 py-2 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5">
+  return <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
     <div className="mx-auto max-w-5xl">
       <CommunityPageHeader communityId={communityId} communityName={community.name} section="Latihan bersama" title="Coaching Clinic" description="Sesi lintas komunitas bersama coach tamu." />
       {error && <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">Daftar klinik belum dapat dimuat. Muat ulang halaman untuk mencoba lagi.</p>}

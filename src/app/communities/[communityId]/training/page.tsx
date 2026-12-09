@@ -165,7 +165,7 @@ async function CommunityTrainingContent({ params }: PageProps) {
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
 
   return (
-    <main className="community-theme min-h-screen bg-[#f7f5f0] px-3 py-2 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5">
+    <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
       <div className="mx-auto max-w-5xl space-y-4">
         <CommunityPageHeader communityId={communityId} communityName={community.name} section={isStaff ? "Operasional komunitas" : "Untuk orang tua"} title="Jadwal Latihan" description={communityLocation || nearestTraining?.location || undefined} stickyBrand />
 

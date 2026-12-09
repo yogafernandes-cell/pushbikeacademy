@@ -85,7 +85,7 @@ async function CommunityAnnouncementsContent({
 
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto max-w-5xl space-y-6">
         <CommunityPageHeader communityId={communityId} communityName={community.name} section="Komunitas" title="Pengumuman" description="Informasi resmi untuk seluruh anggota atau kelas tertentu." />
 
         <AnnouncementsManager

@@ -283,7 +283,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
   }
 
   return (
-    <main className="community-theme min-h-screen bg-[#f7f5f0] px-3 py-2 text-[#1f2a23] dark:bg-background dark:text-foreground sm:px-6 sm:py-5">
+    <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
       <div className="mx-auto max-w-5xl">
         <CommunityPageHeader communityId={communityId} communityName={community.name} section={isStaff ? "Operasional komunitas" : "Untuk orang tua"} title="Progres Rider" description={selectedStudent ? `Perkembangan ${selectedStudent.name} dari hasil penilaian coach.` : "Lihat capaian keterampilan dan riwayat penilaian Rider."} />
         {!isStaff && selectedStudent && (
