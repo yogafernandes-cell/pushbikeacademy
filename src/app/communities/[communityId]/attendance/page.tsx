@@ -29,7 +29,9 @@ async function AttendanceContent({
 }) {
   const { communityId } = await params;
   const { supabase, community, canWrite } = await requireCommunityStaff(communityId);
-  const todayJakarta = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+  const nowDate = new Date();
+  const nowMs = nowDate.getTime();
+  const todayJakarta = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(nowDate);
   const todayStartIso = new Date(`${todayJakarta}T00:00:00+07:00`).toISOString();
 
   const [{ data: classes, error }, { data: trainings, error: trainingError }] = await Promise.all([
@@ -81,11 +83,19 @@ async function AttendanceContent({
           ) : trainings && trainings.length > 0 ? (
             <div className="grid gap-4">
               {trainings.map((training) => {
+                const startsMs = Date.parse(training.starts_at);
+                const isCheckinOpen = nowMs >= startsMs && nowMs < startsMs + 2 * 60 * 60 * 1000;
+                const isExpired = nowMs >= startsMs + 2 * 60 * 60 * 1000;
                 const formattedDate = new Intl.DateTimeFormat("id-ID", {
                   timeZone: "Asia/Jakarta",
                   weekday: "long",
                   day: "numeric",
                   month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }).format(new Date(training.starts_at));
+                const formattedTime = new Intl.DateTimeFormat("id-ID", {
+                  timeZone: "Asia/Jakarta",
                   hour: "2-digit",
                   minute: "2-digit",
                 }).format(new Date(training.starts_at));
@@ -98,14 +108,31 @@ async function AttendanceContent({
                           {formattedDate} WIB{training.location ? ` · ${training.location}` : ""}
                         </p>
                       </div>
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        isCheckinOpen
+                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                          : isExpired
+                            ? "bg-muted text-muted-foreground"
+                            : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100"
+                      }`}>
+                        {isCheckinOpen ? "QR Aktif" : isExpired ? "Ditutup" : "Belum dimulai"}
+                      </span>
                     </div>
-                    {canWrite && (
+                    {canWrite && isCheckinOpen ? (
                       <CommunityTrainingCheckinQr
                         communityId={communityId}
                         startsAt={training.starts_at}
                         trainingId={training.id}
                       />
-                    )}
+                    ) : canWrite && !isExpired ? (
+                      <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2.5 text-xs text-muted-foreground">
+                        Tombol QR absensi otomatis aktif saat latihan dimulai pukul {formattedTime} WIB (berlaku 2 jam).
+                      </p>
+                    ) : canWrite ? (
+                      <p className="mt-3 rounded-xl bg-muted/60 px-3 py-2.5 text-xs text-muted-foreground">
+                        Sesi check-in QR sudah ditutup (2 jam setelah jadwal mulai).
+                      </p>
+                    ) : null}
                   </article>
                 );
               })}
