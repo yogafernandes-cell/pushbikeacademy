@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
@@ -9,7 +9,6 @@ import { getSafeNextPath } from "@/lib/auth/redirect";
 export default function AuthCallbackPage() {
   const router = useRouter();
   const started = useRef(false);
-  const [message, setMessage] = useState("Memeriksa tautan undangan…");
 
   useEffect(() => {
     if (started.current) return;
@@ -84,7 +83,6 @@ export default function AuthCallbackPage() {
         router.replace(nextPath);
         router.refresh();
       } else {
-        setMessage("Tautan tidak berlaku atau sudah kedaluwarsa. Mengarahkan ke halaman masuk…");
         const error = flow === "google"
           ? "oauth_error"
           : flow === "invitation" ? "invitation_error" : "auth_callback";
@@ -97,7 +95,9 @@ export default function AuthCallbackPage() {
 
   return (
     <main className="community-theme flex min-h-screen items-center justify-center bg-background px-5 text-foreground">
-      <p aria-live="polite" className="text-sm text-muted-foreground">{message}</p>
+      <div aria-label="Memeriksa tautan undangan" className="size-10 animate-spin rounded-full border-4 border-muted border-t-primary" role="status">
+        <span className="sr-only">Memeriksa tautan undangan</span>
+      </div>
     </main>
   );
 }
