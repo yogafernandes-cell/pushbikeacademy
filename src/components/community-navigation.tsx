@@ -41,8 +41,8 @@ function NavLogoutButton({ mobile = false }: { mobile?: boolean }) {
       <button
         className={
           mobile
-            ? "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-destructive transition hover:bg-destructive/10 active:scale-[0.98] active:bg-destructive/15 disabled:opacity-60"
-            : "flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-destructive transition hover:bg-destructive/10 active:scale-[0.98] active:bg-destructive/15 disabled:opacity-60"
+            ? "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-destructive transition duration-200 hover:translate-x-1 hover:bg-destructive hover:text-white active:scale-[0.98] disabled:opacity-60"
+            : "flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-destructive transition duration-200 hover:translate-x-1 hover:bg-destructive hover:text-white active:scale-[0.98] disabled:opacity-60"
         }
         disabled={pending}
         type="submit"
@@ -211,8 +211,8 @@ export function CommunityNavigation({
       <Link
         aria-current={active ? "page" : undefined}
         className={mobile
-          ? `community-nav-item flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition active:scale-[0.98] active:bg-primary/15 ${selected ? "community-nav-item-active ring-1 ring-[var(--community-coral)]/25" : "text-foreground hover:bg-muted"}`
-          : `community-nav-item flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition active:scale-[0.98] active:bg-primary/15 ${selected ? "community-nav-item-active" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+          ? `community-nav-item flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-semibold transition duration-200 active:scale-[0.98] ${selected ? "community-nav-item-active ring-1 ring-[var(--community-coral)]/25 hover:translate-x-1 hover:bg-[#24402f] hover:text-white dark:hover:bg-[#2f5a41] dark:hover:text-white" : "text-foreground hover:translate-x-1 hover:bg-[#24402f] hover:text-white dark:hover:bg-[#2f5a41] dark:hover:text-white active:bg-primary/15"}`
+          : `community-nav-item flex min-h-10 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-semibold transition duration-200 active:scale-[0.98] ${selected ? "community-nav-item-active hover:translate-x-1 hover:bg-[#24402f] hover:text-white dark:hover:bg-[#2f5a41] dark:hover:text-white" : "text-muted-foreground hover:translate-x-1 hover:bg-[#24402f] hover:text-white dark:hover:bg-[#2f5a41] dark:hover:text-white active:bg-primary/15"}`}
         href={item.href}
         key={item.href}
         onClick={() => {

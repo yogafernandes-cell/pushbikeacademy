@@ -44,7 +44,7 @@ function PlatformLogoutButton() {
   return (
     <>
       <button
-        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-destructive transition hover:bg-destructive/15 active:scale-[0.98] active:bg-destructive/20 disabled:opacity-60"
+        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-destructive transition duration-200 hover:translate-x-1 hover:bg-destructive hover:text-white active:scale-[0.98] disabled:opacity-60"
         disabled={pending}
         type="submit"
       >
@@ -84,10 +84,10 @@ function SettingsLinks({
         return (
           <Link
             aria-current={isCurrent ? "page" : undefined}
-            className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition active:scale-[0.98] ${
+            className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition duration-200 active:scale-[0.98] ${
               selected
-                ? "community-nav-item-active font-semibold ring-1 ring-[var(--community-coral)]/25"
-                : "text-foreground hover:bg-[#24402f]/10 hover:text-foreground dark:hover:bg-[#2f5a41]/45 dark:hover:text-white active:bg-primary/15"
+                ? "community-nav-item-active font-semibold ring-1 ring-[var(--community-coral)]/25 hover:translate-x-1 hover:bg-[#24402f] hover:text-white dark:hover:bg-[#2f5a41] dark:hover:text-white"
+                : "text-foreground hover:translate-x-1 hover:bg-[#24402f] hover:text-white dark:hover:bg-[#2f5a41] dark:hover:text-white active:bg-primary/15"
             }`}
             href={item.href}
             key={item.href}
