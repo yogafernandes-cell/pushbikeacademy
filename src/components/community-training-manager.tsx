@@ -393,7 +393,7 @@ export function CommunityTrainingManager({
   }
 
   async function cancelTraining(training: TrainingEvent) {
-    if (!window.confirm(`Batalkan latihan “${training.title}”? Data RSVP akan tetap tersimpan.`)) return;
+    if (!window.confirm(`Batalkan latihan “${training.title}”? Data konfirmasi kehadiran akan tetap tersimpan.`)) return;
     setErrorMessage(null);
     setBusyKey(training.id);
     const supabase = createClient();
@@ -537,7 +537,7 @@ export function CommunityTrainingManager({
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#eee8de] pt-2 dark:border-border">
               <span className="text-xs text-muted-foreground">
                 {categories.length > 0 ? `${categories.join(" · ")} · ` : ""}
-                {`${attendingCount} RSVP ikut · ${presentCount} hadir · ${absentCount} Alpa · ${pendingScanCount} belum scan`}
+                {`${attendingCount} konfirmasi ikut · ${presentCount} hadir · ${absentCount} Alpa · ${pendingScanCount} belum scan`}
               </span>
               <div className="flex flex-wrap items-center gap-3">
                 {!history && !training.cancelledAt && (

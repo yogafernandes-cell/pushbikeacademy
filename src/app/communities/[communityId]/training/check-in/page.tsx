@@ -53,7 +53,7 @@ async function CommunityTrainingCheckinContent({ params, searchParams }: PagePro
   const first = rows[0];
 
   if (error || !first) {
-    return <CheckinMessage message="QR sudah berakhir atau tidak ada Rider tertaut yang RSVP Ikut untuk latihan ini." />;
+    return <CheckinMessage message="QR sudah berakhir atau tidak ada Rider tertaut yang mengonfirmasi Ikut untuk latihan ini." />;
   }
 
   return (

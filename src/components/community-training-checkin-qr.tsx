@@ -69,7 +69,7 @@ export function CommunityTrainingCheckinQr({
         <div className="min-w-0">
           <h3 className="text-sm font-semibold">Absensi otomatis lewat QR</h3>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Wali Rider yang RSVP Ikut scan QR. Kehadiran langsung tercatat; yang belum scan otomatis menjadi Alpa dua jam setelah jadwal mulai.
+            Wali Rider yang konfirmasi Ikut scan QR. Kehadiran langsung tercatat; yang belum scan otomatis menjadi Alpa dua jam setelah jadwal mulai.
           </p>
         </div>
         <button

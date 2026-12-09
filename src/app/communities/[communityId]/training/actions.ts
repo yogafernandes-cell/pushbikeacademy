@@ -37,7 +37,7 @@ export async function submitCommunityTrainingCheckin(code: string, studentId: st
   if (error) {
     return { ok: false as const, error: error.message.includes("kedaluwarsa")
       ? "QR latihan sudah kedaluwarsa. Kehadiran otomatis ditutup dua jam setelah jadwal mulai."
-      : "Kehadiran belum tercatat. Pastikan Rider tertaut ke akun Anda dan RSVP-nya Ikut." };
+      : "Kehadiran belum tercatat. Pastikan Rider tertaut ke akun Anda dan sudah konfirmasi Ikut." };
   }
   return { ok: true as const };
 }

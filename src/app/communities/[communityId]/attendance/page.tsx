@@ -140,7 +140,7 @@ async function AttendanceContent({
           ) : (
             <div className="rounded-2xl border border-dashed border-border bg-card p-6 text-center">
               <p className="font-medium">Belum ada jadwal latihan aktif hari ini atau mendatang</p>
-              <p className="mt-1 text-sm text-muted-foreground">Buat jadwal di menu Jadwal Latihan jika ingin memakai RSVP dan absensi QR jadwal.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Buat jadwal di menu Jadwal Latihan jika ingin memakai konfirmasi hadir dan absensi QR jadwal.</p>
             </div>
           )}
         </section>
