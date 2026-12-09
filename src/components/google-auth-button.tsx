@@ -35,7 +35,7 @@ export function GoogleAuthButton({ nextPath, mode }: { nextPath: string; mode: "
   return (
     <div className="mt-6 space-y-3">
       <button
-        className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#d9ded8] bg-white px-5 font-semibold text-[#17211e] transition hover:bg-[#f5f4ef] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#2e3d35] dark:bg-[#1b2420] dark:text-[#edf2ee] dark:hover:bg-[#222e28]"
+        className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#d9ded8] bg-white px-5 font-semibold text-[#17211e] transition hover:bg-[#f5f4ef] disabled:cursor-not-allowed disabled:opacity-60 dark:border-[#2e3d35] dark:bg-[#1b2420] dark:text-[#edf2ee] dark:hover:bg-[#222e28] pba-uiverse-btn"
         disabled={isSubmitting}
         onClick={startGoogleSignIn}
         type="button"

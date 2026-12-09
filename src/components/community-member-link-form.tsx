@@ -92,7 +92,7 @@ export function CommunityMemberLinkForm({ communityId, communityName, role, canW
 
   return (
     <>
-    <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setCreateOpen(true)} type="button">
+    <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setCreateOpen(true)} type="button">
       {isCoach ? "Tambah coach" : "Tautkan akun wali"}
     </button>
     <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title={title} description={isCoach ? "Undang coach atau tautkan akun yang sudah terdaftar." : "Tautkan akun wali yang sudah terdaftar ke komunitas ini."}>
@@ -183,7 +183,7 @@ export function CommunityMemberLinkForm({ communityId, communityName, role, canW
       )}
 
       <button
-        className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
         disabled={!canWrite || isSubmitting}
         type="submit"
       >

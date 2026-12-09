@@ -136,14 +136,14 @@ export function AssessmentManager({
       {/* Tab switcher */}
       <div className="flex flex-wrap gap-2">
         <button
-          className={`rounded-lg px-4 py-2 text-sm font-medium transition ${mode === "individual" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition ${mode === "individual" ? "bg-primary text-primary-foreground" : "hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
           onClick={() => setMode("individual")}
           type="button"
         >
           Per Rider
         </button>
         <button
-          className={`rounded-lg px-4 py-2 text-sm font-medium transition ${mode === "bulk" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition ${mode === "bulk" ? "bg-primary text-primary-foreground" : "hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
           onClick={() => setMode("bulk")}
           type="button"
         >
@@ -458,7 +458,7 @@ function AssessmentEntry({ communityId, student, indicator, userId, isAdmin, can
         )}
       </div>
 
-      {canWrite && <button className={`${buttonClassName} mt-5`} onClick={() => setFormOpen(true)} type="button">Catat penilaian</button>}
+      {canWrite && <button className={`${buttonClassName} mt-5 pba-uiverse-btn`} onClick={() => setFormOpen(true)} type="button">Catat penilaian</button>}
       {successMessage && <p aria-live="polite" className="mt-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{successMessage}</p>}
       <FormModal open={formOpen} onClose={() => setFormOpen(false)} title={editingResult ? "Koreksi penilaian" : "Catat penilaian"} description={`${student.name} · ${indicator.name}`}>
       <form className="p-1" onSubmit={handleSubmit}>
@@ -634,7 +634,7 @@ function StudentLevelUpdater({
           </select>
         </label>
         {canWrite && (
-          <button className={`${buttonClassName} w-full sm:w-auto`} disabled={isSaving} type="submit">
+          <button className={`${buttonClassName} w-full sm:w-auto pba-uiverse-btn`} disabled={isSaving} type="submit">
             {isSaving ? "Menyimpan…" : "Simpan level"}
           </button>
         )}
@@ -851,7 +851,7 @@ function BulkAssessmentForm({ communityId, classes, indicators, userId, canWrite
             </p>
           ) : configReady && canWrite ? (
             <>
-            <button className={`${buttonClassName} mt-4`} onClick={() => setFormOpen(true)} type="button">Input nilai Rider</button>
+            <button className={`${buttonClassName} mt-4 pba-uiverse-btn`} onClick={() => setFormOpen(true)} type="button">Input nilai Rider</button>
             {successMessage && <p aria-live="polite" className="mt-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{successMessage}</p>}
             <FormModal open={formOpen} onClose={() => setFormOpen(false)} title="Penilaian massal" description={`${selectedClass.name} · ${selectedIndicator.name}`}>
             <form className="p-1" onSubmit={handleBulkSave}>

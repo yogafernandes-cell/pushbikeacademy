@@ -104,7 +104,7 @@ export function AnnouncementsManager({
 
       {canWrite && (
         <>
-          <button className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90" onClick={() => setCreateOpen(true)} type="button">
+          <button className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 pba-uiverse-btn" onClick={() => setCreateOpen(true)} type="button">
             Buat pengumuman
           </button>
           <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Buat pengumuman" description="Tulis informasi untuk seluruh komunitas atau kelas tertentu.">
@@ -161,7 +161,7 @@ export function AnnouncementsManager({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-[#17211e] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337]"
+              className="rounded-xl bg-[#17211e] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337] pba-uiverse-btn pba-uiverse-btn-sm"
             >
               {saving ? "Mengirim..." : "Publikasikan Pengumuman"}
             </button>

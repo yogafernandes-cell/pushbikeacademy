@@ -53,7 +53,7 @@ export function CoachingClinicIndicatorEvaluations({
           <div><p className="text-sm font-bold">{indicator.title}</p>{indicator.details && <p className="text-xs text-muted-foreground">{indicator.details}</p>}</div>
           <label className="block space-y-1 text-xs font-semibold">Hasil indikator<select className={fieldClass} onChange={(event) => updateDraft(indicator.id, { levelIndex: event.target.value })} required value={draft.levelIndex}><option value="">Pilih tingkat</option>{indicator.rating_labels.map((label, index) => <option key={`${index}:${label}`} value={index + 1}>{label}</option>)}</select></label>
           <label className="block space-y-1 text-xs font-semibold">Catatan coach<textarea className={`${fieldClass} min-h-16 py-2`} maxLength={1000} onChange={(event) => updateDraft(indicator.id, { note: event.target.value })} value={draft.note} /></label>
-          <button className="min-h-9 rounded-lg bg-[#204b35] px-3 text-xs font-bold text-white disabled:opacity-50" disabled={busy || !draft.levelIndex} type="submit">Simpan hasil indikator</button>
+          <button className="min-h-9 rounded-lg bg-[#204b35] px-3 text-xs font-bold text-white disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm" disabled={busy || !draft.levelIndex} type="submit">Simpan hasil indikator</button>
         </form>;
       })}
     </div>)}

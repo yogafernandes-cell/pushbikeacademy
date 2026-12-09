@@ -244,7 +244,7 @@ export function CommunitySettingsForm({
         </p>
 
         <button
-          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#f4c66f] px-4 text-sm font-extrabold text-[#26382c] transition hover:bg-[#ffda8c]"
+          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#f4c66f] px-4 text-sm font-extrabold text-[#26382c] transition hover:bg-[#ffda8c] pba-uiverse-btn"
           onClick={() => setInfoModalOpen(true)}
           type="button"
         >
@@ -324,7 +324,7 @@ export function CommunitySettingsForm({
               aria-label="Aktifkan pengingat iuran otomatis"
               className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${
                 reminderEnabled ? "bg-[#2f855a]" : "bg-muted"
-              }`}
+              } pba-uiverse-btn`}
               disabled={!canWrite || isSavingBilling}
               onClick={() => setReminderEnabled((prev) => !prev)}
               role="switch"
@@ -356,12 +356,12 @@ export function CommunitySettingsForm({
           if (!window.confirm("Arsipkan komunitas ini? Semua anggota kehilangan akses, tetapi semua data tetap tersimpan.")) event.preventDefault();
         }}>
           <input name="communityId" type="hidden" value={communityId} />
-          <button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-destructive/40 px-4 text-xs font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-60" disabled={isArchiving} type="submit">
+          <button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-destructive/40 px-4 text-xs font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger" disabled={isArchiving} type="submit">
             {isArchiving ? "Mengarsipkan…" : "Arsipkan komunitas"}
           </button>
         </form>
         {archiveState.message && <p aria-live="polite" className={`mt-3 rounded-xl px-4 py-3 text-sm ${archiveState.ok ? "bg-emerald-50 text-emerald-900" : "bg-destructive/10 text-destructive"}`}>{archiveState.message}</p>}
-        {archiveState.ok && <button className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground shadow-sm transition hover:border-primary/40 hover:bg-muted" onClick={() => router.push("/dashboard")} type="button"><ArrowLeft aria-hidden="true" size={15} />Kembali ke dashboard</button>}
+        {archiveState.ok && <button className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground shadow-sm transition hover:border-primary/40 hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => router.push("/dashboard")} type="button"><ArrowLeft aria-hidden="true" size={15} />Kembali ke dashboard</button>}
       </section>
 
       {/* Modal Ubah Info Komunitas */}
@@ -409,10 +409,10 @@ export function CommunitySettingsForm({
             <input autoComplete="street-address" className={inputClass} disabled={!canWrite || isSaving} maxLength={200} name="trainingLocation" defaultValue={trainingLocation} />
           </label>
           <div className="flex flex-wrap gap-2 pt-2">
-            <button className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60" disabled={!canWrite || isSaving || isUploading} type="submit">
+            <button className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60 pba-uiverse-btn" disabled={!canWrite || isSaving || isUploading} type="submit">
               {isUploading ? "Mengunggah logo…" : isSaving ? "Menyimpan…" : "Simpan pengaturan"}
             </button>
-            <button className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted" onClick={() => setInfoModalOpen(false)} type="button">
+            <button className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted pba-uiverse-btn" onClick={() => setInfoModalOpen(false)} type="button">
               Batal
             </button>
           </div>
@@ -455,10 +455,10 @@ export function CommunitySettingsForm({
             />
           </label>
           <div className="flex flex-wrap gap-2 pt-2">
-            <button className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60" disabled={!canWrite || isSavingBilling} type="submit">
+            <button className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60 pba-uiverse-btn" disabled={!canWrite || isSavingBilling} type="submit">
               {isSavingBilling ? "Menyimpan…" : "Simpan nominal"}
             </button>
-            <button className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted" onClick={() => setBillingModalOpen(false)} type="button">
+            <button className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold hover:bg-muted pba-uiverse-btn" onClick={() => setBillingModalOpen(false)} type="button">
               Batal
             </button>
           </div>

@@ -68,7 +68,7 @@ export function MemberControls({ communityId, member, canWrite, canRevoke, servi
               <input name="communityId" type="hidden" value={communityId} />
               <input name="userId" type="hidden" value={member.userId} />
               <input name="role" type="hidden" value={member.role} />
-              <button className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-border px-3 py-2 text-sm font-medium transition hover:bg-muted disabled:opacity-60" disabled={!canWrite || isResending} type="submit">
+              <button className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-border px-3 py-2 text-sm font-medium transition hover:bg-muted disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm" disabled={!canWrite || isResending} type="submit">
                 {isResending ? "Mengirim…" : "Kirim tautan baru"}
               </button>
             </form>
@@ -85,7 +85,7 @@ export function MemberControls({ communityId, member, canWrite, canRevoke, servi
             <input name="communityId" type="hidden" value={communityId} />
             <input name="userId" type="hidden" value={member.userId} />
             <input name="role" type="hidden" value={member.role} />
-            <button className="inline-flex min-h-10 w-full items-center justify-center rounded-xl px-3 py-2 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50" disabled={!canWrite || !canRevoke || isRevoking} title={!canRevoke ? "Tidak dapat mencabut akses sendiri atau admin terakhir." : undefined} type="submit">
+            <button className="inline-flex min-h-10 w-full items-center justify-center rounded-xl px-3 py-2 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger" disabled={!canWrite || !canRevoke || isRevoking} title={!canRevoke ? "Tidak dapat mencabut akses sendiri atau admin terakhir." : undefined} type="submit">
               {isRevoking ? "Memproses…" : canRevoke ? "Cabut akses" : "Akses dipertahankan"}
             </button>
           </form>

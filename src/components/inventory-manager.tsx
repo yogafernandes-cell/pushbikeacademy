@@ -268,21 +268,21 @@ export function InventoryManager({
     <div className="mt-6 space-y-6">
       <div className="flex flex-wrap gap-2">
         <button
-          className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${tab === "items" ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-muted"}`}
+          className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${tab === "items" ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
           onClick={() => setTab("items")}
           type="button"
         >
           Stok Alat ({items.length})
         </button>
         <button
-          className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${tab === "loans" ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-muted"}`}
+          className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${tab === "loans" ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
           onClick={() => setTab("loans")}
           type="button"
         >
           Pinjaman Rider ({loans.filter((l) => !l.returnedAt).length} aktif)
         </button>
         <button
-          className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${tab === "community-borrowed" ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-muted"}`}
+          className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${tab === "community-borrowed" ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
           onClick={() => setTab("community-borrowed")}
           type="button"
         >
@@ -297,7 +297,7 @@ export function InventoryManager({
         <>
           {canWrite && (
             <>
-            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setCreateOpen(true)} type="button">Tambah alat</button>
+            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setCreateOpen(true)} type="button">Tambah alat</button>
             <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Tambah alat inventaris">
             {error && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
             <form className="p-1" onSubmit={handleAddItem}>
@@ -322,7 +322,7 @@ export function InventoryManager({
                   <input className="h-11 rounded-xl border border-input bg-background px-3" maxLength={200} onChange={(e) => setNotes(e.target.value)} value={notes} />
                 </label>
               </div>
-              <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto" disabled={isSaving} type="submit">
+              <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto pba-uiverse-btn" disabled={isSaving} type="submit">
                 {isSaving ? "Menyimpan…" : "Tambah alat"}
               </button>
             </form>
@@ -352,7 +352,7 @@ export function InventoryManager({
                     </div>
                     {canWrite && (
                       <button
-                        className="min-h-9 rounded-lg px-3 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-60"
+                        className="min-h-9 rounded-lg px-3 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger"
                         disabled={busyId === item.id}
                         onClick={() => deleteItem(item)}
                         type="button"
@@ -370,7 +370,7 @@ export function InventoryManager({
         <>
           {canWrite && items.length > 0 && (
             <>
-            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setCreateOpen(true)} type="button">Catat peminjaman alat</button>
+            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setCreateOpen(true)} type="button">Catat peminjaman alat</button>
             <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Catat peminjaman alat">
             {error && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
             <form className="p-1" onSubmit={handleAddLoan}>
@@ -404,7 +404,7 @@ export function InventoryManager({
                   <input className="h-11 rounded-xl border border-input bg-background px-3" maxLength={200} onChange={(e) => setLoanNotes(e.target.value)} value={loanNotes} />
                 </label>
               </div>
-              <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto" disabled={isSaving} type="submit">
+              <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto pba-uiverse-btn" disabled={isSaving} type="submit">
                 {isSaving ? "Menyimpan…" : "Catat pinjaman"}
               </button>
             </form>
@@ -433,7 +433,7 @@ export function InventoryManager({
                   </div>
                   {canWrite && !loan.returnedAt && (
                     <button
-                      className="min-h-10 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground disabled:opacity-60"
+                      className="min-h-10 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
                       disabled={busyId === loan.id}
                       onClick={() => markReturned(loan.id)}
                       type="button"
@@ -450,7 +450,7 @@ export function InventoryManager({
         <>
           {canWrite && (
             <>
-            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground" onClick={() => setCreateOpen(true)} type="button">Catat barang pinjaman</button>
+            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setCreateOpen(true)} type="button">Catat barang pinjaman</button>
             <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Catat barang pinjaman komunitas">
             {error && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
             <form className="p-1" onSubmit={handleAddCommunityBorrowedItem}>
@@ -478,7 +478,7 @@ export function InventoryManager({
                   <input className="h-11 rounded-xl border border-input bg-background px-3" maxLength={200} onChange={(e) => setBorrowedItemNotes(e.target.value)} value={borrowedItemNotes} />
                 </label>
               </div>
-              <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto" disabled={isSaving} type="submit">
+              <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto pba-uiverse-btn" disabled={isSaving} type="submit">
                 {isSaving ? "Menyimpan…" : "Catat barang"}
               </button>
             </form>
@@ -508,7 +508,7 @@ export function InventoryManager({
                   </div>
                   {canWrite && !item.returnedDate && (
                     <button
-                      className="min-h-10 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground disabled:opacity-60"
+                      className="min-h-10 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
                       disabled={busyId === item.id}
                       onClick={() => markCommunityItemReturned(item.id)}
                       type="button"

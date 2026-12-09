@@ -152,7 +152,7 @@ export function PlatformBillingManager({
 
         {error && <p className="mt-3 rounded-xl bg-destructive/10 px-3 py-2.5 text-xs text-destructive">{error}</p>}
         {success && <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{success}</p>}
-        <button className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#f5c766] px-5 text-sm font-bold text-[#263a2e] disabled:opacity-60 sm:w-auto" disabled={isSaving || communities.length === 0} type="submit">
+        <button className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#f5c766] px-5 text-sm font-bold text-[#263a2e] disabled:opacity-60 sm:w-auto pba-uiverse-btn pba-uiverse-btn-sm" disabled={isSaving || communities.length === 0} type="submit">
           <CreditCard className="size-4" />{isSaving ? "Menyimpan…" : "Simpan pembayaran"}
         </button>
       </form>

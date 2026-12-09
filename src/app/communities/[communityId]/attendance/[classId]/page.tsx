@@ -132,7 +132,7 @@ async function ClassAttendanceContent({ params, searchParams }: PageProps) {
             Tanggal pertemuan
             <input className="h-11 rounded-xl border border-input bg-background px-3" defaultValue={selectedDate} name="date" required type="date" />
           </label>
-          <button className="h-11 rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted" type="submit">
+          <button className="h-11 rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted pba-uiverse-btn" type="submit">
             Tampilkan
           </button>
         </form>

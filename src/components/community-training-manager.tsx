@@ -497,7 +497,7 @@ export function CommunityTrainingManager({
                   <button className="text-xs font-bold text-[#af3017] hover:underline dark:text-[#e8593c]" onClick={() => shareToWhatsApp(training)} type="button">Ingatkan</button>
                 )}
                 {canWrite && !history && !training.cancelledAt && (
-                  <button className="text-xs font-bold text-muted-foreground hover:text-destructive disabled:opacity-50" disabled={busyKey === training.id} onClick={() => void cancelTraining(training)} type="button">Batalkan</button>
+                  <button className="text-xs font-bold text-muted-foreground hover:text-destructive disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger" disabled={busyKey === training.id} onClick={() => void cancelTraining(training)} type="button">Batalkan</button>
                 )}
               </div>
             </div>
@@ -625,7 +625,7 @@ export function CommunityTrainingManager({
         )}
         <div className="mt-3 grid grid-cols-2 gap-2">
           {isStaff && canWrite ? (
-            <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4c66d] px-3 text-sm font-bold text-[#352711] transition hover:brightness-95" onClick={() => { setErrorMessage(null); setCreateOpen(true); }} type="button">
+            <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4c66d] px-3 text-sm font-bold text-[#352711] transition hover:brightness-95 pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => { setErrorMessage(null); setCreateOpen(true); }} type="button">
               <PlusCircle aria-hidden="true" size={16} /> Buat Jadwal
             </button>
           ) : (
@@ -640,7 +640,7 @@ export function CommunityTrainingManager({
               <MapPin aria-hidden="true" size={16} /> Buka Lokasi <ExternalLink aria-hidden="true" size={14} />
             </a>
           ) : (
-            <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white/70 px-3 text-sm font-semibold text-[#1f2a23]/65" disabled type="button">
+            <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white/70 px-3 text-sm font-semibold text-[#1f2a23]/65 pba-uiverse-btn pba-uiverse-btn-sm" disabled type="button">
               <MapPin aria-hidden="true" size={16} /> Lokasi belum diatur
             </button>
           )}
@@ -679,7 +679,7 @@ export function CommunityTrainingManager({
                 <p className="mt-1 text-sm leading-5 text-muted-foreground">{isStaff ? "Buat jadwal latihan supaya Rider dan wali dapat bersiap." : "Jadwal latihan komunitas akan ditampilkan di sini."}</p>
               </div>
             </div>
-            {isStaff && canWrite && <button className="mt-4 min-h-11 rounded-xl bg-[#f4c66d] px-4 text-sm font-bold text-[#352711]" onClick={() => { setErrorMessage(null); setCreateOpen(true); }} type="button">Buat Jadwal</button>}
+            {isStaff && canWrite && <button className="mt-4 min-h-11 rounded-xl bg-[#f4c66d] px-4 text-sm font-bold text-[#352711] pba-uiverse-btn" onClick={() => { setErrorMessage(null); setCreateOpen(true); }} type="button">Buat Jadwal</button>}
           </div>
         )}
       </section>
@@ -728,7 +728,7 @@ export function CommunityTrainingManager({
               <textarea className="min-h-24 rounded-xl border border-input bg-background px-3 py-2" maxLength={2000} onChange={(event) => setDetails(event.target.value)} value={details} />
             </label>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-              <button className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-50" disabled={busyKey === "create"} type="submit">{busyKey === "create" ? "Menyimpan…" : "Buat latihan"}</button>
+              <button className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-50 pba-uiverse-btn" disabled={busyKey === "create"} type="submit">{busyKey === "create" ? "Menyimpan…" : "Buat latihan"}</button>
               <p className="text-xs text-muted-foreground">Setelah dibuat, undangan dapat dibagikan ke grup WhatsApp wali.</p>
             </div>
           </form>

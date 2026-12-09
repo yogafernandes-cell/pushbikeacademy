@@ -116,7 +116,7 @@ export function RaceResultsManager({
       )}
 
       <section>
-        <button className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90" disabled={students.length === 0} onClick={() => setCreateOpen(true)} type="button">
+        <button className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 pba-uiverse-btn" disabled={students.length === 0} onClick={() => setCreateOpen(true)} type="button">
           Catat hasil lomba
         </button>
         <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Catat hasil lomba Rider" description="Simpan hasil lomba pada riwayat Rider.">
@@ -212,7 +212,7 @@ export function RaceResultsManager({
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-xl bg-[#17211e] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337]"
+                className="rounded-xl bg-[#17211e] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337] pba-uiverse-btn pba-uiverse-btn-sm"
               >
                 {saving ? "Menyimpan..." : "Simpan Hasil Lomba"}
               </button>

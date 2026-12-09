@@ -95,12 +95,12 @@ export function CoachingClinicRegistration({ clinic, childProfiles, checkedAt }:
         if (!child) return null;
         return <div className="flex flex-col gap-3 rounded-xl border border-[#e8e2d8] p-4 sm:flex-row sm:items-center sm:justify-between" key={child.id}>
           <div><p className="font-bold">{child.full_name}</p><p className="text-sm text-muted-foreground">{registration.status === "registered" ? "Terdaftar" : "Daftar tunggu"}{registration.attendance_status ? ` · ${registration.attendance_status === "present" ? "Hadir" : "Tidak hadir"}` : ""}</p></div>
-          {registrationOpen && <button className="min-h-10 rounded-xl border border-[#ded8cc] px-4 text-sm font-bold text-red-700 disabled:opacity-50" disabled={busyChildId === child.id} onClick={() => void cancel(child.id)} type="button">{busyChildId === child.id ? "Memproses…" : "Batalkan"}</button>}
+          {registrationOpen && <button className="min-h-10 rounded-xl border border-[#ded8cc] px-4 text-sm font-bold text-red-700 disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger" disabled={busyChildId === child.id} onClick={() => void cancel(child.id)} type="button">{busyChildId === child.id ? "Memproses…" : "Batalkan"}</button>}
         </div>;
       })}</div>}
       {childProfiles.length === 0 ? <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Belum ada profil anak. Tambahkan profil Rider melalui <Link className="font-bold underline" href="/children">Profil Anak</Link> sebelum mendaftar.</p> : registrationOpen && <div className="mt-5 flex flex-col gap-3 sm:flex-row">
         <select aria-label="Pilih profil anak" className="min-h-11 flex-1 rounded-xl border border-[#ddd8cd] bg-[#fbfaf7] px-3 text-sm dark:border-border dark:bg-background" onChange={(event) => setSelectedChild(event.target.value)} value={selectedChild}><option value="">Pilih Rider…</option>{childProfiles.filter((child) => !currentByChild.has(child.id)).map((child) => <option key={child.id} value={child.id}>{child.full_name}</option>)}</select>
-        <button className="min-h-11 rounded-xl bg-[#204b35] px-5 text-sm font-bold text-white disabled:opacity-50" disabled={!selectedChild || Boolean(busyChildId)} onClick={() => void register()} type="button">{busyChildId ? "Mendaftarkan…" : "Daftarkan Rider"}</button>
+        <button className="min-h-11 rounded-xl bg-[#204b35] px-5 text-sm font-bold text-white disabled:opacity-50 pba-uiverse-btn" disabled={!selectedChild || Boolean(busyChildId)} onClick={() => void register()} type="button">{busyChildId ? "Mendaftarkan…" : "Daftarkan Rider"}</button>
       </div>}
     </section>
   </div>;

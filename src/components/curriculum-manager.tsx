@@ -472,7 +472,7 @@ function TemplateCopyForm({
     <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
       <h2 className="font-semibold">Salin template platform</h2>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">Level, skill, dan indikator tersalin ke kurikulum ini sebagai data komunitas yang bisa diedit.</p>
-      <button className={`${secondaryButtonClassName} mt-4`} disabled={!canWrite || !selectedTemplate} onClick={() => setFormOpen(true)} type="button">Salin template</button>
+      <button className={`${secondaryButtonClassName} mt-4 pba-uiverse-btn`} disabled={!canWrite || !selectedTemplate} onClick={() => setFormOpen(true)} type="button">Salin template</button>
       <FormModal open={formOpen} onClose={() => setFormOpen(false)} title="Salin template platform" description="Pilih template untuk disalin ke kurikulum komunitas.">
       <div className="mt-4 flex flex-col gap-3 sm:flex-row">
         <select className={inputClassName} disabled={!canWrite || isCopying} onChange={(event) => setTemplateId(event.target.value)} value={templateId}>
@@ -530,7 +530,7 @@ function CurriculumPackageForm({ communityId, curriculum, onSaved }: { community
     <form className="rounded-2xl border border-border bg-card p-5 sm:p-6" onSubmit={handleSubmit}>
       <h2 className="font-semibold">{curriculum ? curriculum.name : "Buat kurikulum sendiri"}</h2>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">Mulai dari kurikulum kosong. Template hanya pilihan dan bisa ditambahkan nanti.</p>
-      <button className={`${secondaryButtonClassName} mt-4`} onClick={() => setFormOpen(true)} type="button">{curriculum ? "Ubah nama kurikulum" : "Buat kurikulum"}</button>
+      <button className={`${secondaryButtonClassName} mt-4 pba-uiverse-btn`} onClick={() => setFormOpen(true)} type="button">{curriculum ? "Ubah nama kurikulum" : "Buat kurikulum"}</button>
       <FormModal open={formOpen} onClose={() => setFormOpen(false)} title={curriculum ? "Ubah nama kurikulum" : "Buat kurikulum"} description="Mulai dari kurikulum kosong. Template bisa ditambahkan setelahnya.">
         <div className="mt-3 flex flex-col gap-3 sm:flex-row">
           <label className="sr-only" htmlFor="community-curriculum-name">Nama kurikulum</label>
@@ -923,7 +923,7 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
                       </div>
 
                       {canWrite && <>
-                        <button className={`${secondaryButtonClassName} mt-3`} onClick={() => setIndicatorCreateOpenId(skill.id)} type="button">Tambah indikator</button>
+                        <button className={`${secondaryButtonClassName} mt-3 pba-uiverse-btn`} onClick={() => setIndicatorCreateOpenId(skill.id)} type="button">Tambah indikator</button>
                         <FormModal open={indicatorCreateOpenId === skill.id} onClose={() => setIndicatorCreateOpenId(null)} title="Tambah indikator">
                           <IndicatorForm canWrite={canWrite} communityId={communityId} nextOrder={nextSortOrder(skill.indicators)} onSaved={saved} skillId={skill.id} />
                         </FormModal>
@@ -933,7 +933,7 @@ export function CurriculumManager({ communityId, levels, canWrite, templates = [
                 </div>
 
                 {canWrite && <>
-                  <button className={`${secondaryButtonClassName} mt-4`} onClick={() => setSkillCreateOpenId(level.id)} type="button">Tambah skill</button>
+                  <button className={`${secondaryButtonClassName} mt-4 pba-uiverse-btn`} onClick={() => setSkillCreateOpenId(level.id)} type="button">Tambah skill</button>
                   <FormModal open={skillCreateOpenId === level.id} onClose={() => setSkillCreateOpenId(null)} title="Tambah skill">
                     <SkillForm canWrite={canWrite} communityId={communityId} levelId={level.id} nextOrder={nextSortOrder(level.skills)} onSaved={saved} />
                   </FormModal>

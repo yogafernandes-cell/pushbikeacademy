@@ -98,7 +98,7 @@ export function RaceEventsManager({
 
       {canWrite && (
         <>
-        <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90" onClick={() => setCreateOpen(true)} type="button">
+        <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setCreateOpen(true)} type="button">
           Tambah agenda lomba
         </button>
         <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Tambah agenda lomba" description="Bagikan tanggal dan informasi lomba kepada wali Rider.">
@@ -130,7 +130,7 @@ export function RaceEventsManager({
             </label>
           </div>
           {error && <p className="mt-3 rounded-xl bg-destructive/10 px-4 py-2 text-sm text-destructive">{error}</p>}
-          <button className="mt-4 min-h-10 w-full rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto" disabled={isSaving} type="submit">
+          <button className="mt-4 min-h-10 w-full rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto pba-uiverse-btn pba-uiverse-btn-sm" disabled={isSaving} type="submit">
             {isSaving ? "Menyimpan…" : "Tambah agenda lomba"}
           </button>
         </form>
@@ -162,7 +162,7 @@ export function RaceEventsManager({
               </div>
               {canWrite && (
                 <button
-                  className="min-h-9 rounded-lg px-3 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-60"
+                  className="min-h-9 rounded-lg px-3 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger"
                   disabled={deletingId === ev.id}
                   onClick={() => handleDelete(ev)}
                   type="button"

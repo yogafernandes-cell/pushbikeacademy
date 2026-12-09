@@ -167,12 +167,12 @@ export function CoachingClinicAssessmentSetup({
           <label className="space-y-1 text-sm font-semibold">Petunjuk penilaian<input className={inputClass} disabled={!editable} maxLength={1000} onChange={(event) => updateIndicator(material.key, indicator.key, { details: event.target.value })} value={indicator.details} /></label>
           <label className="space-y-1 text-sm font-semibold sm:col-span-2">Pilihan tingkat penilaian <span className="font-normal text-muted-foreground">(satu pilihan per baris, urut dari awal ke mahir)</span><textarea className={`${inputClass} min-h-24 py-2`} disabled={!editable} maxLength={404} onChange={(event) => updateIndicator(material.key, indicator.key, { ratingLabels: event.target.value })} value={indicator.ratingLabels} /></label>
         </div>)}
-          <button className="min-h-9 rounded-lg border border-[#d9ded8] px-3 text-xs font-bold disabled:opacity-50" disabled={!editable || material.indicators.length >= 12} onClick={() => updateMaterial(material.key, { indicators: [...material.indicators, newIndicator()] })} type="button">Tambah indikator</button>
+          <button className="min-h-9 rounded-lg border border-[#d9ded8] px-3 text-xs font-bold disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm" disabled={!editable || material.indicators.length >= 12} onClick={() => updateMaterial(material.key, { indicators: [...material.indicators, newIndicator()] })} type="button">Tambah indikator</button>
         </div>
       </article>)}</div>
       <div className="flex flex-wrap gap-2">
-        <button className="min-h-10 rounded-xl border border-[#d9ded8] bg-white px-4 text-sm font-bold disabled:opacity-50 dark:bg-card" disabled={!editable || materials.length >= 12} onClick={() => setMaterials((current) => [...current, newMaterial()])} type="button">Tambah materi</button>
-        {editable && <button className="min-h-10 rounded-xl bg-[#204b35] px-4 text-sm font-bold text-white disabled:opacity-50" disabled={saving} onClick={() => void saveTemplate()} type="button">{saving ? "Menyimpan…" : "Simpan materi dan indikator"}</button>}
+        <button className="min-h-10 rounded-xl border border-[#d9ded8] bg-white px-4 text-sm font-bold disabled:opacity-50 dark:bg-card pba-uiverse-btn pba-uiverse-btn-sm" disabled={!editable || materials.length >= 12} onClick={() => setMaterials((current) => [...current, newMaterial()])} type="button">Tambah materi</button>
+        {editable && <button className="min-h-10 rounded-xl bg-[#204b35] px-4 text-sm font-bold text-white disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm" disabled={saving} onClick={() => void saveTemplate()} type="button">{saving ? "Menyimpan…" : "Simpan materi dan indikator"}</button>}
       </div>
     </>}
   </section>;

@@ -150,7 +150,7 @@ export function AttendanceManager({
           </p>
         </div>
         <button
-          className="h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+          className="h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn"
           disabled={!canWrite || isSaving || students.length === 0 || (!sessionId && markedCount === 0 && !sessionNotes.trim())}
           onClick={saveAttendance}
           type="button"

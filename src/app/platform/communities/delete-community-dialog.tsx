@@ -41,7 +41,7 @@ export function DeleteCommunityDialog({ communityId, communityName }: { communit
   return (
     <>
       <button
-        className="min-h-10 w-full rounded-xl border border-destructive/40 px-4 text-sm font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-60 sm:w-auto"
+        className="min-h-10 w-full rounded-xl border border-destructive/40 px-4 text-sm font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-60 sm:w-auto pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger"
         onClick={() => setIsOpen(true)}
         type="button"
       >
@@ -92,7 +92,7 @@ export function DeleteCommunityDialog({ communityId, communityName }: { communit
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
-              className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold transition hover:bg-muted disabled:opacity-60"
+              className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold transition hover:bg-muted disabled:opacity-60 pba-uiverse-btn"
               disabled={pending}
               onClick={closeDialog}
               type="button"
@@ -100,7 +100,7 @@ export function DeleteCommunityDialog({ communityId, communityName }: { communit
               Batal
             </button>
             <button
-              className="min-h-11 rounded-xl bg-destructive px-4 text-sm font-bold text-destructive-foreground transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-11 rounded-xl bg-destructive px-4 text-sm font-bold text-destructive-foreground transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-danger"
               disabled={pending || confirmationName !== communityName}
               type="submit"
             >

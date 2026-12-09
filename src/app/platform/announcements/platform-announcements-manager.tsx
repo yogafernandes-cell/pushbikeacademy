@@ -94,7 +94,7 @@ export function PlatformAnnouncementsManager({
           </label>
         </div>
         {error && <p className="mt-3 rounded-xl bg-destructive/10 px-4 py-2.5 text-sm text-destructive">{error}</p>}
-        <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto" disabled={isSaving} type="submit">
+        <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto pba-uiverse-btn" disabled={isSaving} type="submit">
           {isSaving ? "Menyimpan…" : "Terbitkan pengumuman"}
         </button>
       </form>
@@ -113,7 +113,7 @@ export function PlatformAnnouncementsManager({
               </div>
               <div className="flex gap-2">
                 <button
-                  className="min-h-9 rounded-lg border border-border px-3 text-xs font-medium hover:bg-muted disabled:opacity-60"
+                  className="min-h-9 rounded-lg border border-border px-3 text-xs font-medium hover:bg-muted disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
                   disabled={busyId === item.id}
                   onClick={() => toggleActive(item)}
                   type="button"
@@ -121,7 +121,7 @@ export function PlatformAnnouncementsManager({
                   {item.isActive ? "Nonaktifkan" : "Aktifkan"}
                 </button>
                 <button
-                  className="min-h-9 rounded-lg px-3 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-60"
+                  className="min-h-9 rounded-lg px-3 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger"
                   disabled={busyId === item.id}
                   onClick={() => remove(item)}
                   type="button"

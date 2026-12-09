@@ -121,7 +121,7 @@ export function PlanRequestForm({
         Total dihitung dari harga bulanan dikali durasi, tanpa diskon tambahan. Paket yang sama dapat dipilih untuk memperpanjang langganan. Setelah permintaan dikirim, Super Admin akan menghubungi Anda untuk konfirmasi pembayaran manual sebelum paket diaktifkan.
       </div>
       <button
-        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60 pba-uiverse-btn"
         disabled={!selectedPlan || pending || hasPending}
         type="submit"
       >

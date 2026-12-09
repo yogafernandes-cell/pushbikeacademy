@@ -828,7 +828,7 @@ async function CommunityContent({
             <div className="flex shrink-0 items-center gap-2">
               <ThemeToggle />
               <form action={signOut}>
-                <button aria-label="Keluar dari akun" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#e9e1d5] px-2.5 text-xs font-bold text-[#39463d] transition hover:bg-[#f3f0e9] dark:border-border dark:text-foreground dark:hover:bg-muted" type="submit">
+                <button aria-label="Keluar dari akun" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#e9e1d5] px-2.5 text-xs font-bold text-[#39463d] transition hover:bg-[#f3f0e9] dark:border-border dark:text-foreground dark:hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" type="submit">
                   <LogOut aria-hidden="true" size={15} />
                   <span>Keluar</span>
                 </button>

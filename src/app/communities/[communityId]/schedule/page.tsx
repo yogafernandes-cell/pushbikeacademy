@@ -125,7 +125,7 @@ async function ParentScheduleContent({ params, searchParams }: PageProps) {
                   {students.map((student) => <option key={student.id} value={student.id}>{student.name}{student.is_active ? "" : " · Nonaktif"}</option>)}
                 </select>
               </label>
-              <button className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground" type="submit">Tampilkan</button>
+              <button className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground pba-uiverse-btn" type="submit">Tampilkan</button>
             </form>
 
             {selectedStudent && (

@@ -247,7 +247,7 @@ export function ClassRegistrationForm({
       <button
         type="submit"
         disabled={submitting}
-        className="w-full rounded-xl bg-[#17211e] px-5 py-3 text-sm font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337]"
+        className="w-full rounded-xl bg-[#17211e] px-5 py-3 text-sm font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337] pba-uiverse-btn"
       >
         {submitting ? "Mengirim pendaftaran..." : "Kirim Pendaftaran"}
       </button>

@@ -73,7 +73,7 @@ export function CommunityTrainingCheckinQr({
           </p>
         </div>
         <button
-          className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
           disabled={isCreating}
           onClick={showQr}
           type="button"
@@ -93,7 +93,7 @@ export function CommunityTrainingCheckinQr({
               minute: "2-digit",
             })} WIB.
           </p>
-          <button className="min-h-10 rounded-lg border border-border px-3 text-xs font-medium hover:bg-muted" onClick={copyLink} type="button">
+          <button className="min-h-10 rounded-lg border border-border px-3 text-xs font-medium hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" onClick={copyLink} type="button">
             Salin tautan cadangan
           </button>
         </div>

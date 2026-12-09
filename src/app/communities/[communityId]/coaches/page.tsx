@@ -163,7 +163,7 @@ async function CoachesSummaryContent({
             />
           </label>
           <button
-            className="h-10 rounded-xl bg-[#17211e] px-4 text-sm font-medium text-white transition hover:opacity-85 dark:bg-[#edf2ee] dark:text-[#17211e]"
+            className="h-10 rounded-xl bg-[#17211e] px-4 text-sm font-medium text-white transition hover:opacity-85 dark:bg-[#edf2ee] dark:text-[#17211e] pba-uiverse-btn pba-uiverse-btn-sm"
             type="submit"
           >
             Tampilkan

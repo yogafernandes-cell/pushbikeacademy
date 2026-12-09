@@ -311,7 +311,7 @@ export function InvoiceManager({
       {isAdmin && canWrite && (
         <>
         <button
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 pba-uiverse-btn"
           id="add-invoice"
           onClick={() => setCreateOpen(true)}
           type="button"
@@ -323,14 +323,14 @@ export function InvoiceManager({
           {errorMessage && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
           <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
             <button
-              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${tab === "single" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${tab === "single" ? "bg-primary text-primary-foreground" : "hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
               onClick={() => setTab("single")}
               type="button"
             >
               Tagihan satu Rider
             </button>
             <button
-              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${tab === "bulk" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${tab === "bulk" ? "bg-primary text-primary-foreground" : "hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
               onClick={() => setTab("bulk")}
               type="button"
             >
@@ -400,7 +400,7 @@ export function InvoiceManager({
               )}
 
               <button
-                className="mt-5 h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-5 h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn"
                 disabled={isCreating || students.length === 0}
                 type="submit"
               >
@@ -431,7 +431,7 @@ export function InvoiceManager({
           </div>
           {isAdmin && invoices.length > 0 && (
             <button
-              className="min-h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium transition hover:bg-muted"
+              className="min-h-10 rounded-xl border border-border bg-card px-4 text-sm font-medium transition hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm"
               onClick={handleExportCsv}
               type="button"
             >
@@ -506,7 +506,7 @@ export function InvoiceManager({
                       {invoice.status === "unpaid" && (
                         <>
                           <button
-                            className="min-h-10 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60"
+                            className="min-h-10 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
                             disabled={updatingId === invoice.id}
                             onClick={() => updateInvoiceStatus(invoice, "paid")}
                             type="button"
@@ -514,7 +514,7 @@ export function InvoiceManager({
                             Tandai lunas
                           </button>
                           <button
-                            className="min-h-10 rounded-xl border border-border px-4 text-sm font-medium text-muted-foreground disabled:opacity-60"
+                            className="min-h-10 rounded-xl border border-border px-4 text-sm font-medium text-muted-foreground disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger"
                             disabled={updatingId === invoice.id}
                             onClick={() => updateInvoiceStatus(invoice, "void")}
                             type="button"
@@ -539,7 +539,7 @@ export function InvoiceManager({
                       )}
                       {invoice.status === "paid" && (
                         <button
-                          className="min-h-10 rounded-xl border border-border px-4 text-sm font-medium text-muted-foreground disabled:opacity-60"
+                          className="min-h-10 rounded-xl border border-border px-4 text-sm font-medium text-muted-foreground disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
                           disabled={updatingId === invoice.id}
                           onClick={() => updateInvoiceStatus(invoice, "unpaid")}
                           type="button"
@@ -727,7 +727,7 @@ function BulkInvoiceForm({
           )}
 
           <button
-            className="mt-5 h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-5 h-11 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn"
             disabled={isSaving || targetStudentIds.length === 0}
             type="submit"
           >

@@ -177,7 +177,7 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
       )}
 
       <button
-        className="mt-5 inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-5 inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
         disabled={!canWrite || isSubmitting || coaches.length === 0}
         type="submit"
       >
@@ -246,7 +246,7 @@ function ClassRoster({ communityId, classId, students, enrolledStudentIds, canWr
 
   return (
     <div className="mt-5 border-t border-border pt-4">
-      <button className="min-h-10 rounded-xl border border-border px-3 text-sm font-medium hover:bg-muted" onClick={() => setRosterOpen(true)} type="button">
+      <button className="min-h-10 rounded-xl border border-border px-3 text-sm font-medium hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setRosterOpen(true)} type="button">
         Rider kelas ({selectedIds.size})
       </button>
       <FormModal open={rosterOpen} onClose={() => setRosterOpen(false)} title={`Rider kelas (${selectedIds.size})`} description="Pilih Rider yang terdaftar di kelas ini.">
@@ -322,7 +322,7 @@ export function ClassManager({
     <div className="space-y-8">
       {canWrite && (
         <>
-          <button className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90" onClick={() => setCreateOpen(true)} type="button">
+          <button className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 pba-uiverse-btn" onClick={() => setCreateOpen(true)} type="button">
             Buat kelas
           </button>
           <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Buat kelas" description="Atur nama kelas, coach, jadwal, lokasi, dan kapasitas.">
@@ -343,7 +343,7 @@ export function ClassManager({
             <p className="mt-1 text-sm text-muted-foreground">{activeClasses.length} kelompok aktif</p>
           </div>
           {inactiveClasses.length > 0 && (
-            <button className="min-h-10 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted" onClick={() => setShowInactive((value) => !value)} type="button">
+            <button className="min-h-10 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setShowInactive((value) => !value)} type="button">
               {showInactive ? "Sembunyikan kelompok nonaktif" : `Tampilkan kelompok nonaktif (${inactiveClasses.length})`}
             </button>
           )}
@@ -371,7 +371,7 @@ export function ClassManager({
                   </div>
                   {canWrite && (
                     <button
-                      className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted disabled:opacity-50"
+                      className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm"
                       disabled={classActionId === classRecord.id}
                       onClick={() => void setClassActive(classRecord, !classRecord.is_active)}
                       type="button"

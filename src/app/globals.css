@@ -354,3 +354,73 @@ MIT License, Copyright (c) SchawnnahJ
     box-shadow: 0.5em 1em rgba(61, 184, 143, 0.75), -0.5em -1em rgba(233, 169, 32, 0.75);
   }
 }
+
+/*
+From Uiverse.io by cssbuttons-io - https://uiverse.io/cssbuttons-io/stale-rattlesnake-87
+MIT License, Copyright (c) cssbuttons-io (cssbuttons.io)
+*/
+.pba-uiverse-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.3em 3em;
+  font-size: 12px;
+  line-height: 1.25;
+  text-transform: uppercase;
+  letter-spacing: 2.5px;
+  font-weight: 500;
+  color: #1b1c19;
+  background-color: #ffffff;
+  border: none;
+  border-radius: 45px;
+  box-shadow: 0px 8px 15px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease 0s;
+  cursor: pointer;
+  outline: none;
+}
+
+.pba-uiverse-btn-sm {
+  padding: 0.9em 1.75em;
+}
+
+.pba-uiverse-btn:hover:not(:disabled) {
+  background-color: var(--community-forest, #24402f);
+  box-shadow: 0px 15px 20px rgba(36, 64, 47, 0.35);
+  color: #ffffff;
+  transform: translateY(-7px);
+}
+
+.pba-uiverse-btn:active:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.pba-uiverse-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.pba-uiverse-btn-danger:hover:not(:disabled) {
+  background-color: #dc2626;
+  box-shadow: 0px 15px 20px rgba(220, 38, 38, 0.35);
+  color: #ffffff;
+}
+
+.dark .pba-uiverse-btn {
+  color: var(--foreground, #f2f1ec);
+  background-color: var(--card, #1d211e);
+  box-shadow: 0px 8px 15px rgba(0, 0, 0, 0.35);
+}
+
+.dark .pba-uiverse-btn:hover:not(:disabled) {
+  background-color: #2f5a41;
+  box-shadow: 0px 15px 20px rgba(47, 90, 65, 0.45);
+  color: #ffffff;
+}
+
+.dark .pba-uiverse-btn-danger:hover:not(:disabled) {
+  background-color: #dc2626;
+  box-shadow: 0px 15px 20px rgba(220, 38, 38, 0.4);
+  color: #ffffff;
+}

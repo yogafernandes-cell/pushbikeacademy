@@ -426,7 +426,7 @@ function StudentForm({
             </label>
             {photoPreviewUrl && (
               <button
-                className="inline-flex h-8 items-center rounded-lg border border-border px-3 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                className="inline-flex h-8 items-center rounded-lg border border-border px-3 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger"
                 disabled={!canWrite || isSubmitting}
                 onClick={handleClearPhoto}
                 type="button"
@@ -657,7 +657,7 @@ function StudentForm({
 
       <div className="mt-5 flex flex-wrap gap-3">
         <button
-          className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
           disabled={!canWrite || isSubmitting}
           type="submit"
         >
@@ -665,7 +665,7 @@ function StudentForm({
         </button>
         {onCancel && (
           <button
-            className="inline-flex h-10 items-center justify-center rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted"
+            className="inline-flex h-10 items-center justify-center rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm"
             onClick={onCancel}
             type="button"
           >
@@ -728,7 +728,7 @@ function ParentInvitationControls({
       {guardian.invitationStatus !== "accepted" && (
         <div className="mt-2 flex flex-wrap gap-2">
           <button
-            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-border px-3 text-xs font-semibold transition hover:bg-muted disabled:opacity-60"
+            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-border px-3 text-xs font-semibold transition hover:bg-muted disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
             disabled={!canWrite || isResending}
             onClick={resendInvitation}
             type="button"
@@ -1032,14 +1032,14 @@ export function StudentManager({
                         </Link>
                         {canWrite && <>
                           <button
-                            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-3 text-xs font-bold transition hover:bg-muted"
+                            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-3 text-xs font-bold transition hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm"
                             onClick={() => setEditingId(student.id)}
                             type="button"
                           >
                             Ubah
                           </button>
                           <button
-                            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-3 text-xs font-bold transition hover:bg-muted disabled:opacity-60"
+                            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-3 text-xs font-bold transition hover:bg-muted disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
                             disabled={isUpdatingId === student.id}
                             onClick={() => setActive(student)}
                             type="button"

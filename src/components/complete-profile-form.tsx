@@ -86,7 +86,7 @@ export function CompleteProfileForm({ initialName, initialPhone, nextPath, userI
         </p>
       )}
       <button
-        className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#f2c46d] px-5 font-bold text-[#271900] shadow-[0_10px_24px_-14px_#24402f] transition hover:bg-[#e2b65e] disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#f2c46d] px-5 font-bold text-[#271900] shadow-[0_10px_24px_-14px_#24402f] transition hover:bg-[#e2b65e] disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn"
         disabled={isSubmitting}
         type="submit"
       >

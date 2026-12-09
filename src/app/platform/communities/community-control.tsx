@@ -28,7 +28,7 @@ export function CommunityApprovalQuickAction({ communityId }: { communityId: str
           <input name="communityId" type="hidden" value={communityId} />
           <button
             aria-label="Setujui pengajuan pendaftaran wali"
-            className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#f1c66c] px-2 text-[9px] font-bold text-[#211b10] transition hover:brightness-95 disabled:opacity-60 lg:min-h-9 lg:px-3 lg:text-xs"
+            className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-[#f1c66c] px-2 text-[9px] font-bold text-[#211b10] transition hover:brightness-95 disabled:opacity-60 lg:min-h-9 lg:px-3 lg:text-xs pba-uiverse-btn pba-uiverse-btn-sm"
             disabled={pending}
             name="decision"
             type="submit"
@@ -41,7 +41,7 @@ export function CommunityApprovalQuickAction({ communityId }: { communityId: str
           <input name="communityId" type="hidden" value={communityId} />
           <button
             aria-label="Tolak pengajuan pendaftaran wali"
-            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2 text-[9px] font-bold text-foreground transition hover:bg-muted disabled:opacity-60 lg:min-h-9 lg:px-3 lg:text-xs"
+            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border px-2 text-[9px] font-bold text-foreground transition hover:bg-muted disabled:opacity-60 lg:min-h-9 lg:px-3 lg:text-xs pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger"
             disabled={pending}
             name="decision"
             type="submit"
@@ -186,7 +186,7 @@ export function CommunityControl({
         <form action={restoreAction}>
           <input name="communityId" type="hidden" value={community.id} />
           <button
-            className="min-h-11 w-full rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60 sm:w-auto"
+            className="min-h-11 w-full rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60 sm:w-auto pba-uiverse-btn"
             disabled={isRestoring}
             type="submit"
           >
@@ -250,7 +250,7 @@ export function CommunityControl({
                 <input className="size-4 accent-primary" name="paymentConfirmed" type="checkbox" />
                 Pembayaran dikonfirmasi
               </label>
-              <button className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60" disabled={pending} type="submit">
+              <button className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60 pba-uiverse-btn" disabled={pending} type="submit">
                 {pending ? "Menyimpan…" : "Simpan pengaturan"}
               </button>
             </div>
@@ -261,7 +261,7 @@ export function CommunityControl({
               <input name="communityId" type="hidden" value={community.id} />
               <input name="operation" type="hidden" value="extend_trial" />
               <button
-                className="min-h-11 w-full rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted disabled:opacity-60 sm:w-auto"
+                className="min-h-11 w-full rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted disabled:opacity-60 sm:w-auto pba-uiverse-btn"
                 disabled={pending || community.status === "suspended" || community.status === "active"}
                 type="submit"
               >
@@ -273,10 +273,10 @@ export function CommunityControl({
                 <p className="text-xs font-semibold text-amber-950 dark:text-amber-100">Permintaan pendaftaran wali menunggu peninjauan.</p>
                 <form action={approvalAction} className="flex flex-wrap gap-2">
                   <input name="communityId" type="hidden" value={community.id} />
-                  <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60" disabled={isUpdatingApproval} name="decision" type="submit" value="approve">
+                  <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm" disabled={isUpdatingApproval} name="decision" type="submit" value="approve">
                     {isUpdatingApproval ? "Memproses..." : "Setujui"}
                   </button>
-                  <button className="min-h-10 rounded-xl border border-border px-4 text-sm font-semibold disabled:opacity-60" disabled={isUpdatingApproval} name="decision" type="submit" value="reject">Tolak</button>
+                  <button className="min-h-10 rounded-xl border border-border px-4 text-sm font-semibold disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger" disabled={isUpdatingApproval} name="decision" type="submit" value="reject">Tolak</button>
                 </form>
               </div>
             ) : community.approved_at ? (
@@ -289,7 +289,7 @@ export function CommunityControl({
               >
                 <input name="communityId" type="hidden" value={community.id} />
                 <input name="decision" type="hidden" value="revoke" />
-                <button className="min-h-11 w-full rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted disabled:opacity-60 sm:w-auto" disabled={isUpdatingApproval} type="submit">
+                <button className="min-h-11 w-full rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted disabled:opacity-60 sm:w-auto pba-uiverse-btn pba-uiverse-btn-danger" disabled={isUpdatingApproval} type="submit">
                   {isUpdatingApproval ? "Memproses..." : "Cabut persetujuan pendaftaran wali"}
                 </button>
               </form>
@@ -305,7 +305,7 @@ export function CommunityControl({
             >
               <input name="communityId" type="hidden" value={community.id} />
               <button
-                className="min-h-11 w-full rounded-xl border border-destructive/40 px-4 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-60 sm:w-auto"
+                className="min-h-11 w-full rounded-xl border border-destructive/40 px-4 text-sm font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-60 sm:w-auto pba-uiverse-btn pba-uiverse-btn-danger"
                 disabled={isArchiving}
                 type="submit"
               >
@@ -344,7 +344,7 @@ export function CommunityControl({
                 </select>
               </label>
               <button
-                className="min-h-10 rounded-xl border border-border px-4 text-xs font-semibold transition hover:bg-muted disabled:opacity-60"
+                className="min-h-10 rounded-xl border border-border px-4 text-xs font-semibold transition hover:bg-muted disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
                 disabled={isTransferring}
                 type="submit"
               >

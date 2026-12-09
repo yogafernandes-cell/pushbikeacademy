@@ -229,7 +229,7 @@ export function RegistrationAdminManager({
               publicRegistrationEnabled
                 ? "border border-[#dcd8cf] bg-white text-[#17211e] hover:bg-[#f4f2ec] dark:border-[#2e3d35] dark:bg-[#1b2420] dark:text-[#edf2ee] dark:hover:bg-[#222e28]"
                 : "bg-[#17211e] text-white hover:bg-[#2b3a35] dark:bg-[#e76245] dark:hover:bg-[#d65337]"
-            }`}
+            } pba-uiverse-btn pba-uiverse-btn-sm`}
           >
             {toggling
               ? "Menyimpan..."
@@ -246,7 +246,7 @@ export function RegistrationAdminManager({
             type="button"
             disabled={requestingApproval}
             onClick={requestPublicRegistrationApproval}
-            className="rounded-xl bg-[#17211e] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2b3a35] disabled:opacity-60 dark:bg-[#e76245]"
+            className="rounded-xl bg-[#17211e] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2b3a35] disabled:opacity-60 dark:bg-[#e76245] pba-uiverse-btn pba-uiverse-btn-sm"
           >
             {requestingApproval ? "Mengirim pengajuan..." : "Ajukan persetujuan Super Admin"}
           </button>
@@ -264,7 +264,7 @@ export function RegistrationAdminManager({
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button
-            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#21452f] px-4 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#e76245]"
+            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#21452f] px-4 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#e76245] pba-uiverse-btn pba-uiverse-btn-sm"
             disabled={!publicRegistrationEnabled}
             onClick={copyRegistrationLink}
             type="button"
@@ -272,7 +272,7 @@ export function RegistrationAdminManager({
             Salin tautan pendaftaran
           </button>
           <button
-            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#cbd8cb] bg-white px-4 text-xs font-bold text-[#21452f] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#385241] dark:bg-[#1b2420] dark:text-[#d5ead8]"
+            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#cbd8cb] bg-white px-4 text-xs font-bold text-[#21452f] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#385241] dark:bg-[#1b2420] dark:text-[#d5ead8] pba-uiverse-btn pba-uiverse-btn-sm"
             disabled={!publicRegistrationEnabled}
             onClick={shareRegistrationLink}
             type="button"

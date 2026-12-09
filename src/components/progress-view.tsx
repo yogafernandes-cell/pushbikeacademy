@@ -265,7 +265,7 @@ export function ProgressView({ communityId, communityName, students, selectedStu
           Sampai tanggal
           <input className="h-11 rounded-xl border border-input bg-background px-3" defaultValue={endDate} name="endDate" type="date" />
         </label>
-        <button className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85" type="submit">
+        <button className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 pba-uiverse-btn" type="submit">
           Tampilkan rapor
         </button>
       </form>

@@ -314,7 +314,7 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
         <h3 className="text-lg font-semibold">Catatan coach</h3>
         <p className="mt-1 text-sm text-muted-foreground">Pilih apakah catatan terlihat oleh orang tua.</p>
       </div>
-      {canWrite && <button className={`${primaryButtonClassName} mt-4`} onClick={() => setFormOpen(true)} type="button">Tambah catatan</button>}
+      {canWrite && <button className={`${primaryButtonClassName} mt-4 pba-uiverse-btn`} onClick={() => setFormOpen(true)} type="button">Tambah catatan</button>}
       <FormModal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? "Ubah catatan coach" : "Tambah catatan coach"} description="Pilih apakah catatan dapat dilihat oleh orang tua.">
       {errorMessage && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
       <form className="space-y-4" onSubmit={submit}>
@@ -478,7 +478,7 @@ function RecommendationSection({ communityId, student, exercises, recommendation
         <h3 className="text-lg font-semibold">Rekomendasi latihan di rumah</h3>
         <p className="mt-1 text-sm text-muted-foreground">Pilih latihan yang sesuai usia Rider atau tulis instruksi sendiri.</p>
       </div>
-      {canWrite && <button className={`${primaryButtonClassName} mt-4`} onClick={() => setFormOpen(true)} type="button">Kirim rekomendasi</button>}
+      {canWrite && <button className={`${primaryButtonClassName} mt-4 pba-uiverse-btn`} onClick={() => setFormOpen(true)} type="button">Kirim rekomendasi</button>}
       <FormModal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? "Ubah rekomendasi latihan" : "Rekomendasi latihan di rumah"} description="Pilih latihan dari pustaka atau tulis instruksi untuk wali.">
       {errorMessage && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
       <form className="space-y-4" onSubmit={submit}>
@@ -551,7 +551,7 @@ function ExerciseLibraryEditor({ communityId, exercises, indicators, canWrite }:
       <h2 className="text-lg font-semibold">Pustaka latihan komunitas</h2>
       <p className="mt-1 text-sm text-muted-foreground">Latihan yang ditambahkan di sini bisa dipilih saat mengirim rekomendasi.</p>
       {canWrite && <>
-        <button className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted" onClick={() => { setEditing(null); setFormOpen(true); }} type="button">Tambah latihan</button>
+        <button className="mt-4 inline-flex min-h-10 items-center rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => { setEditing(null); setFormOpen(true); }} type="button">Tambah latihan</button>
         <FormModal open={formOpen} onClose={() => { setFormOpen(false); setEditing(null); }} title={editing ? "Ubah latihan" : "Tambah latihan"}>
           <ExerciseForm canWrite={canWrite} communityId={communityId} exercise={editing ?? undefined} indicators={indicators} onCancel={editing ? () => { setEditing(null); setFormOpen(false); } : undefined} onSaved={() => {
             setEditing(null);

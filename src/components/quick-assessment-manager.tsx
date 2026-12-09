@@ -140,7 +140,7 @@ export function QuickAssessmentManager({
       <h2 className="text-lg font-bold">Penilaian cepat</h2>
       <p className="mt-1 text-sm leading-6 text-muted-foreground">Pilih kelas, Rider, dan skill. Isi indikator yang dinilai, lalu simpan sekaligus.</p>
       {!canWrite && <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">Komunitas hanya-baca; nilai baru tidak dapat disimpan.</p>}
-      {canWrite && <button className="mt-4 min-h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground" onClick={() => setFormOpen(true)} type="button">Input nilai cepat</button>}
+      {canWrite && <button className="mt-4 min-h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground pba-uiverse-btn" onClick={() => setFormOpen(true)} type="button">Input nilai cepat</button>}
       <FormModal open={formOpen} onClose={() => setFormOpen(false)} title="Penilaian cepat" description="Pilih kelas, Rider, dan skill. Isi indikator yang dinilai, lalu simpan sekaligus.">
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         <label className="grid gap-1.5 text-sm font-semibold">Kelas
@@ -205,7 +205,7 @@ export function QuickAssessmentManager({
           })}
           {error && <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
           {message && <p aria-live="polite" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{message}</p>}
-          <button className="min-h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60" disabled={!canWrite || saving} type="submit">{saving ? "Menyimpan…" : "Simpan nilai"}</button>
+          <button className="min-h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn" disabled={!canWrite || saving} type="submit">{saving ? "Menyimpan…" : "Simpan nilai"}</button>
         </form>
       )}
       </FormModal>

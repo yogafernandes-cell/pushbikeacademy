@@ -276,7 +276,7 @@ export function CashbookManager({
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {canWrite && (
-            <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4c66d] px-3 text-sm font-bold text-[#352711] transition hover:brightness-95" onClick={() => setCreateOpen(true)} type="button">
+            <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4c66d] px-3 text-sm font-bold text-[#352711] transition hover:brightness-95 pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setCreateOpen(true)} type="button">
               <WalletCards aria-hidden="true" size={16} /> Catat Kas
             </button>
           )}
@@ -301,9 +301,9 @@ export function CashbookManager({
             Bulan
             <input className="h-10 rounded-xl border border-[#eae4d9] bg-white px-3 text-sm text-foreground dark:border-border dark:bg-card" defaultValue={selectedMonth} name="month" type="month" />
           </label>
-          <button className="h-10 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition hover:bg-primary/85" type="submit">Tampilkan</button>
+          <button className="h-10 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition hover:bg-primary/85 pba-uiverse-btn pba-uiverse-btn-sm" type="submit">Tampilkan</button>
         </form>
-        <button className="h-10 rounded-xl border border-[#eae4d9] bg-white px-4 text-sm font-bold transition hover:bg-muted dark:border-border dark:bg-card" onClick={() => window.print()} type="button">Cetak / Simpan PDF</button>
+        <button className="h-10 rounded-xl border border-[#eae4d9] bg-white px-4 text-sm font-bold transition hover:bg-muted dark:border-border dark:bg-card pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => window.print()} type="button">Cetak / Simpan PDF</button>
       </section>
 
       {/* Form Catat Transaksi */}
@@ -314,14 +314,14 @@ export function CashbookManager({
           <form className="pt-1" onSubmit={handleSubmit}>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
-              className={`min-h-11 rounded-xl px-4 text-sm font-bold transition ${type === "expense" ? "bg-rose-600 text-white" : "border border-border hover:bg-muted"}`}
+              className={`min-h-11 rounded-xl px-4 text-sm font-bold transition ${type === "expense" ? "bg-rose-600 text-white" : "border border-border hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-danger`}
               onClick={() => handleTypeChange("expense")}
               type="button"
             >
               Pengeluaran
             </button>
             <button
-              className={`min-h-11 rounded-xl px-4 text-sm font-bold transition ${type === "income" ? "bg-emerald-600 text-white" : "border border-border hover:bg-muted"}`}
+              className={`min-h-11 rounded-xl px-4 text-sm font-bold transition ${type === "income" ? "bg-emerald-600 text-white" : "border border-border hover:bg-muted"} pba-uiverse-btn`}
               onClick={() => handleTypeChange("income")}
               type="button"
             >
@@ -414,7 +414,7 @@ export function CashbookManager({
           </div>
 
           <button
-            className="mt-5 min-h-11 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-5 min-h-11 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn"
             disabled={isSaving}
             type="submit"
           >
@@ -516,7 +516,7 @@ export function CashbookManager({
                   </p>
                   {canWrite && (
                     <button
-                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-60 print:hidden"
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-60 print:hidden pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger"
                       disabled={deletingId === item.id}
                       onClick={() => handleDelete(item)}
                       type="button"

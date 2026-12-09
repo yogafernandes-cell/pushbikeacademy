@@ -85,7 +85,7 @@ export function PlatformExercisesManager({ exercises }: { exercises: GlobalExerc
           </label>
         </div>
         {error && <p className="mt-3 rounded-xl bg-destructive/10 px-4 py-2.5 text-sm text-destructive">{error}</p>}
-        <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto" disabled={isSaving} type="submit">
+        <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto pba-uiverse-btn" disabled={isSaving} type="submit">
           {isSaving ? "Menyimpan…" : "Tambah latihan"}
         </button>
       </form>
@@ -100,7 +100,7 @@ export function PlatformExercisesManager({ exercises }: { exercises: GlobalExerc
               {item.description && <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>}
             </div>
             <button
-              className="min-h-9 rounded-lg px-3 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-60"
+              className="min-h-9 rounded-lg px-3 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger"
               disabled={deletingId === item.id}
               onClick={() => handleDelete(item)}
               type="button"

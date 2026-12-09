@@ -62,7 +62,7 @@ export function AttendanceCheckinQr({ communityId, classId, canWrite }: {
           </p>
         </div>
         <button
-          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn"
           disabled={!canWrite || isCreating}
           onClick={showQr}
           type="button"
@@ -77,7 +77,7 @@ export function AttendanceCheckinQr({ communityId, classId, canWrite }: {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img alt="QR untuk absensi Rider sesi ini" className="size-64 max-w-full rounded-lg bg-white p-2" src={qrDataUrl} />
           <p className="text-sm font-medium">Berlaku sampai {new Date(expiresAt).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })} WIB (maksimal 2 jam).</p>
-          <button className="min-h-10 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted" onClick={copyLink} type="button">
+          <button className="min-h-10 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" onClick={copyLink} type="button">
             Salin tautan cadangan
           </button>
         </div>

@@ -42,8 +42,8 @@ export function PlanRequestControl({ requestId, communityName, planName, created
         >
           <input name="requestId" type="hidden" value={requestId} />
           <label className="flex items-center gap-2 text-sm text-muted-foreground"><input className="size-4 accent-primary" name="paymentConfirmed" type="checkbox" />Pembayaran sudah dikonfirmasi</label>
-          <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50" disabled={pending} name="decision" type="submit" value="approve">Setujui dan aktifkan</button>
-          <button className="min-h-10 rounded-xl border border-border px-4 text-sm font-semibold disabled:opacity-50" disabled={pending} name="decision" type="submit" value="reject">Tolak</button>
+          <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm" disabled={pending} name="decision" type="submit" value="approve">Setujui dan aktifkan</button>
+          <button className="min-h-10 rounded-xl border border-border px-4 text-sm font-semibold disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger" disabled={pending} name="decision" type="submit" value="reject">Tolak</button>
         </form>
         {state.message && <p aria-live="polite" className={`mt-3 rounded-xl px-4 py-3 text-sm ${state.ok ? "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100" : "bg-destructive/10 text-destructive"}`}>{state.message}</p>}
     </article>

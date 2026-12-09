@@ -35,7 +35,7 @@ export function GuardianAttendanceCheckin({ code, riders }: { code: string; ride
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4" key={rider.id}>
             <span className="font-semibold">{rider.name}</span>
             <button
-              className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn"
               disabled={Boolean(savingRiderId) || isCheckedIn}
               onClick={() => checkIn(rider)}
               type="button"
