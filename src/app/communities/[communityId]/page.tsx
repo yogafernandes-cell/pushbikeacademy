@@ -424,7 +424,7 @@ async function CommunityContent({
         p_community_id: communityId,
       });
       const selectedTrainingIds = new Set(trainingIds);
-      trainingParticipantRows = (data ?? [])
+      trainingParticipantRows = ((data ?? []) as AdminTrainingParticipantRow[])
         .filter((row) => selectedTrainingIds.has(row.training_id))
         .map((row) => ({
           training_id: row.training_id,

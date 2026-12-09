@@ -128,11 +128,18 @@ async function CommunityTrainingContent({ params }: PageProps) {
       p_training_ids: eventIds,
     });
     participantError = error;
-    parentResponses = (data ?? []).map((row) => ({
+    const parentResponseRows = (data ?? []) as {
+      training_id: string;
+      student_id: string;
+      rsvp_status: string;
+      attendance_status: string | null;
+      field_category: string | null;
+    }[];
+    parentResponses = parentResponseRows.map((row) => ({
       trainingId: row.training_id,
       studentId: row.student_id,
       rsvpStatus: row.rsvp_status as "attending" | "not_attending",
-      attendanceStatus: row.attendance_status,
+      attendanceStatus: row.attendance_status as "present" | "excused" | "sick" | "absent" | null,
       fieldCategory: row.field_category,
     }));
   }
