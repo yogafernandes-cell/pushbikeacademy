@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { PageLoader } from "@/components/page-loader";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { PlatformAdminShell } from "@/components/platform-admin-shell";
 import { requirePlatformAdmin } from "@/lib/platform-admin";
 import { PlatformPlansManager, type PlatformPlanRecord } from "./platform-plans-manager";
-import { PlatformAdminNavigation } from "@/components/platform-admin-navigation";
 
 export const metadata: Metadata = {
   title: "Kelola Paket & Harga | Pushbike Academy Indonesia",
@@ -37,32 +35,19 @@ async function PlatformPlansContent() {
   }));
 
   return (
-    <main className="community-theme min-h-screen bg-background px-4 py-5 text-foreground sm:px-8 sm:py-8">
-      <div className="mx-auto w-full max-w-7xl pb-[calc(6rem+env(safe-area-inset-bottom))]">
-        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
-          <div>
-            <Link className="text-xs font-semibold uppercase tracking-[0.16em] text-primary" href="/platform/communities">
-              Mode Super Admin
-            </Link>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Pengaturan Paket &amp; Harga</h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link className="inline-flex min-h-10 items-center rounded-xl border border-border px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground" href="/platform/communities">
-              Kembali
-            </Link>
-            <ThemeToggle />
-          </div>
-        </header>
-        <PlatformAdminNavigation active="plans" />
-
-        {error ? (
-          <p className="mt-6 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            Daftar paket belum dapat dimuat.
-          </p>
-        ) : (
-          <PlatformPlansManager plans={plans} />
-        )}
-      </div>
-    </main>
+    <PlatformAdminShell
+      active="plans"
+      description="Atur batas Rider, batas Coach, dan harga langganan per paket."
+      label="Super Admin — Paket & Harga"
+      title="Pengaturan Paket & Harga"
+    >
+      {error ? (
+        <p className="mt-6 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          Daftar paket belum dapat dimuat.
+        </p>
+      ) : (
+        <PlatformPlansManager plans={plans} />
+      )}
+    </PlatformAdminShell>
   );
 }
