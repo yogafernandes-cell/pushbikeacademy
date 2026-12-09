@@ -114,7 +114,7 @@ async function DashboardContent() {
         role: "Coach",
         title: community.name,
         description: "Buka jadwal, absensi, penilaian, dan catatan latihan.",
-        href: `/communities/${community.id}/schedule`,
+        href: `/communities/${community.id}`,
       });
     }
     if (roles.includes("parent")) {
