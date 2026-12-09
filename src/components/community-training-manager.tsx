@@ -166,6 +166,7 @@ export function CommunityTrainingManager({
 }) {
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingTraining, setEditingTraining] = useState<TrainingEvent | null>(null);
   const [now, setNow] = useState(Date.parse(nowIso));
   const [monthOffset, setMonthOffset] = useState(0);
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -239,7 +240,29 @@ export function CommunityTrainingManager({
     return rows.some((row) => row.fieldCategory?.trim() === categoryFilter);
   });
 
-  async function createTraining(event: FormEvent<HTMLFormElement>) {
+  function openCreateModal() {
+    setEditingTraining(null);
+    setErrorMessage(null);
+    setTitle("");
+    setDetails("");
+    setStartsAt("");
+    setLocation("");
+    setSelectedCoachUserId(canAssignCoach ? "" : currentUserId);
+    setCreateOpen(true);
+  }
+
+  function openEditModal(training: TrainingEvent) {
+    setEditingTraining(training);
+    setErrorMessage(null);
+    setTitle(training.title);
+    setDetails(training.details);
+    setStartsAt(formatJakartaInput(training.startsAt));
+    setLocation(training.location);
+    setSelectedCoachUserId(training.coachUserId ?? (canAssignCoach ? "" : currentUserId));
+    setCreateOpen(true);
+  }
+
+  async function saveTraining(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice(null);
     setErrorMessage(null);
@@ -255,28 +278,52 @@ export function CommunityTrainingManager({
       notifyActionFeedback({ kind: "error", message: "Pilih tanggal dan waktu latihan yang masih akan datang." });
       return;
     }
-    setBusyKey("create");
+    setBusyKey(editingTraining ? editingTraining.id : "create");
     const supabase = createClient();
-    const { error } = await supabase.from("community_trainings").insert({
-      community_id: communityId,
+    const payload = {
       title: title.trim(),
       details: details.trim(),
       starts_at: startsAtDate.toISOString(),
       location: location.trim(),
-      coach_user_id: coachUserId,
-    });
+      ...(canAssignCoach ? { coach_user_id: coachUserId } : {}),
+    };
+    const { error } = editingTraining
+      ? await supabase
+          .from("community_trainings")
+          .update(payload)
+          .eq("community_id", communityId)
+          .eq("id", editingTraining.id)
+      : await supabase.from("community_trainings").insert({
+          community_id: communityId,
+          coach_user_id: coachUserId,
+          title: payload.title,
+          details: payload.details,
+          starts_at: payload.starts_at,
+          location: payload.location,
+        });
     if (error) {
       setErrorMessage("Latihan belum tersimpan. Periksa isian dan akses komunitas, lalu coba lagi.");
       notifyActionFeedback({ kind: "error", message: "Latihan belum tersimpan. Periksa isian dan akses komunitas, lalu coba lagi." });
       setBusyKey(null);
       return;
     }
+    const wasEditing = Boolean(editingTraining);
+    setEditingTraining(null);
     setTitle("");
     setDetails("");
     setStartsAt("");
     setLocation("");
-    setNotice("Latihan dibuat. Bagikan undangannya ke grup wali lewat tombol WhatsApp.");
-    notifyActionFeedback({ kind: "success", message: "Jadwal latihan berhasil dibuat. Anda bisa menyalin tautan WhatsApp untuk dibagikan ke wali." });
+    setNotice(
+      wasEditing
+        ? "Jadwal latihan berhasil diperbarui."
+        : "Latihan dibuat. Bagikan undangannya ke grup wali lewat tombol WhatsApp.",
+    );
+    notifyActionFeedback({
+      kind: "success",
+      message: wasEditing
+        ? "Jadwal latihan berhasil diperbarui."
+        : "Jadwal latihan berhasil dibuat. Anda bisa menyalin tautan WhatsApp untuk dibagikan ke wali.",
+    });
     setCreateOpen(false);
     setBusyKey(null);
     router.refresh();
@@ -497,7 +544,17 @@ export function CommunityTrainingManager({
                   <button className="text-xs font-bold text-[#af3017] hover:underline dark:text-[#e8593c]" onClick={() => shareToWhatsApp(training)} type="button">Ingatkan</button>
                 )}
                 {canWrite && !history && !training.cancelledAt && (
-                  <button className="text-xs font-bold text-muted-foreground hover:text-destructive disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger" disabled={busyKey === training.id} onClick={() => void cancelTraining(training)} type="button">Batalkan</button>
+                  <>
+                    <button
+                      className="pba-uiverse-btn pba-uiverse-btn-sm"
+                      disabled={busyKey === training.id}
+                      onClick={() => openEditModal(training)}
+                      type="button"
+                    >
+                      Ubah
+                    </button>
+                    <button className="text-xs font-bold text-muted-foreground hover:text-destructive disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger" disabled={busyKey === training.id} onClick={() => void cancelTraining(training)} type="button">Batalkan</button>
+                  </>
                 )}
               </div>
             </div>
@@ -625,7 +682,7 @@ export function CommunityTrainingManager({
         )}
         <div className="mt-3 grid grid-cols-2 gap-2">
           {isStaff && canWrite ? (
-            <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4c66d] px-3 text-sm font-bold text-[#352711] transition hover:brightness-95 pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => { setErrorMessage(null); setCreateOpen(true); }} type="button">
+            <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4c66d] px-3 text-sm font-bold text-[#352711] transition hover:brightness-95 pba-uiverse-btn pba-uiverse-btn-sm" onClick={openCreateModal} type="button">
               <PlusCircle aria-hidden="true" size={16} /> Buat Jadwal
             </button>
           ) : (
@@ -695,10 +752,18 @@ export function CommunityTrainingManager({
       </section>
 
       {isStaff && canWrite && (
-        <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Buat jadwal latihan" description="Buat undangan latihan untuk Rider dan wali komunitas.">
+        <FormModal
+          open={createOpen}
+          onClose={() => {
+            setCreateOpen(false);
+            setEditingTraining(null);
+          }}
+          title={editingTraining ? "Ubah jadwal latihan" : "Buat jadwal latihan"}
+          description={editingTraining ? "Perbarui detail jadwal latihan mendatang." : "Buat undangan latihan untuk Rider dan wali komunitas."}
+        >
           <p className="text-xs text-muted-foreground">Latihan ini terbuka untuk Rider komunitas. Kategori lapangan dapat diatur per peserta setelah wali menjawab.</p>
           {errorMessage && <p aria-live="assertive" className="mt-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
-          <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={createTraining}>
+          <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={saveTraining}>
             <label className="grid gap-2 text-sm font-medium">
               Nama latihan *
               <input className="h-11 rounded-xl border border-input bg-background px-3" maxLength={120} onChange={(event) => setTitle(event.target.value)} required value={title} />
@@ -728,7 +793,13 @@ export function CommunityTrainingManager({
               <textarea className="min-h-24 rounded-xl border border-input bg-background px-3 py-2" maxLength={2000} onChange={(event) => setDetails(event.target.value)} value={details} />
             </label>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-              <button className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-50 pba-uiverse-btn" disabled={busyKey === "create"} type="submit">{busyKey === "create" ? "Menyimpan…" : "Buat latihan"}</button>
+              <button className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-50 pba-uiverse-btn" disabled={busyKey === (editingTraining ? editingTraining.id : "create")} type="submit">
+                {busyKey === (editingTraining ? editingTraining.id : "create")
+                  ? "Menyimpan…"
+                  : editingTraining
+                    ? "Simpan perubahan"
+                    : "Buat latihan"}
+              </button>
               <p className="text-xs text-muted-foreground">Setelah dibuat, undangan dapat dibagikan ke grup WhatsApp wali.</p>
             </div>
           </form>
