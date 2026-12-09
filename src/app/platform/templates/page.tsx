@@ -29,16 +29,14 @@ async function PlatformTemplatesContent() {
       <div className="mx-auto w-full max-w-7xl pb-[calc(6rem+env(safe-area-inset-bottom))]">
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
           <div>
-            <Link className="text-sm font-semibold uppercase tracking-[0.16em] text-primary" href="/dashboard">Pushbike Academy Indonesia</Link>
-            <p className="mt-5 text-sm font-semibold text-primary">Mode Super Admin</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Template kurikulum</h1>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/platform/communities">
-              Kelola komunitas
+            <Link className="text-xs font-semibold uppercase tracking-[0.16em] text-primary" href="/platform/communities">
+              Mode Super Admin
             </Link>
-            <Link className="rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/dashboard">
-              Kembali ke dashboard
+            <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Template kurikulum</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link className="inline-flex min-h-10 items-center rounded-xl border border-border px-3 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground" href="/platform/communities">
+              Kembali
             </Link>
             <ThemeToggle />
           </div>
