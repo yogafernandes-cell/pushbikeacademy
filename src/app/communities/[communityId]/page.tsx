@@ -941,7 +941,7 @@ async function CommunityContent({
                       <span className="shrink-0 rounded-full bg-[#e1f5e8] px-2 py-1 text-[10px] font-bold text-[#32724c]">Hadir {attendance.present}/{attendance.expected}</span>
                     </div>
                     <div className="mt-3 flex justify-end border-t border-[#eee8de] pt-2 dark:border-border">
-                      <Link className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#e9e1d5] px-3 text-xs font-bold dark:border-border" href={`${route}/training`}>
+                      <Link className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#e9e1d5] px-3 text-xs font-bold dark:border-border" href={`${route}/attendance`}>
                         <ClipboardCheck aria-hidden="true" size={13} /> Cek Absensi
                       </Link>
                     </div>
