@@ -473,23 +473,31 @@ MIT License, Copyright (c) vinodjangid07, vinodjangid07 (Vinod Jangid), JaydipPr
   white-space: nowrap;
 }
 
-.pba-logout-btn:hover {
+.pba-logout-btn:hover,
+.pba-logout-btn[data-pending="true"] {
   width: 125px;
   border-radius: 40px;
   transition-duration: 0.3s;
 }
 
-.pba-logout-btn:hover .pba-logout-sign {
+.pba-logout-btn:hover .pba-logout-sign,
+.pba-logout-btn[data-pending="true"] .pba-logout-sign {
   width: 30%;
   transition-duration: 0.3s;
   padding-left: 20px;
 }
 
-.pba-logout-btn:hover .pba-logout-text {
+.pba-logout-btn:hover .pba-logout-text,
+.pba-logout-btn[data-pending="true"] .pba-logout-text {
   opacity: 1;
   width: 70%;
   transition-duration: 0.3s;
   padding-right: 10px;
+}
+
+.pba-logout-btn[data-pending="true"] {
+  cursor: wait;
+  opacity: 0.9;
 }
 
 .pba-logout-btn:active {

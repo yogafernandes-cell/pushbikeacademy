@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { useFormStatus } from "react-dom";
 import {
   ArrowLeftRight,
   BookOpenCheck,
@@ -13,6 +14,7 @@ import {
   Heart,
   Home,
   Landmark,
+  Loader2,
   LogOut,
   Megaphone,
   MoreHorizontal,
@@ -29,7 +31,37 @@ import {
 } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { BrandLogo } from "@/components/brand-logo";
+import { InlineLoader } from "@/components/page-loader";
 import { communityWorkspaceRoleLabel, type CommunityWorkspaceRole } from "@/lib/workspace-types";
+
+function NavLogoutButton({ mobile = false }: { mobile?: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <>
+      <button
+        className={
+          mobile
+            ? "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-destructive transition hover:bg-destructive/10 active:scale-[0.98] active:bg-destructive/15 disabled:opacity-60"
+            : "flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-destructive transition hover:bg-destructive/10 active:scale-[0.98] active:bg-destructive/15 disabled:opacity-60"
+        }
+        disabled={pending}
+        type="submit"
+      >
+        {pending ? <Loader2 aria-hidden="true" className="animate-spin" size={18} /> : <LogOut aria-hidden="true" size={18} />}
+        <span>{pending ? "Keluar…" : "Keluar"}</span>
+      </button>
+      {pending && (
+        <div
+          aria-live="polite"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-sm"
+          role="status"
+        >
+          <InlineLoader label="Sedang keluar dari akun…" />
+        </div>
+      )}
+    </>
+  );
+}
 
 type CommunityNavigationProps = {
   communityId: string;
@@ -76,6 +108,9 @@ export function CommunityNavigation({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const currentUrl = searchParams.toString() ? `${pathname}?${searchParams.toString()}` : pathname;
+  const navigatingHref = pendingHref && pendingHref !== currentUrl ? pendingHref : null;
   const base = `/communities/${communityId}`;
   const roleSummary = communityWorkspaceRoleLabel(activeRole);
   const canSwitchWorkspace = isPlatformAdmin || availableRoles.length > 1;
@@ -170,18 +205,24 @@ export function CommunityNavigation({
 
   const renderItems = (items: NavigationItem[], mobile = false) => items.map((item) => {
     const active = isActiveItem(pathname, item, searchParams);
+    const isNavigating = navigatingHref === item.href;
+    const selected = active || isNavigating;
     return (
       <Link
         aria-current={active ? "page" : undefined}
         className={mobile
-          ? `community-nav-item flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${active ? "community-nav-item-active" : "text-foreground hover:bg-muted"}`
-          : `community-nav-item flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${active ? "community-nav-item-active" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+          ? `community-nav-item flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition active:scale-[0.98] active:bg-primary/15 ${selected ? "community-nav-item-active ring-1 ring-[var(--community-coral)]/25" : "text-foreground hover:bg-muted"}`
+          : `community-nav-item flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition active:scale-[0.98] active:bg-primary/15 ${selected ? "community-nav-item-active" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
         href={item.href}
         key={item.href}
-        onClick={() => setMenuOpen(false)}
+        onClick={() => {
+          setPendingHref(item.href);
+          setMenuOpen(false);
+        }}
       >
-        <item.icon aria-hidden="true" size={18} />
+        <item.icon aria-hidden="true" size={18} strokeWidth={selected ? 2.3 : 1.9} />
         <span className="min-w-0 flex-1 truncate">{item.label}</span>
+        {isNavigating && <Loader2 aria-hidden="true" className="shrink-0 animate-spin" size={15} />}
       </Link>
     );
   });
@@ -214,10 +255,7 @@ export function CommunityNavigation({
             {canSwitchWorkspace ? "Ganti peran / komunitas" : "Ganti komunitas"}
           </Link>
           <form action={signOut}>
-            <button className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-destructive transition hover:bg-destructive/10" type="submit">
-              <LogOut aria-hidden="true" size={18} />
-              Keluar
-            </button>
+            <NavLogoutButton />
           </form>
         </div>
       </aside>
@@ -250,13 +288,18 @@ export function CommunityNavigation({
           ))}
         </nav>
         <div className="mt-4 space-y-1 border-t border-border pt-3">
-          <Link className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-foreground hover:bg-muted" href="/dashboard" onClick={() => setMenuOpen(false)}>
+          <Link
+            className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-foreground transition hover:bg-muted active:scale-[0.98] active:bg-primary/15"
+            href="/dashboard"
+            onClick={() => {
+              setPendingHref("/dashboard");
+              setMenuOpen(false);
+            }}
+          >
             <ArrowLeftRight aria-hidden="true" size={18} /> {canSwitchWorkspace ? "Ganti peran / komunitas" : "Ganti komunitas"}
           </Link>
           <form action={signOut}>
-            <button className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-destructive hover:bg-destructive/10" type="submit">
-              <LogOut aria-hidden="true" size={18} /> Keluar
-            </button>
+            <NavLogoutButton mobile />
           </form>
         </div>
       </div>
@@ -290,7 +333,7 @@ export function CommunityNavigation({
           <button
             aria-controls="community-mobile-menu"
             aria-expanded={menuOpen}
-            className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold transition ${menuOpen ? "text-[var(--community-coral-text)]" : "text-muted-foreground hover:text-foreground"}`}
+            className={`community-nav-item flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold transition active:scale-95 active:bg-muted ${menuOpen ? "community-nav-item-active" : "text-muted-foreground hover:text-foreground"}`}
             onClick={() => setMenuOpen((open) => !open)}
             type="button"
           >
