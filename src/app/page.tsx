@@ -4,6 +4,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { SiteFooter } from "@/components/site-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { buildPublicPricingPlans, formatIdr, type PublicPlanRow } from "@/lib/pricing";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -227,6 +228,10 @@ export default function Home() {
         </div>
       </section>
 
+      <Suspense fallback={null}>
+        <CommunityLogosStrip />
+      </Suspense>
+
       <section id="untuk-siapa" className="border-y border-[#edf0e8] bg-white py-12 dark:border-[#28352e] dark:bg-[#131b17] sm:py-14">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
           <h2 className="mb-8 text-center text-2xl font-black tracking-[-.025em] sm:mb-10 sm:text-3xl">Satu sistem untuk komunitas, coach, dan orang tua.</h2>
@@ -327,6 +332,84 @@ export default function Home() {
     </main>
   );
 }
+async function CommunityLogosStrip() {
+  await connection();
+  const adminClient = createSupabaseAdminClient();
+  if (!adminClient) return null;
+
+  const { data: rows } = await adminClient
+    .from("communities")
+    .select("id, name, logo_url, settings")
+    .is("archived_at", null)
+    .not("approved_at", "is", null)
+    .not("logo_url", "is", null)
+    .order("name")
+    .limit(24);
+
+  const communities = (rows ?? [])
+    .map((row) => {
+      const logoUrl = typeof row.logo_url === "string" ? row.logo_url.trim() : "";
+      if (!logoUrl) return null;
+      const settingsObj = row.settings && typeof row.settings === "object" && !Array.isArray(row.settings)
+        ? (row.settings as Record<string, unknown>)
+        : {};
+      const rawIg = typeof settingsObj.instagram_url === "string" ? settingsObj.instagram_url.trim() : "";
+      const instagramUrl = /^https?:\/\//i.test(rawIg) ? rawIg : null;
+      return { id: row.id, name: row.name, logoUrl, instagramUrl };
+    })
+    .filter((item): item is { id: string; name: string; logoUrl: string; instagramUrl: string | null } => Boolean(item));
+
+  if (communities.length === 0) return null;
+
+  return (
+    <section aria-label="Komunitas yang sudah bergabung" className="border-t border-[#edf0e8] bg-[#f8faf7] py-8 dark:border-[#28352e] dark:bg-[#101713] sm:py-10">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+        <p className="text-center text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#5e6e63] dark:text-[#9aa89e]">
+          Komunitas yang sudah bergabung
+        </p>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+          {communities.map((community) => {
+            const content = (
+              <div className="flex flex-col items-center gap-2">
+                <div className="flex size-16 items-center justify-center overflow-hidden rounded-2xl border border-[#e3e9e1] bg-white p-2 shadow-sm transition group-hover:-translate-y-0.5 group-hover:border-[#476b4c] dark:border-[#28352e] dark:bg-[#161f1b]">
+                  {/* Community logos are external Supabase Storage URLs */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    alt={`Logo ${community.name}`}
+                    className="max-h-full max-w-full object-contain"
+                    src={community.logoUrl}
+                  />
+                </div>
+                <span className="max-w-28 truncate text-[11px] font-semibold text-[#46534d] dark:text-[#c7d4cb]">
+                  {community.name}
+                </span>
+              </div>
+            );
+
+            return community.instagramUrl ? (
+              <a
+                aria-label={`Instagram ${community.name}`}
+                className="group rounded-2xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e76245]"
+                href={community.instagramUrl}
+                key={community.id}
+                rel="noopener noreferrer"
+                target="_blank"
+                title={`Kunjungi Instagram ${community.name}`}
+              >
+                {content}
+              </a>
+            ) : (
+              <div className="p-1" key={community.id} title={community.name}>
+                {content}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 async function PricingCards() {
   await connection();
   const supabase = await createClient();

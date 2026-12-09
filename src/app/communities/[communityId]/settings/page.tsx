@@ -80,6 +80,7 @@ async function CommunitySettingsContent({ params }: { params: Promise<{ communit
           communityId={communityId}
           contactPhone={typeof settings.contact_phone === "string" ? settings.contact_phone : ""}
           expectedUserId={userId}
+          instagramUrl={typeof settings.instagram_url === "string" ? settings.instagram_url : ""}
           leadCoachName={leadCoachName}
           logoUrl={data?.logo_url ?? ""}
           monthlyFeeIdr={monthlyFeeIdr}

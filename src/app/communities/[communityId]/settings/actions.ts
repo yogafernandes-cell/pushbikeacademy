@@ -10,6 +10,17 @@ import { isCommunityWorkspaceRole } from "@/lib/workspace-types";
 
 export type CommunitySettingsState = { ok: boolean; message: string };
 
+function normalizeInstagramUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("@")) {
+    const handle = trimmed.slice(1).trim();
+    return /^[a-zA-Z0-9._]{1,60}$/.test(handle) ? `https://instagram.com/${handle}` : null;
+  }
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  return isHttpUrl(withScheme) ? withScheme : null;
+}
+
 export async function saveCommunitySettings(
   _previousState: CommunitySettingsState,
   formData: FormData,
@@ -19,11 +30,16 @@ export async function saveCommunitySettings(
   const logoUrl = String(formData.get("logoUrl") ?? "").trim();
   const contactPhone = String(formData.get("contactPhone") ?? "").trim();
   const trainingLocation = String(formData.get("trainingLocation") ?? "").trim();
+  const rawInstagramUrl = String(formData.get("instagramUrl") ?? "").trim();
 
-  if (!isUuid(communityId) || name.length < 1 || name.length > 100 || logoUrl.length > 500 || contactPhone.length > 40 || trainingLocation.length > 200) {
-    return { ok: false, message: "Periksa nama, nomor WhatsApp, dan lokasi." };
+  if (!isUuid(communityId) || name.length < 1 || name.length > 100 || logoUrl.length > 500 || contactPhone.length > 40 || trainingLocation.length > 200 || rawInstagramUrl.length > 250) {
+    return { ok: false, message: "Periksa nama, nomor WhatsApp, lokasi, dan tautan Instagram." };
   }
   if (logoUrl && !isHttpUrl(logoUrl)) return { ok: false, message: "URL logo harus memakai alamat http atau https yang valid." };
+  const instagramUrl = normalizeInstagramUrl(rawInstagramUrl);
+  if (instagramUrl === null) {
+    return { ok: false, message: "Tautan Instagram tidak valid. Gunakan https://instagram.com/username atau @username." };
+  }
 
   const { supabase, canWrite } = await requireCommunityAdmin(communityId);
   if (!canWrite) return { ok: false, message: "Komunitas dalam mode baca saja." };
@@ -46,7 +62,12 @@ export async function saveCommunitySettings(
     .update({
       name,
       logo_url: logoUrl || null,
-      settings: { ...currentSettings, contact_phone: contactPhone || null, training_location: trainingLocation || null },
+      settings: {
+        ...currentSettings,
+        contact_phone: contactPhone || null,
+        training_location: trainingLocation || null,
+        instagram_url: instagramUrl || null,
+      },
     })
     .eq("id", communityId);
   if (error) {
@@ -66,6 +87,7 @@ export async function saveCommunitySettings(
   revalidatePath(`/communities/${communityId}`);
   revalidatePath(`/communities/${communityId}/settings`);
   revalidatePath("/dashboard");
+  revalidatePath("/");
   return {
     ok: true,
     message: oldLogoCleanupFailed

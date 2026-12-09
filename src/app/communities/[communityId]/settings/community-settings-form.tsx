@@ -36,6 +36,7 @@ export function CommunitySettingsForm({
   logoUrl,
   contactPhone,
   trainingLocation,
+  instagramUrl,
   leadCoachName,
   activeRidersCount,
   availableRoles,
@@ -51,6 +52,7 @@ export function CommunitySettingsForm({
   logoUrl: string;
   contactPhone: string;
   trainingLocation: string;
+  instagramUrl: string;
   leadCoachName: string | null;
   activeRidersCount: number;
   availableRoles: string[];
@@ -407,6 +409,18 @@ export function CommunitySettingsForm({
           <label className="block space-y-2 text-sm font-medium">
             Lokasi latihan
             <input autoComplete="street-address" className={inputClass} disabled={!canWrite || isSaving} maxLength={200} name="trainingLocation" defaultValue={trainingLocation} />
+          </label>
+          <label className="block space-y-2 text-sm font-medium">
+            Instagram komunitas (opsional)
+            <input
+              className={inputClass}
+              defaultValue={instagramUrl}
+              disabled={!canWrite || isSaving}
+              maxLength={250}
+              name="instagramUrl"
+              placeholder="https://instagram.com/komunitas atau @komunitas"
+              type="text"
+            />
           </label>
           <div className="flex flex-wrap gap-2 pt-2">
             <button className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60 pba-uiverse-btn" disabled={!canWrite || isSaving || isUploading} type="submit">
