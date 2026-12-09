@@ -26,9 +26,11 @@ function newMaterial(): DraftMaterial {
 export function CoachingClinicAssessmentSetup({
   clinicId,
   onClose,
+  onSaved,
 }: {
   clinicId: string;
   onClose: () => void;
+  onSaved?: () => void | Promise<void>;
 }) {
   const [materials, setMaterials] = useState<DraftMaterial[]>([]);
   const [editable, setEditable] = useState(false);
@@ -37,6 +39,7 @@ export function CoachingClinicAssessmentSetup({
   const [error, setError] = useState("");
 
   async function loadTemplate() {
+    setLoading(true);
     const { data, error: loadError } = await createClient().rpc("get_coaching_clinic_assessment_template", {
       p_clinic_id: clinicId,
     });
@@ -140,6 +143,7 @@ export function CoachingClinicAssessmentSetup({
     const message = "Materi dan indikator Coaching Clinic berhasil disimpan.";
     notifyActionFeedback({ kind: "success", message });
     await loadTemplate();
+    await onSaved?.();
   }
 
   return <section className="space-y-4 rounded-2xl border border-[#e8e2d8] bg-[#f4f1e9] p-4 dark:border-border dark:bg-muted/30">

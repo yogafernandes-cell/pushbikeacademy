@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { CalendarDays, MapPin, UsersRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
+import { CoachingClinicAssessmentSetup } from "@/components/coaching-clinic-assessment-setup";
 import { CoachingClinicIndicatorEvaluations } from "@/components/coaching-clinic-indicator-evaluations";
 import type { ClinicAssessmentResult, ClinicAssessmentTemplate } from "@/lib/coaching-clinic-assessment";
 
@@ -39,6 +40,7 @@ export function GuestCoachClinicDashboard({ clinics }: { clinics: AssignedClinic
   const [roster, setRoster] = useState<RosterEntry[]>([]);
   const [assessmentTemplate, setAssessmentTemplate] = useState<ClinicAssessmentTemplate | null>(null);
   const [assessmentResults, setAssessmentResults] = useState<ClinicAssessmentResult[]>([]);
+  const [assessmentClinicId, setAssessmentClinicId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -46,6 +48,7 @@ export function GuestCoachClinicDashboard({ clinics }: { clinics: AssignedClinic
 
   async function openClinic(clinic: AssignedClinic) {
     setSelected(clinic); setLoading(true); setError(""); setMessage("");
+    setAssessmentClinicId(null); setAssessmentTemplate(null); setAssessmentResults([]); setRoster([]);
     const client = createClient();
     const [rosterResult, templateResult, assessmentResult] = await Promise.all([
       client.rpc("get_assigned_coaching_clinic_roster", { p_clinic_id: clinic.id }),
@@ -120,7 +123,8 @@ export function GuestCoachClinicDashboard({ clinics }: { clinics: AssignedClinic
     </article>)}</div>}
 
     {selected && <section className="space-y-3 rounded-2xl border border-[#e8e2d8] bg-[#f4f1e9] p-4 dark:border-border dark:bg-muted/30">
-      <div className="flex items-start justify-between gap-2"><div><h2 className="text-lg font-black">Peserta · {selected.title}</h2><p className="text-sm text-muted-foreground">Tandai kehadiran dan isi evaluasi untuk setiap Rider terdaftar.</p></div><button className="text-sm font-semibold underline" onClick={() => setSelected(null)} type="button">Tutup</button></div>
+      <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="text-lg font-black">Peserta · {selected.title}</h2><p className="text-sm text-muted-foreground">Tandai kehadiran dan isi evaluasi untuk setiap Rider terdaftar.</p></div><div className="flex items-center gap-3"><button className="text-sm font-semibold underline disabled:opacity-50" disabled={loading || !assessmentTemplate} onClick={() => setAssessmentClinicId((current) => current === selected.id ? null : selected.id)} type="button">{assessmentTemplate?.editable ? "Atur materi & indikator" : "Lihat materi & indikator"}</button><button className="text-sm font-semibold underline" onClick={() => { setSelected(null); setAssessmentClinicId(null); }} type="button">Tutup</button></div></div>
+      {assessmentClinicId === selected.id && <CoachingClinicAssessmentSetup clinicId={selected.id} onClose={() => setAssessmentClinicId(null)} onSaved={() => openClinic(selected)} />}
       {loading ? <p className="text-sm">Memuat peserta…</p> : roster.length === 0 ? <p className="rounded-xl bg-white p-4 text-sm text-muted-foreground">Belum ada peserta terdaftar.</p> : roster.map((entry) => <article className="space-y-4 rounded-xl border border-[#e8e2d8] bg-white p-4 dark:border-border dark:bg-card" key={entry.registration_id}>
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-extrabold">{entry.child_name}{entry.child_age === null ? "" : ` · ${entry.child_age} tahun`}</h3><p className="text-xs text-muted-foreground">Data kesehatan dan tanggal lahir lengkap tidak ditampilkan.</p></div><div className="flex gap-2"><button className={`min-h-10 rounded-lg px-3 text-xs font-bold ${entry.attendance_status === "present" ? "bg-emerald-100 text-emerald-900" : "border"}`} disabled={busy} onClick={() => void setAttendance(entry, "present")} type="button">Hadir</button><button className={`min-h-10 rounded-lg px-3 text-xs font-bold ${entry.attendance_status === "absent" ? "bg-amber-100 text-amber-900" : "border"}`} disabled={busy} onClick={() => void setAttendance(entry, "absent")} type="button">Tidak hadir</button></div></div>
         <CoachingClinicIndicatorEvaluations registrationId={entry.registration_id} materials={assessmentTemplate?.materials ?? []} results={assessmentResults} busy={busy} onSave={(indicatorId, levelIndex, note) => saveIndicator(entry, indicatorId, levelIndex, note)} />

@@ -25,6 +25,7 @@ Pengajuan pembukaan pendaftaran mandiri wali oleh owner, status pengajuan, dan r
 Coaching Clinic lintas komunitas, pendaftaran Rider berbasis profil anak global, kehadiran, laporan coach tamu, tautan Rider yang dikonfirmasi wali, dan izin berbagi laporan per komunitas ditambahkan di `supabase/migrations/20261208110000_coaching_clinic_events.sql`.
 Aktivasi akses coach tamu melalui pencocokan akun Google, penugasan akses per clinic, halaman kerja coach, dan pencabutan akses ditambahkan di `supabase/migrations/20261209100000_coaching_clinic_guest_coach_access.sql`.
 Materi, indikator, rubrik penilaian per clinic, nilai indikator per Rider, dan tampilan hasil yang dibagikan wali ditambahkan di `supabase/migrations/20261209120000_coaching_clinic_assessment_indicators.sql`.
+Akses coach tamu yang ditugaskan untuk membuat/mengubah rubrik clinic sebelum nilai indikator pertama tersimpan ditambahkan di `supabase/migrations/20261209130000_allow_assigned_coaches_to_manage_clinic_rubrics.sql`.
 Kolom profil tambahan Rider dan bucket foto privat `student-photos` ditambahkan di `supabase/migrations/20261130033000_student_profile_fields_and_photos.sql`.
 Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULES.md`.
 
@@ -79,8 +80,8 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | `coaching_clinic_guest_coaches` | Nama, email Google, keahlian/bio, akun yang ditautkan, waktu aktivasi, dan waktu pencabutan akses | Coach eksternal tidak menjadi membership komunitas; akun Google dengan email terverifikasi yang cocok hanya berhak atas clinic yang menugaskannya |
 | `coaching_clinic_registrations` | Pendaftaran profil `children`, status daftar/tunggu/batal, dan kehadiran | Satu profil anak hanya dapat terdaftar sekali per klinik; daftar tunggu dipromosikan saat ada pembatalan |
 | `coaching_clinic_results` | Ringkasan, kekuatan, fokus berikutnya, dan latihan rumah | Terpisah dari `assessment_results`; tidak mengubah level atau kurikulum komunitas |
-| `coaching_clinic_materials` | Materi/topik khusus satu clinic | Dikelola admin host sebelum penilaian indikator dimulai; bukan materi kurikulum komunitas |
-| `coaching_clinic_indicators` | Indikator pengamatan dan 2–5 label nilai untuk satu materi clinic | Didefinisikan per clinic; tidak memakai tabel indikator kurikulum |
+| `coaching_clinic_materials` | Materi/topik khusus satu clinic | Dikelola admin host atau coach tamu aktif yang ditugaskan sebelum penilaian indikator dimulai; bukan materi kurikulum komunitas |
+| `coaching_clinic_indicators` | Indikator pengamatan dan 2–5 label nilai untuk satu materi clinic | Didefinisikan per clinic; tidak memakai tabel indikator kurikulum; rubrik dikunci setelah nilai pertama |
 | `coaching_clinic_indicator_results` | Nilai rubrik dan catatan per pendaftaran per indikator | Menyimpan label pilihan sebagai snapshot; bukan `assessment_results` dan tidak mengubah level |
 | `coaching_clinic_report_shares` | Izin berbagi laporan untuk pasangan klinik, Rider lokal, dan komunitas tujuan | Dibuat/dicabut wali pemilik profil anak; tautan Rider harus tetap menunjuk profil anak tersebut |
 
