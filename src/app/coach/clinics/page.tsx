@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { LogOut } from "lucide-react";
-import { signOut } from "@/app/actions/auth";
 import { BrandLogo } from "@/components/brand-logo";
+import { LogoutButton } from "@/components/logout-button";
 import { GuestCoachClinicDashboard, type AssignedClinic } from "@/components/guest-coach-clinic-dashboard";
 import { PageLoader } from "@/components/page-loader";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -33,12 +32,7 @@ async function GuestCoachClinicsContent() {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle />
-          <form action={signOut}>
-            <button aria-label="Keluar dari akun" className="pba-uiverse-btn pba-uiverse-btn-sm" type="submit">
-              <LogOut aria-hidden="true" size={15} />
-              <span>Keluar</span>
-            </button>
-          </form>
+          <LogoutButton />
         </div>
       </header>
       <section><p className="text-xs font-black uppercase tracking-[.16em] text-[#a06a13]">Akses terbatas · Coach tamu</p><h1 className="mt-1 text-2xl font-black">Clinic yang ditugaskan</h1><p className="mt-1 text-sm text-muted-foreground">Anda hanya dapat melihat peserta, kehadiran, dan laporan clinic yang mengundang Anda.</p></section>
