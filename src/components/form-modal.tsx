@@ -31,7 +31,9 @@ export function FormModal({
     <dialog
       aria-describedby={description ? descriptionId : undefined}
       aria-labelledby={titleId}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-black/45 p-3 backdrop:bg-transparent sm:grid sm:place-items-center"
+      className={`fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-black/45 p-3 backdrop:bg-transparent ${
+        open ? "sm:grid sm:place-items-center" : "hidden"
+      }`}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

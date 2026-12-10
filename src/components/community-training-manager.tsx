@@ -736,7 +736,7 @@ export function CommunityTrainingManager({
                 <p className="mt-1 text-sm leading-5 text-muted-foreground">{isStaff ? "Buat jadwal latihan supaya Rider dan wali dapat bersiap." : "Jadwal latihan komunitas akan ditampilkan di sini."}</p>
               </div>
             </div>
-            {isStaff && canWrite && <button className="mt-4 min-h-11 rounded-xl bg-[#f4c66d] px-4 text-sm font-bold text-[#352711] pba-uiverse-btn" onClick={() => { setErrorMessage(null); setCreateOpen(true); }} type="button">Buat Jadwal</button>}
+            {isStaff && canWrite && <button className="mt-4 min-h-11 rounded-xl bg-[#f4c66d] px-4 text-sm font-bold text-[#352711] pba-uiverse-btn" onClick={openCreateModal} type="button">Buat Jadwal</button>}
           </div>
         )}
       </section>
