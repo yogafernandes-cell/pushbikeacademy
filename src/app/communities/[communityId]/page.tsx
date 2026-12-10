@@ -305,6 +305,8 @@ async function CommunityContent({
   });
   const todayStartIso = new Date(`${todayJakarta}T00:00:00+07:00`).toISOString();
   const tomorrowStartIso = new Date(new Date(todayStartIso).getTime() + 24 * 60 * 60 * 1000).toISOString();
+  const activeTrainingCutoffIso = new Date(new Date().getTime() - 2 * 60 * 60 * 1000).toISOString();
+  const activeTodayStartIso = activeTrainingCutoffIso > todayStartIso ? activeTrainingCutoffIso : todayStartIso;
   const todayJakartaDate = new Date(`${todayJakarta}T00:00:00Z`);
   const daysSinceMonday = (todayJakartaDate.getUTCDay() + 6) % 7;
   const weekStartDate = new Date(todayJakartaDate.getTime() - daysSinceMonday * 24 * 60 * 60 * 1000);
@@ -376,7 +378,7 @@ async function CommunityContent({
         .select("id, title, details, starts_at, location")
         .eq("community_id", communityId)
         .is("cancelled_at", null)
-        .gte("starts_at", todayStartIso)
+        .gt("starts_at", activeTodayStartIso)
         .lt("starts_at", tomorrowStartIso)
         .order("starts_at", { ascending: true }),
       supabase

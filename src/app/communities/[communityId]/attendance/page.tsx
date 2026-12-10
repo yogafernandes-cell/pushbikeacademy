@@ -31,8 +31,7 @@ async function AttendanceContent({
   const { supabase, community, canWrite } = await requireCommunityStaff(communityId);
   const nowDate = new Date();
   const nowMs = nowDate.getTime();
-  const todayJakarta = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(nowDate);
-  const todayStartIso = new Date(`${todayJakarta}T00:00:00+07:00`).toISOString();
+  const activeWindowStartIso = new Date(nowMs - 2 * 60 * 60 * 1000).toISOString();
 
   const [{ data: classes, error }, { data: trainings, error: trainingError }] = await Promise.all([
     supabase
@@ -46,7 +45,7 @@ async function AttendanceContent({
       .select("id, title, starts_at, location")
       .eq("community_id", communityId)
       .is("cancelled_at", null)
-      .gte("starts_at", todayStartIso)
+      .gte("starts_at", activeWindowStartIso)
       .order("starts_at", { ascending: true })
       .limit(10),
   ]);
