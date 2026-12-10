@@ -754,11 +754,12 @@ async function CommunityContent({
       + pendingInvitationsCount
       + todayTrainingRows.length;
     const menuItems = [
-      { href: `${route}/training`, label: "Jadwal", detail: `${weeklyTrainingCount} sesi pekan ini`, icon: CalendarDays, color: "bg-[#fff0e8] text-[#c85034]" },
-      { href: `${route}/cashbook`, label: "Buku Kas", detail: "Masuk & keluar", icon: Landmark, color: "bg-[#e4f3e9] text-[#3e7753]" },
-      { href: `${route}/billing`, label: "Iuran", detail: monthlyInvoiceLoadError ? "Data belum tersedia" : `${monthlyPaidRidersCount}/${monthlyStudents.size} lunas`, icon: WalletCards, color: "bg-[#f0eafa] text-[#77579c]" },
-      { href: `${route}/students`, label: "Daftar Rider", detail: `${activeRidersCount ?? 0} Rider aktif`, icon: UsersRound, color: "bg-[#e6f2fb] text-[#467a9d]" },
+      { href: `${route}/attendance`, label: "Absensi", detail: "QR jadwal & absen kelas", icon: CalendarCheck2, color: "bg-[#edf4fa] text-[#5a82a2]" },
+      { href: `${route}/registrations`, label: "Pendaftaran", detail: pendingRegistrationsCount ? `${pendingRegistrationsCount} menunggu` : "Trial & reguler", icon: UserCheck, color: "bg-[#fff0e8] text-[#c85034]" },
+      { href: `${route}/classes`, label: "Kelas", detail: "Atur kelas & coach", icon: CalendarDays, color: "bg-[#e4f3e9] text-[#3e7753]" },
+      { href: `${route}/members`, label: "Coach & Wali", detail: "Kelola akses anggota", icon: UserCog, color: "bg-[#f0eafa] text-[#77579c]" },
       { href: `${route}/clinics`, label: "Coaching Clinic", detail: "Latihan lintas komunitas", icon: UsersRound, color: "bg-[#fbf4df] text-[#a78333]" },
+      { href: `${route}/inventory`, label: "Inventaris", detail: "Stok alat & pinjaman", icon: Package, color: "bg-[#e6f2fb] text-[#467a9d]" },
     ];
     const groupItems = (label: string) => staffGroups.find((group) => group.label === label)?.items ?? [];
     const ownerItems = groupItems("Lainnya").filter((item) =>
@@ -975,29 +976,6 @@ async function CommunityContent({
             <ChevronRight aria-hidden="true" className="shrink-0 text-muted-foreground" size={17} />
           </Link>
 
-          <details className="group mt-4 rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card">
-            <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-[0.12em] text-[#55584f] dark:text-foreground/85 [&::-webkit-details-marker]:hidden">
-              <span>Semua menu lainnya</span>
-              <ChevronRight aria-hidden="true" className="size-4 transition-transform group-open:rotate-90" />
-            </summary>
-            <div className="mt-3 space-y-4 border-t border-[#eee8de] pt-3 dark:border-border">
-              {adminMenuGroups.map((group) => (
-                <div className="space-y-2" key={group.label}>
-                  <h3 className="text-[10px] font-bold uppercase tracking-[.1em] text-muted-foreground">{group.label}</h3>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                    {group.items.map(({ href, title, icon: Icon, iconStyle, badge }) => (
-                      <Link className="group flex min-h-14 items-center gap-2 rounded-2xl border border-[#eae4d9] bg-background/60 p-2.5 transition hover:border-primary/40 dark:border-border dark:bg-background/40" href={href} key={href}>
-                        <span className={`flex size-8 shrink-0 items-center justify-center rounded-xl ${iconStyle}`}><Icon aria-hidden="true" size={16} /></span>
-                        <span className="min-w-0 flex-1 truncate text-xs font-extrabold group-hover:text-primary">{title}</span>
-                        {badge !== undefined && <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">{badge}</span>}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </details>
-
           <section aria-labelledby="recent-cash-heading" className="mt-4">
               <h2 className="mb-2 text-[10px] font-black uppercase tracking-[.13em] text-[#55584f] dark:text-foreground/80" id="recent-cash-heading">Kas terbaru</h2>
               {recentCashRows.length > 0 ? (
@@ -1115,10 +1093,10 @@ async function CommunityContent({
             <h2 className="mb-2 text-[10px] font-black uppercase tracking-[.13em] text-[#55584f] dark:text-foreground/80" id="coach-shortcuts">Menu Coach</h2>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { href: `${route}/training`, title: "Jadwal Latihan", icon: CalendarDays },
-                { href: `${route}/coaching`, title: "Catatan Coach", icon: NotebookPen },
                 { href: `${route}/progress`, title: "Progres Rider", icon: Heart },
                 { href: `${route}/inventory`, title: "Inventaris", icon: Package },
+                { href: `${route}/races`, title: "Riwayat Lomba", icon: Trophy },
+                { href: `${route}/coaches`, title: "Rekap Mengajar", icon: UsersRound },
               ].map(({ href, title, icon: Icon }) => <Link className="flex min-h-[68px] items-center gap-2.5 rounded-2xl border border-[#eae4d9] bg-white p-3 text-xs font-extrabold dark:border-border dark:bg-card" href={href} key={title}><span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#e4f3e9] text-[#3e7753]"><Icon size={17} /></span>{title}</Link>)}
             </div>
           </section>
