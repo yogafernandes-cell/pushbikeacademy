@@ -268,6 +268,7 @@ export function InventoryManager({
     <div className="mt-6 space-y-6">
       <div className="flex flex-wrap gap-2">
         <button
+          aria-pressed={tab === "items"}
           className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${tab === "items" ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
           onClick={() => setTab("items")}
           type="button"
@@ -275,6 +276,7 @@ export function InventoryManager({
           Stok Alat ({items.length})
         </button>
         <button
+          aria-pressed={tab === "loans"}
           className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${tab === "loans" ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
           onClick={() => setTab("loans")}
           type="button"
@@ -282,6 +284,7 @@ export function InventoryManager({
           Pinjaman Rider ({loans.filter((l) => !l.returnedAt).length} aktif)
         </button>
         <button
+          aria-pressed={tab === "community-borrowed"}
           className={`min-h-10 rounded-xl px-4 text-sm font-medium transition ${tab === "community-borrowed" ? "bg-primary text-primary-foreground" : "border border-border bg-card hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
           onClick={() => setTab("community-borrowed")}
           type="button"

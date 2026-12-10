@@ -323,6 +323,7 @@ export function InvoiceManager({
           {errorMessage && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
           <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
             <button
+              aria-pressed={tab === "single"}
               className={`rounded-lg px-4 py-2 text-sm font-medium transition ${tab === "single" ? "bg-primary text-primary-foreground" : "hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
               onClick={() => setTab("single")}
               type="button"
@@ -330,6 +331,7 @@ export function InvoiceManager({
               Tagihan satu Rider
             </button>
             <button
+              aria-pressed={tab === "bulk"}
               className={`rounded-lg px-4 py-2 text-sm font-medium transition ${tab === "bulk" ? "bg-primary text-primary-foreground" : "hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
               onClick={() => setTab("bulk")}
               type="button"

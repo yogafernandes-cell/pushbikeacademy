@@ -136,6 +136,7 @@ export function AssessmentManager({
       {/* Tab switcher */}
       <div className="flex flex-wrap gap-2">
         <button
+          aria-pressed={mode === "individual"}
           className={`rounded-lg px-4 py-2 text-sm font-medium transition ${mode === "individual" ? "bg-primary text-primary-foreground" : "hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
           onClick={() => setMode("individual")}
           type="button"
@@ -143,6 +144,7 @@ export function AssessmentManager({
           Per Rider
         </button>
         <button
+          aria-pressed={mode === "bulk"}
           className={`rounded-lg px-4 py-2 text-sm font-medium transition ${mode === "bulk" ? "bg-primary text-primary-foreground" : "hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-sm`}
           onClick={() => setMode("bulk")}
           type="button"

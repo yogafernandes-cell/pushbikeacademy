@@ -314,6 +314,7 @@ export function CashbookManager({
           <form className="pt-1" onSubmit={handleSubmit}>
           <div className="mt-4 flex flex-wrap gap-2">
             <button
+              aria-pressed={type === "expense"}
               className={`min-h-11 rounded-xl px-4 text-sm font-bold transition ${type === "expense" ? "bg-rose-600 text-white" : "border border-border hover:bg-muted"} pba-uiverse-btn pba-uiverse-btn-danger`}
               onClick={() => handleTypeChange("expense")}
               type="button"
@@ -321,6 +322,7 @@ export function CashbookManager({
               Pengeluaran
             </button>
             <button
+              aria-pressed={type === "income"}
               className={`min-h-11 rounded-xl px-4 text-sm font-bold transition ${type === "income" ? "bg-emerald-600 text-white" : "border border-border hover:bg-muted"} pba-uiverse-btn`}
               onClick={() => handleTypeChange("income")}
               type="button"

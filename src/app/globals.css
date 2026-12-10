@@ -385,12 +385,20 @@ MIT License, Copyright (c) cssbuttons-io (cssbuttons.io)
   padding: 0.9em 1.75em;
 }
 
-.pba-uiverse-btn:hover:not(:disabled) {
+.pba-uiverse-btn:hover:not(:disabled),
+.pba-uiverse-btn[aria-pressed="true"]:not(:disabled),
+.community-theme .pba-uiverse-btn[aria-pressed="true"]:not(:disabled) {
   background-color: var(--community-forest, #24402f);
   border-color: transparent;
   box-shadow: 0px 15px 20px rgba(36, 64, 47, 0.35);
   color: #ffffff;
   transform: translateY(-7px);
+}
+
+.pba-uiverse-btn[aria-pressed="true"]:not(:disabled),
+.community-theme .pba-uiverse-btn[aria-pressed="true"]:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0px 10px 18px rgba(36, 64, 47, 0.3);
 }
 
 .pba-uiverse-btn:active:not(:disabled) {
@@ -407,7 +415,9 @@ MIT License, Copyright (c) cssbuttons-io (cssbuttons.io)
 }
 
 .pba-uiverse-btn-danger:hover:not(:disabled),
-.pba-uiverse-btn-danger:active:not(:disabled) {
+.pba-uiverse-btn-danger:active:not(:disabled),
+.pba-uiverse-btn-danger[aria-pressed="true"]:not(:disabled),
+.community-theme .pba-uiverse-btn-danger[aria-pressed="true"]:not(:disabled) {
   background-color: #dc2626;
   border-color: transparent;
   box-shadow: 0px 15px 20px rgba(220, 38, 38, 0.35);
@@ -423,7 +433,9 @@ MIT License, Copyright (c) cssbuttons-io (cssbuttons.io)
 }
 
 .dark .pba-uiverse-btn:hover:not(:disabled),
-.dark .community-theme .pba-uiverse-btn:hover:not(:disabled) {
+.dark .community-theme .pba-uiverse-btn:hover:not(:disabled),
+.dark .pba-uiverse-btn[aria-pressed="true"]:not(:disabled),
+.dark .community-theme .pba-uiverse-btn[aria-pressed="true"]:not(:disabled) {
   background-color: #2f5a41;
   border-color: #4f8f69;
   box-shadow: 0px 15px 20px rgba(47, 90, 65, 0.45);
@@ -438,7 +450,9 @@ MIT License, Copyright (c) cssbuttons-io (cssbuttons.io)
 }
 
 .dark .pba-uiverse-btn-danger:hover:not(:disabled),
-.dark .pba-uiverse-btn-danger:active:not(:disabled) {
+.dark .pba-uiverse-btn-danger:active:not(:disabled),
+.dark .pba-uiverse-btn-danger[aria-pressed="true"]:not(:disabled),
+.dark .community-theme .pba-uiverse-btn-danger[aria-pressed="true"]:not(:disabled) {
   background-color: #dc2626;
   border-color: #f87171;
   box-shadow: 0px 15px 20px rgba(220, 38, 38, 0.4);
