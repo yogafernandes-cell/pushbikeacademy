@@ -86,6 +86,9 @@ async function CommunityRegisterContent({
 
   const childrenList: ChildOption[] = childrenRows ?? [];
   const hasWhatsapp = Boolean(profile?.phone && profile.phone.trim().length > 0);
+  if (!hasWhatsapp) {
+    redirect(`/complete-profile?next=${encodeURIComponent(`/communities/${communityId}/register`)}`);
+  }
 
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
