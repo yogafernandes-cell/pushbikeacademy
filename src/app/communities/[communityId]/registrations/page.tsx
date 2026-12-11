@@ -1,6 +1,7 @@
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ExternalLink } from "lucide-react";
 import { Suspense } from "react";
 import { CommunityPageHeader } from "@/components/community-page-header";
 import { requireCommunityAdmin } from "@/lib/communities/admin";
@@ -64,15 +65,16 @@ async function CommunityRegistrationsContent({
   });
 
   return (
-    <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
-      <div className="mx-auto max-w-5xl space-y-6">
+    <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
+      <div className="mx-auto max-w-5xl space-y-4 pb-4">
         <CommunityPageHeader
           communityId={communityId}
           communityName={community.name}
           section="Anggota komunitas"
           title="Pendaftaran Masuk"
           description="Verifikasi pendaftaran reguler dan Free Trial dari orang tua."
-          action={<Link href={`/communities/${communityId}/register`} className="inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-4 text-xs font-semibold text-foreground hover:bg-muted">Lihat Halaman Daftar</Link>}
+          action={<Link className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c]" href={`/communities/${communityId}/register`}><ExternalLink aria-hidden="true" size={14} />Lihat Halaman Daftar</Link>}
+          stickyBrand
         />
 
         <RegistrationAdminManager

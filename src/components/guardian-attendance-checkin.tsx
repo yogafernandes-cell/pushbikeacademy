@@ -40,7 +40,7 @@ export function GuardianAttendanceCheckin({ code, riders }: { code: string; ride
               onClick={() => checkIn(rider)}
               type="button"
             >
-              {savingRiderId === rider.id ? "Mencatat…" : isCheckedIn ? "Hadir tercatat" : "Catat hadir"}
+              {savingRiderId === rider.id ? "Mencatat…" : isCheckedIn ? "Hadir tercatat" : "Tambah hadir"}
             </button>
           </div>
         );

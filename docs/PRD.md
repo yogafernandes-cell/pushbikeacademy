@@ -7,8 +7,8 @@ Sistem web untuk mengelola akademi/klub pushbike: Rider, kelas, absensi, iuran, 
 Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iuran, absensi tercecer, dan perkembangan anak tidak terdokumentasi.
 
 ## Peran
-- **Super Admin** (pemilik platform): kelola komunitas, trial, template bawaan.
-- **Admin komunitas:** kelola klub, pelatih, Rider, kelas, iuran, kurikulum.
+- **Super Admin** (pemilik platform): atur komunitas, trial, template bawaan.
+- **Admin komunitas:** atur klub, pelatih, Rider, kelas, iuran, kurikulum.
 - **Pelatih:** absensi, penilaian, catatan, rekomendasi latihan.
 - **Orang tua:** lihat jadwal, kehadiran, tagihan, progres, dan rekomendasi latihan anaknya. Satu akun bisa punya beberapa anak dan bergabung ke beberapa komunitas.
 
@@ -30,7 +30,7 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 - Teks kecil harus tetap terbaca, kontrol sentuh memiliki tinggi minimum 44 px, serta navigasi bawah memberi ruang untuk safe area perangkat.
 - Input nilai uang menggunakan pemisah ribuan titik sesuai format Indonesia; nilai yang dikirim ke database tetap bilangan rupiah tanpa pemisah.
 - Pola visual diterapkan ke beranda Admin/Coach/Wali, Progres Rider, Keuangan, Jadwal Latihan, Daftar Rider, halaman komunitas lain, dan beranda Super Admin. Ringkasan dan daftar memakai data akun/komunitas yang sebenarnya; form sekunder diringkas agar daftar utama lebih mudah dilihat di HP.
-- Formulir tambah/catat admin komunitas dibuka sebagai modal agar daftar tetap menjadi konteks kerja; validasi dan penyimpanan memakai alur yang sama.
+- Formulir tambah/tambah admin komunitas dibuka sebagai modal agar daftar tetap menjadi konteks kerja; validasi dan penyimpanan memakai alur yang sama.
 - Aksi buat, simpan, kirim, dan perubahan status menampilkan dialog konfirmasi berhasil atau gagal; pesan inline tetap tersedia sebagai konteks pada formulir.
 - Font mengutamakan Poppins bila tersedia di perangkat, lalu memakai sans-serif sistem sebagai cadangan.
 
@@ -42,13 +42,14 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 - Data Rider (anak dan orang tua), kelas dan jadwal, pendaftaran ke kelas.
 - Latihan komunitas per tanggal: admin membuat undangan dan memilih satu Coach penanggung jawab dari komunitas; Coach pembuat otomatis menjadi penanggung jawab; wali mengonfirmasi keikutsertaan Rider; kehadiran dicatat otomatis saat wali memindai QR; Rider yang RSVP ikut tetapi tidak scan menjadi Alpa dua jam setelah jadwal mulai.
 - Absensi per pertemuan.
-- Iuran: tagihan, status lunas/belum (konfirmasi manual).
-- Kas komunitas: catat pemasukan/pengeluaran, saldo, ringkasan bulanan, dan bukti transaksi.
+- Iuran: tagihan, pembayaran bertahap, bukti pembayaran yang dikonfirmasi admin, riwayat cicilan, filter periode pembuatan/status/tunggakan/Rider/bukti, dan ekspor CSV mengikuti filter aktif.
+- Kas komunitas: tambah pemasukan/pengeluaran dengan akun kas, kegiatan, Rider, nomor bukti, dan lampiran; ringkasan saldo, cetak/simpan PDF melalui dialog cetak browser, serta CSV berisi nama komunitas, periode, waktu ekspor, filter aktif, dan ringkasan nominal.
+- Daftar Rider dapat diekspor ke CSV sesuai pencarian dan filter, termasuk tanggal lahir, wali, kontak darurat, serta catatan medis.
 - Inventaris alat komunitas, peminjaman alat kepada Rider, dan catatan barang yang dipinjam atau disewa komunitas untuk event.
 
 **Fase 3: Kurikulum dan progres**
 - Kurikulum (level, skill, indikator) dan template bawaan.
-- Penilaian oleh pelatih, catatan pelatih (bisa disembunyikan dari ortu).
+- Penilaian oleh pelatih, catatan pelatih (bisa disembunyikan dari ortu dan diisi dengan dikte suara pada browser yang mendukung).
 - Halaman progres ortu: status level, grafik tren, rekor pribadi, riwayat.
 - Rekomendasi latihan di rumah.
 - Cetak atau simpan rapor sebagai PDF melalui dialog cetak browser.
@@ -56,7 +57,7 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 Catatan implementasi MVP:
 - Super Admin mengelola template melalui halaman Template platform. Satu level platform beserta skill dan indikatornya adalah satu template.
 - Seluruh pengguna membuat akun dan masuk melalui Google OAuth dengan satu tombol "Lanjutkan dengan Google". Undangan email dipakai untuk aktivasi/verifikasi; pengguna lalu masuk menggunakan akun Google dengan alamat yang sama.
-- Super Admin mengelola semua komunitas melalui halaman Kelola komunitas: status, tanggal akhir trial, dan label paket. Aktivasi paket memerlukan konfirmasi pembayaran manual; permintaan paket mendukung durasi 1, 3, 6, atau 12 bulan dan membatasi penulisan setelah masa berlangganan berakhir.
+- Super Admin mengelola semua komunitas melalui halaman Atur komunitas: status, tanggal akhir trial, dan label paket. Aktivasi paket memerlukan konfirmasi pembayaran manual; permintaan paket mendukung durasi 1, 3, 6, atau 12 bulan dan membatasi penulisan setelah masa berlangganan berakhir.
 - Super Admin dapat menambahkan klub dengan menunjuk email admin pertama. Sistem mengundang akun baru atau mengirim tautan masuk ke akun yang sudah ada; Super Admin tidak menjadi admin/owner klub dan jatah trial pribadinya tidak terpakai.
 - Beranda Super Admin menampilkan total komunitas, Rider aktif, serta pembayaran SaaS yang tercatat pada bulan berjalan; antrean hanya memuat pengajuan pembukaan pendaftaran wali, langganan berakhir, dan permintaan paket. Navigasi menyediakan Beranda, Klub, Paket, Tagihan, dan Atur.
 - Klub Trial dapat langsung dipakai adminnya. Owner mengajukan persetujuan Super Admin hanya jika ingin membuka pendaftaran mandiri bagi wali; setelah disetujui, owner tetap memilih kapan pendaftaran dibuka.
@@ -80,7 +81,8 @@ Catatan implementasi MVP:
 - Setelah login, pengguna dengan beberapa konteks akses dapat memilih mode Super Admin, Admin, Coach, atau Orang tua/Wali dan komunitas yang dituju. Pilihan peran komunitas tetap aktif saat berpindah halaman, menu hanya menampilkan akses dalam mode terpilih, dan pengguna dapat memilih "Ganti peran / komunitas" untuk beralih. Akun dengan satu konteks langsung masuk ke halaman awalnya.
 - Setelah masuk ke komunitas, navigasi menampilkan menu samping sesuai peran yang sedang dipilih. Akun dapat membuka "Ganti peran / komunitas" untuk berpindah; menu tidak menggabungkan tujuan dari peran lain. Di HP, navigasi menyediakan pintasan bawah dan menu lengkap.
 - Beranda admin komunitas menampilkan saldo kas komunitas, status pelunasan tagihan bulan berjalan, tindakan yang masih perlu ditangani (pendaftaran, bukti transfer, tunggakan, undangan, dan latihan hari ini), serta pintasan ke jadwal, buku kas, iuran, Rider, dan progres. Semua admin komunitas dapat mengelola kas; pengaturan dan langganan tetap khusus owner. Angka ringkasan dibaca dari database; menu lengkap tetap tersedia lewat navigasi komunitas.
-- Halaman Keuangan mempertahankan header merek saat halaman digulir, menampilkan ringkasan kas, tab Buku Kas/Iuran, filter transaksi, dan daftar transaksi yang tersimpan pada komunitas.
+- Halaman Keuangan mempertahankan header merek saat halaman digulir. Filter kas menyediakan hari ini, minggu ini, bulan ini, bulan lalu, tahun ini, rentang khusus, jenis, kategori, akun kas, kegiatan, Rider, penginput, pencarian, bukti, dan batas nominal. Saldo adalah saldo seluruh riwayat; total pemasukan/pengeluaran, daftar, cetak, dan CSV mengikuti filter aktif.
+- Halaman Iuran memfilter waktu pembuatan tagihan dengan periode yang sama. Admin dapat mencatat pembayaran langsung atau memeriksa bukti cicilan wali; pembayaran terkonfirmasi otomatis menjadi transaksi pemasukan di Buku Kas. Filter mencakup status lunas/belum/sebagian/menunggu, umur tunggakan, status Rider, Rider, pencarian, dan lampiran.
 - Jadwal Latihan mempertahankan bar merek saat halaman digulir, menampilkan sesi terdekat, navigasi bulan dengan hitungan sesi nyata, dan filter kategori dari jawaban peserta. Kartu menampilkan Coach penanggung jawab, RSVP wali, bagikan undangan lewat WhatsApp, pembatalan, dan pencatatan kehadiran.
 - Undangan wali per Rider menampilkan status Terkirim, Diterima, atau Kedaluwarsa, dengan aksi kirim ulang. Admin dapat membagikan tautan progres Rider melalui WhatsApp; wali baru mengonfirmasi undangan email lalu masuk dengan Google memakai alamat yang diundang. Satu Rider dapat memiliki lebih dari satu wali, dan satu wali dapat memiliki beberapa Rider.
 - Beranda admin menghitung undangan wali per Rider yang belum dikonfirmasi, ditambah undangan coach yang belum dikonfirmasi.
@@ -90,6 +92,7 @@ Catatan implementasi MVP:
 - Check-in QR memerlukan koneksi internet aktif. Penyimpanan luring dan sinkronisasi otomatis belum termasuk.
 - Rekomendasi dapat memakai pustaka latihan komunitas atau teks bebas. Pustaka dapat membatasi usia Rider.
 - Rapor dapat memfilter penilaian, catatan, dan rekomendasi berdasarkan rentang tanggal. Pengguna memilih “Simpan sebagai PDF” pada dialog cetak browser.
+- Rapor progres dapat diekspor ke CSV. Penilaian, catatan, dan rekomendasi mengikuti Rider serta rentang tanggal; data lomba mengikuti isi rapor.
 - Indikator berpenilaian dapat diarsipkan; riwayat tetap tampil dan indikator tidak menerima penilaian baru.
 - Admin dapat menduplikasi level beserta skill dan indikator aktifnya, atau menduplikasi skill/indikator pada halaman kurikulum. Hasil salinan dapat diedit mandiri.
 

@@ -682,18 +682,18 @@ export function CommunityTrainingManager({
         )}
         <div className="mt-3 grid grid-cols-2 gap-2">
           {isStaff && canWrite ? (
-            <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4c66d] px-3 text-sm font-bold text-[#352711] transition hover:brightness-95 pba-uiverse-btn pba-uiverse-btn-sm" onClick={openCreateModal} type="button">
+            <button className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c]" onClick={openCreateModal} type="button">
               <PlusCircle aria-hidden="true" size={16} /> Buat Jadwal
             </button>
           ) : (
-            <a className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4c66d] px-3 text-sm font-bold text-[#352711] transition hover:brightness-95" href="#upcoming-training-list">Lihat Jadwal</a>
+            <a className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c]" href="#upcoming-training-list">Lihat Jadwal</a>
           )}
           {canManageLocation ? (
-            <Link className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#1f2a23] transition hover:bg-[#f6f4ef]" href={`/communities/${communityId}/settings`}>
+            <Link className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#1f2a23] transition hover:bg-[#f4f1eb]" href={`/communities/${communityId}/settings`}>
               <MapPin aria-hidden="true" size={16} /> Atur Lokasi
             </Link>
           ) : nearestMapUrl ? (
-            <a className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#1f2a23] transition hover:bg-[#f6f4ef]" href={nearestMapUrl} rel="noopener noreferrer" target="_blank">
+            <a className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#1f2a23] transition hover:bg-[#f4f1eb]" href={nearestMapUrl} rel="noopener noreferrer" target="_blank">
               <MapPin aria-hidden="true" size={16} /> Buka Lokasi <ExternalLink aria-hidden="true" size={14} />
             </a>
           ) : (
@@ -736,7 +736,7 @@ export function CommunityTrainingManager({
                 <p className="mt-1 text-sm leading-5 text-muted-foreground">{isStaff ? "Buat jadwal latihan supaya Rider dan wali dapat bersiap." : "Jadwal latihan komunitas akan ditampilkan di sini."}</p>
               </div>
             </div>
-            {isStaff && canWrite && <button className="mt-4 min-h-11 rounded-xl bg-[#f4c66d] px-4 text-sm font-bold text-[#352711] pba-uiverse-btn" onClick={openCreateModal} type="button">Buat Jadwal</button>}
+            {isStaff && canWrite && <button className="mt-4 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c]" onClick={openCreateModal} type="button">Buat Jadwal</button>}
           </div>
         )}
       </section>

@@ -1,6 +1,8 @@
 "use client";
 
-export function ProgressReportButton() {
+import { Download } from "lucide-react";
+
+export function ProgressReportButton({ onExportCsv }: { onExportCsv: () => void }) {
   function printReport() {
     const details = [...document.querySelectorAll("details")];
     const closedDetails = details.filter((item) => !item.open);
@@ -21,7 +23,10 @@ export function ProgressReportButton() {
       <button className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" onClick={printReport} type="button">
         Cetak / Simpan PDF
       </button>
-      <span className="text-xs text-muted-foreground">Dialog cetak browser terbuka. Pilih “Simpan sebagai PDF” untuk mengunduh.</span>
+      <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" onClick={onExportCsv} type="button">
+        <Download aria-hidden="true" size={16} /> Unduh CSV
+      </button>
+      <span className="text-xs text-muted-foreground">Tombol cetak membuka dialog browser. Pilih “Simpan sebagai PDF” untuk mengunduh.</span>
     </div>
   );
 }

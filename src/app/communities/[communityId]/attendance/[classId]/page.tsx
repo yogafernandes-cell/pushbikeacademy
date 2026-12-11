@@ -10,7 +10,7 @@ import { requireCommunityStaff } from "@/lib/communities/staff";
 import { PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS } from "@/lib/supabase/storage";
 
 export const metadata: Metadata = {
-  title: "Catat Absensi | Pushbike Academy Indonesia",
+  title: "Tambah Absensi | Pushbike Academy Indonesia",
 };
 
 type PageProps = {
@@ -121,7 +121,7 @@ async function ClassAttendanceContent({ params, searchParams }: PageProps) {
           communityName={community.name}
           section="Absensi kelas"
           title={classRecord.name}
-          description="Pilih tanggal pertemuan dan catat kehadiran Rider."
+          description="Pilih tanggal pertemuan dan tambah kehadiran Rider."
           backHref={`/communities/${communityId}/attendance`}
           backLabel="Kembali ke daftar kelas absensi"
           action={<Link className="inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground transition hover:bg-muted" href={`/communities/${communityId}/attendance`}>Pilih kelas lain</Link>}

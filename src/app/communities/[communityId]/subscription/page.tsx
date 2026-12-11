@@ -95,7 +95,7 @@ async function SubscriptionContent({
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl">
-        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Langganan komunitas" title="Langganan" description="Lihat paket aktif dan kelola permintaan langganan komunitas." />
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Langganan komunitas" title="Langganan" description="Lihat paket aktif dan atur permintaan langganan komunitas." />
         <p className="mt-5 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
           Paket saat ini: <strong className="text-foreground">{currentPlanName}</strong>.
           {currentCommunity?.subscription_ends_at && <> Aktif sampai <strong className="text-foreground">{new Date(currentCommunity.subscription_ends_at).toLocaleDateString("id-ID", { dateStyle: "long", timeZone: "Asia/Jakarta" })}</strong>.</>}

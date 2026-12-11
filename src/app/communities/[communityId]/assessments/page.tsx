@@ -140,7 +140,7 @@ async function AssessmentsContent({
   return (
     <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
-        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Progres Rider" title="Penilaian" description="Catat kemampuan Rider berdasarkan indikator kurikulum komunitas." />
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Progres Rider" title="Penilaian" description="Tambah kemampuan Rider berdasarkan indikator kurikulum komunitas." />
 
         {!canWrite && (
           <p className="mt-6 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">

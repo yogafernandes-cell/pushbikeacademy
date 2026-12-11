@@ -235,7 +235,7 @@ async function StudentsContent({
   return (
     <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
       <div className="mx-auto max-w-5xl">
-        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Anggota komunitas" title="Daftar Rider" description="Kelola Rider, level, dan akun wali yang terhubung." />
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Anggota komunitas" title="Daftar Rider" description="Atur Rider, level, dan akun wali yang terhubung." />
 
         {!canWrite && (
           <p className="mb-3 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">

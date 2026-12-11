@@ -197,7 +197,7 @@ supabase/tests/rls_test.sql memakai plan(67), mengecek 24 tabel publik dan meman
 | 3 | Ganti max_students menjadi max_riders dan validasi batas kuota end-to-end | S | Tinggi: angka paket dan manajemen Rider konsisten | students/page.tsx, subscription migrations |
 | 4 | Jadikan perubahan invoice-paid dan cash transaction satu RPC/transaksi DB; tampilkan error yang terjadi | M | Tinggi: mencegah invoice lunas tanpa kas | invoice-manager.tsx, migration RPC baru |
 | 5 | Perbarui rls_test.sql untuk 40 tabel/signature terbaru; tambah skenario dua wali, admin non-owner, dan dua tenant | M | Tinggi: bukti isolasi dan deteksi regresi | supabase/tests/rls_test.sql |
-| 6 | Tentukan arti status undangan diterima dan catat per relasi jika perlu | M | Sedang: status undangan akurat untuk admin | community-members.ts, dashboard, student_guardians |
+| 6 | Tentukan arti status undangan diterima dan tambah per relasi jika perlu | M | Sedang: status undangan akurat untuk admin | community-members.ts, dashboard, student_guardians |
 | 7 | Hitung “Hadir 7 hari” dengan tanggal sesi bila yang dimaksud waktu latihan | S | Sedang: statistik sesuai aktivitas lapangan | community page dan query absensi |
 | 8 | Putuskan apakah jadwal kelas berulang perlu membuat sessions otomatis; dokumentasikan beda jadwal kelas dan event komunitas | S/M | Sedang: satu sumber kebenaran jadwal | classes, sessions, community_trainings |
 | 9 | Rancang invoice bulanan dan pengingat setelah aturan jatuh tempo, idempotency, dan kanal disepakati | L | Sedang/tinggi: kurangi pekerjaan admin | Billing, scheduler/server action, provider |

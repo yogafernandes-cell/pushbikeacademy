@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Copy, MessageCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
@@ -191,7 +192,7 @@ export function RegistrationAdminManager({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {message && (
         <p className="rounded-xl border border-[#c6dec8] bg-[#edf5eb] px-4 py-3 text-sm text-[#355f39] dark:border-[#2c4430] dark:bg-[#1a291e] dark:text-[#9bd598]">
           {message}
@@ -203,12 +204,12 @@ export function RegistrationAdminManager({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5e2db] bg-white p-4 dark:border-[#28352e] dark:bg-[#161f1b]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#eae4d9] bg-white p-4 shadow-sm dark:border-border dark:bg-card sm:p-5">
         <div>
-          <p className="text-sm font-semibold text-[#17211e] dark:text-[#edf2ee]">
+          <p className="text-sm font-extrabold text-[#17211e] dark:text-[#edf2ee]">
             Status Pendaftaran Mandiri Komunitas
           </p>
-          <p className="text-xs text-[#748078] dark:text-[#9aa89e]">
+          <p className="mt-1 text-xs leading-5 text-[#748078] dark:text-[#9aa89e]">
             {publicRegistrationEnabled
               ? "Aktif - orang tua dapat mendaftar ke kelas yang dibuka."
               : publicRegistrationApprovedAt
@@ -225,10 +226,10 @@ export function RegistrationAdminManager({
             type="button"
             disabled={toggling || !canWrite || !isOwner}
             onClick={togglePublicRegistration}
-            className={`rounded-xl px-4 py-2 text-xs font-medium ${
+            className={`inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs font-extrabold transition disabled:cursor-not-allowed disabled:opacity-60 ${
               publicRegistrationEnabled
-                ? "border border-[#dcd8cf] bg-white text-[#17211e] hover:bg-[#f4f2ec] dark:border-[#2e3d35] dark:bg-[#1b2420] dark:text-[#edf2ee] dark:hover:bg-[#222e28]"
-                : "bg-[#17211e] text-white hover:bg-[#2b3a35] dark:bg-[#e76245] dark:hover:bg-[#d65337]"
+                ? "border border-[#eae4d9] bg-white text-[#1f2a23] hover:bg-[#f4f1eb] dark:border-border dark:bg-card dark:text-foreground dark:hover:bg-muted"
+                : "bg-[#21452f] text-white hover:bg-[#2b5a3d] dark:bg-[#e76245] dark:hover:bg-[#d65337]"
             } pba-uiverse-btn pba-uiverse-btn-sm`}
           >
             {toggling
@@ -238,7 +239,7 @@ export function RegistrationAdminManager({
                 : "Buka Pendaftaran"}
           </button>
         ) : publicRegistrationRequestedAt ? (
-          <span className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+          <span className="inline-flex min-h-10 items-center rounded-xl border border-amber-200 bg-amber-50 px-4 text-xs font-semibold text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
             Menunggu persetujuan
           </span>
         ) : isOwner && canWrite ? (
@@ -246,7 +247,7 @@ export function RegistrationAdminManager({
             type="button"
             disabled={requestingApproval}
             onClick={requestPublicRegistrationApproval}
-            className="rounded-xl bg-[#17211e] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2b3a35] disabled:opacity-60 dark:bg-[#e76245] pba-uiverse-btn pba-uiverse-btn-sm"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#f4c66d] px-4 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c] disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
           >
             {requestingApproval ? "Mengirim pengajuan..." : "Ajukan persetujuan Super Admin"}
           </button>
@@ -257,31 +258,33 @@ export function RegistrationAdminManager({
         )}
       </div>
 
-      <section className="rounded-2xl border border-[#d7e4d8] bg-[#f1f7f1] p-4 dark:border-[#2c4430] dark:bg-[#18251c]">
-        <h2 className="text-sm font-bold text-[#17211e] dark:text-[#edf2ee]">Alur utama: wali mendaftarkan anak</h2>
-        <p className="mt-1 text-xs leading-relaxed text-[#4a5550] dark:text-[#c7d4cb]">
+      <section className="rounded-2xl bg-[#21452f] p-4 text-white shadow-[0_14px_28px_-20px_rgba(20,56,36,.7)] sm:p-5">
+        <h2 className="text-sm font-extrabold">Alur utama: wali mendaftarkan anak</h2>
+        <p className="mt-1 text-xs leading-relaxed text-white/75">
           Bagikan tautan ini. Wali masuk atau membuat akun dengan Google, menambahkan profil anak, lalu memilih kelas. Admin meninjau pendaftaran yang perlu verifikasi. Tambah Rider manual dipakai untuk data lama atau membantu wali yang terkendala.
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           <button
-            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#21452f] px-4 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#e76245] pba-uiverse-btn pba-uiverse-btn-sm"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c] disabled:cursor-not-allowed disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm"
             disabled={!publicRegistrationEnabled}
             onClick={copyRegistrationLink}
             type="button"
           >
+            <Copy aria-hidden="true" size={14} />
             Salin tautan pendaftaran
           </button>
           <button
-            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#cbd8cb] bg-white px-4 text-xs font-bold text-[#21452f] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#385241] dark:bg-[#1b2420] dark:text-[#d5ead8] pba-uiverse-btn pba-uiverse-btn-sm"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#1f2a23] transition hover:bg-[#f4f1eb] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-card dark:text-foreground dark:hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm"
             disabled={!publicRegistrationEnabled}
             onClick={shareRegistrationLink}
             type="button"
           >
+            <MessageCircle aria-hidden="true" size={14} />
             Bagikan via WhatsApp
           </button>
         </div>
-        {!publicRegistrationEnabled && <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">Aktifkan pendaftaran mandiri di atas sebelum membagikan tautan.</p>}
-        {copyMessage && <p aria-live="polite" className="mt-2 text-xs text-[#355f39] dark:text-[#9bd598]">{copyMessage}</p>}
+        {!publicRegistrationEnabled && <p className="mt-3 text-xs text-amber-200">Aktifkan pendaftaran mandiri di atas sebelum membagikan tautan.</p>}
+        {copyMessage && <p aria-live="polite" className="mt-3 text-xs text-white/80">{copyMessage}</p>}
       </section>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -296,10 +299,10 @@ export function RegistrationAdminManager({
             key={key}
             type="button"
             onClick={() => setFilterType(key)}
-            className={`rounded-xl px-3 py-1.5 text-xs font-medium ${
+            className={`inline-flex min-h-10 items-center rounded-full px-4 text-xs font-bold transition ${
               filterType === key
-                ? "bg-[#17211e] text-white dark:bg-[#e76245]"
-                : "border border-[#dcd8cf] bg-white text-[#4a5550] dark:border-[#28352e] dark:bg-[#161f1b] dark:text-[#c7d4cb]"
+                ? "bg-[#21452f] text-white dark:bg-[#e76245]"
+                : "border border-[#eae4d9] bg-white text-[#4a5550] hover:bg-[#f4f1eb] dark:border-border dark:bg-card dark:text-[#c7d4cb] dark:hover:bg-muted"
             }`}
           >
             {label}
@@ -308,7 +311,7 @@ export function RegistrationAdminManager({
       </div>
 
       {filtered.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078] dark:border-[#2e3d35] dark:bg-[#161f1b] dark:text-[#9aa89e]">
+        <p className="rounded-2xl border border-dashed border-[#d8d1c5] bg-[#faf9f6] p-6 text-center text-sm text-[#748078] dark:border-border dark:bg-muted/30 dark:text-[#9aa89e]">
           Belum ada pendaftaran masuk.
         </p>
       ) : (
@@ -328,7 +331,7 @@ export function RegistrationAdminManager({
             return (
               <div
                 key={reg.id}
-                className="rounded-2xl border border-[#e5e2db] bg-white p-4 dark:border-[#28352e] dark:bg-[#161f1b]"
+                className="rounded-2xl border border-[#eae4d9] bg-white p-4 shadow-sm dark:border-border dark:bg-card sm:p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -369,7 +372,7 @@ export function RegistrationAdminManager({
                         type="button"
                         disabled={busyId === reg.id}
                         onClick={() => handleApprove(reg.id)}
-                        className="rounded-xl bg-[#17211e] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337]"
+                        className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Setujui
                       </button>
@@ -379,7 +382,7 @@ export function RegistrationAdminManager({
                         type="button"
                         disabled={busyId === reg.id}
                         onClick={() => handlePromote(reg.id)}
-                        className="rounded-xl bg-[#17211e] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337]"
+                        className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         Promosikan
                       </button>
@@ -389,7 +392,7 @@ export function RegistrationAdminManager({
                         type="button"
                         disabled={busyId === reg.id}
                         onClick={() => handleReject(reg.id)}
-                        className="rounded-xl border border-[#f0c7cf] bg-[#faedf0] px-3 py-1.5 text-xs font-medium text-[#9e384b] hover:bg-[#f6dce2] disabled:opacity-50 dark:border-[#5a2b35] dark:bg-[#2d161b] dark:text-[#f5a3b3] dark:hover:bg-[#3d1e25]"
+                        className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#f0c7cf] bg-[#faedf0] px-3 text-xs font-bold text-[#9e384b] transition hover:bg-[#f6dce2] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#5a2b35] dark:bg-[#2d161b] dark:text-[#f5a3b3] dark:hover:bg-[#3d1e25]"
                       >
                         Tolak
                       </button>

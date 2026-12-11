@@ -123,7 +123,7 @@ const termsSections: readonly LegalSection[] = [
     title: "Hak Kekayaan Intelektual",
     paragraphs: [
       "Seluruh desain antarmuka, kode aplikasi, merek Pushbike Academy Indonesia, serta template kurikulum bawaan platform merupakan aset yang dikelola di bawah ekosistem racepushbike.com.",
-      "Komunitas berhak menyalin dan menyesuaikan template kurikulum bawaan untuk dipakai dalam pengelolaan akademinya di dalam platform. Logo komunitas serta data operasional yang dibuat masing-masing komunitas tetap menjadi tanggung jawab dan hak kelola komunitas serta pemilik data terkait.",
+      "Komunitas berhak menyalin dan menyesuaikan template kurikulum bawaan untuk dipakai dalam pengelolaan akademinya di dalam platform. Logo komunitas serta data operasional yang dibuat masing-masing komunitas tetap menjadi tanggung jawab dan hak atur komunitas serta pemilik data terkait.",
     ],
   },
   {

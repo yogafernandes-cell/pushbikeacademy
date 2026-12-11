@@ -6,6 +6,7 @@ import { InvoiceManager, type InvoiceRecord, type InvoiceStatus, type InvoiceStu
 import { requireCommunityBillingAccess } from "@/lib/communities/billing";
 import { getGuardianStudentIds } from "@/lib/communities/guardians";
 import { PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS } from "@/lib/supabase/storage";
+import { formatFinancialDateRange, nextFinancialDate, resolveFinancialDateRange } from "@/lib/financial-period";
 
 export const metadata: Metadata = {
   title: "Iuran | Pushbike Academy Indonesia",
@@ -13,23 +14,36 @@ export const metadata: Metadata = {
 
 export default function BillingPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ communityId: string }>;
+  searchParams: Promise<{ period?: string; startDate?: string; endDate?: string }>;
 }) {
   return (
     <Suspense fallback={<PageLoader label="Memuat tagihan…" />}>
-      <BillingContent params={params} />
+      <BillingContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
 async function BillingContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ communityId: string }>;
+  searchParams: Promise<{ period?: string; startDate?: string; endDate?: string }>;
 }) {
   const { communityId } = await params;
+  const { period, startDate: startParam, endDate: endParam } = await searchParams;
   const { supabase, community, userId, isAdmin, canWrite } = await requireCommunityBillingAccess(communityId);
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const dateRange = resolveFinancialDateRange(period, startParam, endParam, today);
+  const periodLabel = formatFinancialDateRange(dateRange.startDate, dateRange.endDate);
   const parentStudentLinks = isAdmin
     ? { studentIds: [] as string[], error: null }
     : await getGuardianStudentIds(supabase, communityId, userId);
@@ -38,6 +52,8 @@ async function BillingContent({
     .from("invoices")
     .select("id, student_id, title, amount, due_date, status, paid_at, proof_path, created_at")
     .eq("community_id", communityId)
+    .gte("created_at", new Date(`${dateRange.startDate}T00:00:00+07:00`).toISOString())
+    .lt("created_at", new Date(`${nextFinancialDate(dateRange.endDate)}T00:00:00+07:00`).toISOString())
     .order("created_at", { ascending: false });
   if (!isAdmin && parentStudentIds.length > 0) {
     invoiceQuery = invoiceQuery.in("student_id", parentStudentIds);
@@ -45,6 +61,15 @@ async function BillingContent({
   const { data: invoiceRows, error: invoicesError } = !isAdmin && parentStudentIds.length === 0
     ? { data: [], error: parentStudentLinks.error }
     : await invoiceQuery;
+  const invoiceIds = (invoiceRows ?? []).map((invoice) => invoice.id);
+  const { data: paymentRows, error: paymentsError } = invoiceIds.length > 0
+    ? await supabase
+      .from("invoice_payments")
+      .select("id, invoice_id, amount, payment_date, cash_account, event_name, reference_number, proof_path, status, rejection_reason, created_at, confirmed_at")
+      .eq("community_id", communityId)
+      .in("invoice_id", invoiceIds)
+      .order("created_at", { ascending: true })
+    : { data: [], error: null };
 
   const invoiceStudentIds = [...new Set(invoiceRows?.map((invoice) => invoice.student_id) ?? [])];
   const [
@@ -103,7 +128,7 @@ async function BillingContent({
       .in("id", parentIds)
     : { data: [], error: null };
 
-  const loadError = parentStudentLinks.error || invoicesError || invoiceStudentsError || invoiceGuardiansError || activeStudentsError || parentProfilesError || classesError || enrollmentsError;
+  const loadError = parentStudentLinks.error || invoicesError || paymentsError || invoiceStudentsError || invoiceGuardiansError || activeStudentsError || parentProfilesError || classesError || enrollmentsError;
   const studentById = new Map((invoiceStudents ?? []).map((student) => [student.id, student]));
   const parentPhoneById = new Map((parentProfiles ?? []).map((profile) => [profile.id, profile.phone]));
   const parentPhoneByStudentId = new Map<string, string | null>();
@@ -132,8 +157,10 @@ async function BillingContent({
     studentIds: studentIdsByClassId.get(c.id) ?? [],
   }));
 
-  const proofPaths = (invoiceRows ?? [])
-    .map((inv) => inv.proof_path)
+  const proofPaths = [
+    ...(invoiceRows ?? []).map((inv) => inv.proof_path),
+    ...(paymentRows ?? []).map((payment) => payment.proof_path),
+  ]
     .filter((p): p is string => Boolean(p));
   const proofUrlByPath = new Map<string, string>();
   if (proofPaths.length > 0) {
@@ -157,23 +184,34 @@ async function BillingContent({
       ?? null,
     title: invoice.title,
     amount: Number(invoice.amount),
+    createdAt: invoice.created_at,
     dueDate: invoice.due_date,
     status: invoice.status as InvoiceStatus,
     paidAt: invoice.paid_at,
     proofPath: invoice.proof_path ?? null,
     proofUrl: invoice.proof_path ? (proofUrlByPath.get(invoice.proof_path) ?? null) : null,
+    payments: (paymentRows ?? [])
+      .filter((payment) => payment.invoice_id === invoice.id)
+      .map((payment) => ({
+        id: payment.id,
+        amount: Number(payment.amount),
+        paymentDate: payment.payment_date,
+        cashAccount: payment.cash_account as "cash" | "bank" | "ewallet" | null,
+        eventName: payment.event_name,
+        referenceNumber: payment.reference_number,
+        proofPath: payment.proof_path,
+        proofUrl: payment.proof_path ? (proofUrlByPath.get(payment.proof_path) ?? null) : null,
+        status: payment.status as "pending" | "confirmed" | "rejected",
+        rejectionReason: payment.rejection_reason,
+        createdAt: payment.created_at,
+        confirmedAt: payment.confirmed_at,
+      })),
   }));
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
 
   return (
     <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
       <div className="mx-auto max-w-5xl">
-        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Operasional komunitas" title="Iuran" description="Kelola tagihan dan bukti pembayaran komunitas." />
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Operasional komunitas" title="Iuran" description={`Tagihan dibuat ${periodLabel}.`} />
 
         {!canWrite && isAdmin && (
           <p className="mt-6 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
@@ -192,7 +230,12 @@ async function BillingContent({
             communityId={communityId}
             invoices={invoices}
             isAdmin={isAdmin}
+            dateRangeError={dateRange.error}
+            endDate={dateRange.endDate}
+            period={dateRange.period}
+            periodLabel={periodLabel}
             students={students}
+            startDate={dateRange.startDate}
             today={today}
           />
         )}

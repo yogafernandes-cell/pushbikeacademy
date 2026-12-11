@@ -83,7 +83,7 @@ async function InventoryContent({
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-5 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-5xl pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Operasional lapangan" title="Inventaris & Peminjaman" description="Kelola alat komunitas, peminjaman, dan barang yang sedang dipinjam." />
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Operasional lapangan" title="Inventaris & Peminjaman" description="Atur alat komunitas, peminjaman, dan barang yang sedang dipinjam." />
 
         {itemsError || loansError || borrowedError ? (
           <p className="mt-6 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">

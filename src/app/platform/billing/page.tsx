@@ -47,7 +47,7 @@ async function PlatformBillingContent() {
   return (
     <PlatformAdminShell
       active="billing"
-      description="Catat pembayaran paket komunitas dan lihat riwayatnya."
+      description="Tambah pembayaran paket komunitas dan lihat riwayatnya."
       label="Super Admin — Tagihan SaaS"
       title="Tagihan SaaS"
     >

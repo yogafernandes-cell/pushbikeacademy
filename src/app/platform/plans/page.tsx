@@ -6,7 +6,7 @@ import { requirePlatformAdmin } from "@/lib/platform-admin";
 import { PlatformPlansManager, type PlatformPlanRecord } from "./platform-plans-manager";
 
 export const metadata: Metadata = {
-  title: "Kelola Paket & Harga | Pushbike Academy Indonesia",
+  title: "Atur Paket & Harga | Pushbike Academy Indonesia",
 };
 
 export default function PlatformPlansPage() {

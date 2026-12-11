@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { Download } from "lucide-react";
 import { inviteParentToStudent, resendParentStudentInvite, updateStudentGuardians } from "@/app/actions/community-members";
 import { compressImage } from "@/lib/images/compress-image";
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
+import { downloadCsv } from "@/lib/csv";
 
 export type StudentRecord = {
   id: string;
@@ -799,6 +801,53 @@ export function StudentManager({
     return matchName || matchPlate;
   });
 
+  function handleExportCsv() {
+    const exportDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+    const invitationStatusLabels: Record<GuardianLink["invitationStatus"], string> = {
+      accepted: "Diterima",
+      sent: "Terkirim",
+      expired: "Kedaluwarsa",
+      not_sent: "Belum dikirim",
+    };
+
+    downloadCsv(
+      `data-rider-${exportDate}.csv`,
+      [
+        "Nama Rider",
+        "Status",
+        "Tanggal Lahir",
+        "Jenis Kelamin",
+        "Nomor Plat",
+        "Level",
+        "Nama Wali",
+        "Email Wali",
+        "Status Undangan Wali",
+        "Nama Kontak Darurat",
+        "Telepon Kontak Darurat",
+        "Catatan Medis",
+      ],
+      filteredStudents.map((student) => [
+        student.name,
+        student.is_active ? "Aktif" : "Nonaktif",
+        student.birth_date,
+        formatGenderLabel(student.gender),
+        student.plate_number,
+        student.current_level_id ? levelNames.get(student.current_level_id) ?? "" : "",
+        student.guardians.map((guardian) => guardian.name).join("; "),
+        student.guardians.map((guardian) => guardian.email ?? "").join("; "),
+        student.guardians.map((guardian) => invitationStatusLabels[guardian.invitationStatus]).join("; "),
+        student.emergency_contact_name,
+        student.emergency_contact_phone,
+        student.medical_notes,
+      ]),
+    );
+  }
+
   async function setActive(student: StudentRecord) {
     const nextActiveState = !student.is_active;
     if (student.is_active && !window.confirm("Nonaktifkan Rider? Data dan riwayatnya tetap tersimpan.")) return;
@@ -854,16 +903,15 @@ export function StudentManager({
 
       {canWrite && (
         <button
-          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-[#f5f2eb] px-3 text-sm font-extrabold transition hover:bg-[#eee9dd] dark:bg-muted dark:hover:bg-muted/80"
+          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl bg-[#f4c66d] px-3 text-sm font-extrabold text-[#352711] transition hover:bg-[#ffda8c]"
           id="add-rider"
           onClick={() => setCreateOpen(true)}
           type="button"
         >
           <span className="text-left">
-            <span className="block">Tambah Rider manual</span>
-            <span className="mt-0.5 block text-xs font-normal text-muted-foreground">Untuk data lama atau membantu wali yang tidak bisa mendaftar sendiri.</span>
+            <span className="block">Tambah Rider</span>
           </span>
-          <span aria-hidden="true" className="text-lg text-primary">+</span>
+          <span aria-hidden="true" className="text-lg text-[#352711]">+</span>
         </button>
       )}
       <FormModal open={createOpen} onClose={closeCreateModal} title="Tambah Rider manual" description="Gunakan untuk data lama atau membantu wali. Periksa Pendaftaran Masuk agar tidak membuat Rider ganda. Tautkan atau undang wali agar mereka dapat melihat progres anak.">
@@ -886,6 +934,14 @@ export function StudentManager({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              className="inline-flex h-11 min-h-11 items-center justify-center gap-2 rounded-xl border border-border bg-white px-3 text-xs font-bold transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 dark:bg-card pba-uiverse-btn pba-uiverse-btn-sm"
+              disabled={filteredStudents.length === 0}
+              onClick={handleExportCsv}
+              type="button"
+            >
+              <Download aria-hidden="true" size={16} /> Unduh CSV
+            </button>
             <input
               aria-label="Cari Rider"
               className="h-11 w-full rounded-xl border border-input bg-white px-3.5 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring dark:bg-background sm:w-56"

@@ -5,9 +5,13 @@ export function downloadCsv(
   filename: string,
   headers: string[],
   rows: Array<Array<string | number | boolean | null | undefined>>,
+  preambleRows: Array<Array<string | number | boolean | null | undefined>> = [],
 ) {
   const escapeCell = (value: string | number | boolean | null | undefined) => {
-    const str = value === null || value === undefined ? "" : String(value);
+    const raw = value === null || value === undefined ? "" : String(value);
+    const str = typeof value === "string" && /^[\t\r\n ]*[=+\-@]/.test(raw)
+      ? `'${raw}`
+      : raw;
     if (/[",\r\n]/.test(str)) {
       return `"${str.replace(/"/g, '""')}"`;
     }
@@ -15,6 +19,7 @@ export function downloadCsv(
   };
 
   const lines = [
+    ...preambleRows.map((row) => row.map(escapeCell).join(",")),
     headers.map(escapeCell).join(","),
     ...rows.map((row) => row.map(escapeCell).join(",")),
   ];

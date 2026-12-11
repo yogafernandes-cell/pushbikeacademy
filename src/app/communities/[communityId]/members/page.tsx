@@ -88,7 +88,7 @@ async function CommunityMembersContent({ params }: { params: Promise<{ community
         </section>
 
         <section className="rounded-2xl border border-[#eee7db] bg-white p-4 shadow-sm dark:border-border dark:bg-card">
-          <h2 className="text-sm font-extrabold">Kelola akses Coach dan Wali</h2>
+          <h2 className="text-sm font-extrabold">Atur akses Coach dan Wali</h2>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">Coach ditambahkan dari halaman ini. Akun Wali muncul setelah ditautkan ke Rider dari menu Rider.</p>
         </section>
         {!canWrite && <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">Komunitas dalam mode baca saja. Anggota tetap dapat dilihat, tetapi tidak dapat diubah.</p>}
@@ -110,7 +110,7 @@ async function CommunityMembersContent({ params }: { params: Promise<{ community
           <section aria-label="Daftar akses komunitas" className="space-y-4">
             {[
               { title: "Coach", description: "Pelatih yang dapat mengakses kelas dan tugas yang diberikan.", entries: coaches },
-              { title: "Wali", description: "Akun orang tua yang ditautkan ke Rider. Kelola tautannya dari menu Rider.", entries: guardians },
+              { title: "Wali", description: "Akun orang tua yang ditautkan ke Rider. Atur tautannya dari menu Rider.", entries: guardians },
               { title: "Admin komunitas", description: "Pengelola yang memiliki akses administrasi komunitas.", entries: admins },
             ].map((group) => (
               <section aria-label={group.title} className="rounded-2xl border border-[#eee7db] bg-white p-3.5 shadow-sm dark:border-border dark:bg-card sm:p-4" key={group.title}>

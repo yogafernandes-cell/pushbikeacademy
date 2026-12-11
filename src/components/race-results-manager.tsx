@@ -117,9 +117,9 @@ export function RaceResultsManager({
 
       <section>
         <button className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 pba-uiverse-btn" disabled={students.length === 0} onClick={() => setCreateOpen(true)} type="button">
-          Catat hasil lomba
+          Tambah hasil lomba
         </button>
-        <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Catat hasil lomba Rider" description="Simpan hasil lomba pada riwayat Rider.">
+        <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Tambah hasil lomba Rider" description="Simpan hasil lomba pada riwayat Rider.">
         {error && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
         {students.length === 0 ? (
           <p className="text-sm text-[#748078] dark:text-[#9aa89e]">Belum ada Rider aktif.</p>

@@ -166,7 +166,7 @@ export function CommunityControl({
       <details className="group mt-2 border-t border-[#eee7db] pt-2" open={Boolean(state.message || restoreState.message || archiveState.message || approvalState.message || transferState.message) || undefined}>
         <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-[9px] font-bold lg:min-h-10 lg:text-xs [&::-webkit-details-marker]:hidden">
           <span>
-            <span className="block">Kelola komunitas</span>
+            <span className="block">Atur komunitas</span>
           </span>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border px-2 py-1 text-[8px] font-semibold text-primary lg:px-3 lg:text-[10px]">
             <span className="group-open:hidden">Buka</span>

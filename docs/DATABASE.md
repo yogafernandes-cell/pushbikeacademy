@@ -16,6 +16,7 @@ Latihan komunitas per tanggal, RSVP per Rider, kategori lapangan, dan kehadiran 
 Coach penanggung jawab per latihan komunitas, pembatasan akses roster ke Coach yang ditugaskan, dan direktori Coach aman per komunitas ditambahkan di `supabase/migrations/20261207140000_assign_community_training_coach.sql`.
 Check-in QR per jadwal, pencatatan Hadir oleh wali, dan Alpa otomatis dua jam setelah jadwal mulai ditambahkan di `supabase/migrations/20261209150000_community_training_qr_attendance.sql`.
 Pembaruan invoice beserta entri kas atomik ditambahkan di `supabase/migrations/20261206160000_restore_cashbook_owner_access_and_atomic_invoice_posting.sql`; akses Buku Kas untuk semua admin komunitas menggantikan policy owner-only melalui `supabase/migrations/20261207130000_community_admin_cashbook_access.sql`.
+Metadata transaksi kas, akun kas, hubungan Rider, serta riwayat pembayaran/cicilan invoice ditambahkan di `supabase/migrations/20261212010000_financial_report_filters_and_installments.sql`. Riwayat invoice berstatus lunas dimigrasikan sebagai satu pembayaran historis; akun kas lama tetap tidak diketahui.
 Hubungan banyak-ke-banyak wali–Rider, status undangan per hubungan, dan fungsi akses wali ditambahkan di `supabase/migrations/20261206110000_parent_guardian_links_and_invitations.sql`.
 Pembatasan baca profil wali dan penegakan mode hanya-baca untuk perubahan relasi wali ditambahkan di `supabase/migrations/20261206130000_harden_guardian_profile_access.sql`.
 Check-in absensi kelas melalui QR wali ditambahkan di `supabase/migrations/20261206140000_guardian_qr_attendance_checkin.sql`; kode mentah tidak disimpan dan tabel kode QR tidak dapat dibaca langsung oleh pengguna.
@@ -98,7 +99,7 @@ Semua tabel Coaching Clinic mengaktifkan RLS dan tidak memberi akses tabel langs
 | `inventory_loans` | Peminjaman alat inventaris kepada Rider atau peminjam lain, termasuk tanggal pinjam dan kembali |
 | `community_borrowed_items` | Barang yang dipinjam atau disewa komunitas, termasuk nama, jumlah, tanggal pinjam/kembali, acara atau sumber, dan catatan |
 | `race_events` | Agenda event/lomba komunitas |
-| `cash_transactions` | Pemasukan dan pengeluaran komunitas, termasuk kategori, nominal, tanggal, bukti transaksi, dan kaitan ke tagihan |
+| `cash_transactions` | Pemasukan/pengeluaran komunitas: kategori, nominal, tanggal, bukti, `cash_account` (`cash`, `bank`, `ewallet`; NULL untuk catatan lama yang tidak diketahui), kegiatan, nomor bukti, Rider, penginput, invoice, dan cicilan invoice. Entri yang dibuat dari cicilan tidak dapat diedit atau dihapus langsung. |
 
 Catatan: `memberships` mengatur keanggotaan akun dan perannya di komunitas (`admin`, `coach`, atau `parent`). Skema saat ini belum punya status member/non-member untuk Rider. `students.is_active` hanya menandai Rider aktif atau nonaktif.
 `communities.archived_at` menyimpan waktu arsip yang bisa dipulihkan. Penghapusan permanen hanya melalui `delete_community(uuid, text)` dengan role Super Admin dan nama yang cocok; fungsi menghapus consent, pendaftaran, hasil penilaian, level/kurikulum, lalu menghapus baris komunitas agar data turunan tenant ikut cascade. Klaim trial menjadi tidak terkait komunitas, audit event tetap ada tanpa target FK, dan akun/profil anak milik wali tidak dihapus.
@@ -107,7 +108,8 @@ Logo disimpan sebagai WebP di bucket publik `community-logos`, pada folder berda
 ### Iuran
 | Tabel | Isi |
 |---|---|
-| `invoices` | Tagihan: `title`, `amount` (rupiah, bilangan bulat), `due_date`, `status`, `paid_at` |
+| `invoices` | Tagihan: `title`, `amount` (rupiah, bilangan bulat), `due_date`, `status`, `paid_at`, `created_at` (dasar filter periode tagihan) |
+| `invoice_payments` | Cicilan tagihan: `amount`, `payment_date`, akun kas, kegiatan, nomor bukti, lampiran privat, status `pending`/`confirmed`/`rejected`, alasan penolakan, penginput, pemeriksa, dan waktu konfirmasi. Setiap pembayaran terhubung ke invoice dan komunitas yang sama. |
 
 ### Penilaian dan latihan
 | Tabel | Isi |
@@ -146,7 +148,9 @@ Logo disimpan sebagai WebP di bucket publik `community-logos`, pada folder berda
 
 **`attendances.status`:** `present`, `excused` (izin), `sick`, `absent` (alpa).
 
-**`invoices.status`:** `unpaid`, `paid`, `void`. Status "terlambat" **dihitung** (`unpaid` dan `due_date` lewat), tidak disimpan.
+**`invoices.status`:** `unpaid`, `paid`, `void`. Status "terlambat" **dihitung** jika invoice belum void, sisa tagihan masih ada, dan `due_date` lewat.
+
+**Pembayaran invoice:** jumlah yang terbayar adalah total `invoice_payments.amount` berstatus `confirmed`. Status sebagian dihitung dari jumlah tersebut; bukti wali berstatus `pending` tidak menambah kas sampai admin mengonfirmasi. Setiap konfirmasi membuat satu `cash_transactions` dan hanya dapat dilakukan sekali per cicilan.
 
 ## Perubahan dari ERD sebelumnya
 - Tabel baru: `profiles` dan `platform_admins`.

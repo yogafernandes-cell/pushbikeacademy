@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { ArrowDownLeft, ArrowUpRight, BookOpen, Receipt, WalletCards } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, BookOpen, Download, Receipt, WalletCards } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { downloadCsv } from "@/lib/csv";
 import { MAX_PROOF_PDF_BYTES, prepareProofFile } from "@/lib/images/prepare-proof-file";
 import { FormModal } from "@/components/form-modal";
 import { RupiahInput } from "@/components/rupiah-input";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
+import type { FinancialPeriod } from "@/lib/financial-period";
 
 export type CashTransactionType = "income" | "expense";
 
@@ -20,19 +22,35 @@ export type CashTransactionRecord = {
   transactionDate: string;
   description: string;
   receiptPath: string | null;
+  receiptBucket: "cash-receipts" | "invoice-proofs" | null;
   receiptUrl: string | null;
   invoiceId: string | null;
+  cashAccount: "cash" | "bank" | "ewallet" | null;
+  eventName: string | null;
+  receiptNumber: string | null;
+  studentId: string | null;
+  studentName: string | null;
+  studentIsActive: boolean | null;
+  createdBy: string | null;
+  createdByName: string | null;
+};
+
+type CashStudentOption = {
+  id: string;
+  name: string;
 };
 
 type CashbookManagerProps = {
   communityId: string;
   communityName: string;
   transactions: CashTransactionRecord[];
-  selectedMonth: string;
-  monthLabel: string;
+  students: CashStudentOption[];
+  period: FinancialPeriod;
+  periodLabel: string;
+  startDate: string;
+  endDate: string;
+  dateRangeError: boolean;
   totalBalance: number;
-  monthIncome: number;
-  monthExpense: number;
   canWrite: boolean;
   today: string;
   userId: string;
@@ -40,15 +58,18 @@ type CashbookManagerProps = {
 
 const INCOME_CATEGORIES = [
   "Iuran / Pendaftaran",
-  "Sponsor / Donasi",
+  "Sponsor",
+  "Donasi",
   "Penjualan Merchandise",
   "Pemasukan Lainnya",
 ];
 
 const EXPENSE_CATEGORIES = [
   "Honor Coach",
+  "Konsumsi",
   "Sewa Lapangan / Track",
   "Perlengkapan & Alat",
+  "Hadiah / Apresiasi",
   "Event / Lomba",
   "Operasional Lainnya",
 ];
@@ -74,11 +95,13 @@ export function CashbookManager({
   communityId,
   communityName,
   transactions,
-  selectedMonth,
-  monthLabel,
+  students,
+  period,
+  periodLabel,
+  startDate,
+  endDate,
+  dateRangeError,
   totalBalance,
-  monthIncome,
-  monthExpense,
   canWrite,
   today,
   userId,
@@ -90,18 +113,98 @@ export function CashbookManager({
   const [amount, setAmount] = useState("");
   const [transactionDate, setTransactionDate] = useState(today);
   const [description, setDescription] = useState("");
+  const [cashAccount, setCashAccount] = useState<"cash" | "bank" | "ewallet">("cash");
+  const [eventName, setEventName] = useState("");
+  const [receiptNumber, setReceiptNumber] = useState("");
+  const [transactionStudentId, setTransactionStudentId] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [filterType, setFilterType] = useState<"all" | CashTransactionType>("all");
+  const [filterCategory, setFilterCategory] = useState("all");
+  const [filterAccount, setFilterAccount] = useState("all");
+  const [filterEvent, setFilterEvent] = useState("all");
+  const [filterStudent, setFilterStudent] = useState("all");
+  const [filterCreator, setFilterCreator] = useState("all");
+  const [filterProof, setFilterProof] = useState("all");
+  const [filterSearch, setFilterSearch] = useState("");
+  const [minAmount, setMinAmount] = useState("");
+  const [maxAmount, setMaxAmount] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
   const categories = type === "income" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
-  const filteredTransactions = filterType === "all"
-    ? transactions
-    : transactions.filter((item) => item.type === filterType);
+  const categoriesInRange = [...new Set(transactions.map((item) => item.category))].sort((a, b) => a.localeCompare(b, "id"));
+  const eventsInRange = [...new Set(transactions.map((item) => item.eventName).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, "id"));
+  const studentsInRange = [...new Map(transactions.filter((item) => item.studentId).map((item) => [item.studentId!, item.studentName ?? "Rider"])).entries()];
+  const creatorsInRange = [...new Map(transactions.filter((item) => item.createdBy).map((item) => [item.createdBy!, item.createdByName ?? "Pengurus"])).entries()];
+  const filteredTransactions = transactions.filter((item) => {
+    if (filterType !== "all" && item.type !== filterType) return false;
+    if (filterCategory !== "all" && item.category !== filterCategory) return false;
+    if (filterAccount !== "all" && (item.cashAccount ?? "unknown") !== filterAccount) return false;
+    if (filterEvent !== "all" && item.eventName !== filterEvent) return false;
+    if (filterStudent !== "all" && item.studentId !== filterStudent) return false;
+    if (filterCreator === "unknown" && item.createdBy) return false;
+    if (filterCreator !== "all" && filterCreator !== "unknown" && item.createdBy !== filterCreator) return false;
+    if (filterProof === "with" && !item.receiptPath) return false;
+    if (filterProof === "without" && item.receiptPath) return false;
+    if (minAmount && item.amount < Number(minAmount)) return false;
+    if (maxAmount && item.amount > Number(maxAmount)) return false;
+    const search = filterSearch.trim().toLocaleLowerCase("id");
+    if (search && !`${item.description} ${item.receiptNumber ?? ""} ${item.category}`.toLocaleLowerCase("id").includes(search)) return false;
+    return true;
+  });
+  const filteredIncome = filteredTransactions.reduce((sum, item) => sum + (item.type === "income" ? item.amount : 0), 0);
+  const filteredExpense = filteredTransactions.reduce((sum, item) => sum + (item.type === "expense" ? item.amount : 0), 0);
+
+  function handleExportCsv() {
+    const activeFilters = [
+      ["Periode", periodLabel],
+      ["Jenis transaksi", filterType === "all" ? "Semua" : filterType === "income" ? "Pemasukan" : "Pengeluaran"],
+      ["Kategori", filterCategory === "all" ? "Semua" : filterCategory],
+      ["Akun kas", filterAccount === "all" ? "Semua" : filterAccount === "cash" ? "Kas tunai" : filterAccount === "bank" ? "Bank" : filterAccount === "ewallet" ? "E-wallet" : "Belum diketahui"],
+      ["Kegiatan", filterEvent === "all" ? "Semua" : filterEvent],
+      ["Rider", filterStudent === "all" ? "Semua" : studentsInRange.find(([id]) => id === filterStudent)?.[1] ?? "Tidak ditemukan"],
+      ["Diinput oleh", filterCreator === "all" ? "Semua" : filterCreator === "unknown" ? "Tidak diketahui" : creatorsInRange.find(([id]) => id === filterCreator)?.[1] ?? "Tidak ditemukan"],
+      ["Lampiran", filterProof === "all" ? "Semua" : filterProof === "with" ? "Ada" : "Tidak ada"],
+      ["Pencarian", filterSearch.trim() || "—"],
+      ["Rentang nominal", `${minAmount ? formatCurrency(Number(minAmount)) : "Tanpa batas minimum"} – ${maxAmount ? formatCurrency(Number(maxAmount)) : "Tanpa batas maksimum"}`],
+    ];
+    downloadCsv(
+      `kas-komunitas-${startDate}-${endDate}.csv`,
+      ["Tanggal", "Jenis", "Kategori", "Nominal (IDR)", "Akun kas", "Kegiatan", "Rider", "Diinput oleh", "Nomor bukti", "Ada lampiran", "Keterangan", "Sumber"],
+      filteredTransactions.map((item) => [
+        item.transactionDate,
+        item.type === "income" ? "Pemasukan" : "Pengeluaran",
+        item.category,
+        item.amount,
+        item.cashAccount === "cash" ? "Kas tunai" : item.cashAccount === "bank" ? "Bank" : item.cashAccount === "ewallet" ? "E-wallet" : "Tidak diketahui",
+        item.eventName ?? "",
+        item.studentName ?? "",
+        item.createdByName ?? "",
+        item.receiptNumber ?? "",
+        item.receiptPath ? "Ya" : "Tidak",
+        item.description,
+        item.invoiceId ? "Iuran" : "Manual",
+      ]),
+      [
+        ["LAPORAN KAS KOMUNITAS"],
+        ["Komunitas", communityName],
+        ["Periode laporan", periodLabel],
+        ["Dibuat pada", new Date().toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta" })],
+        ["Jumlah transaksi", filteredTransactions.length],
+        ["Total pemasukan", formatCurrency(filteredIncome)],
+        ["Total pengeluaran", formatCurrency(filteredExpense)],
+        ["Saldo periode", formatCurrency(filteredIncome - filteredExpense)],
+        ["Saldo seluruh riwayat", formatCurrency(totalBalance)],
+        [],
+        ["FILTER AKTIF"],
+        ...activeFilters,
+        [],
+      ],
+    );
+  }
 
   function handleTypeChange(nextType: CashTransactionType) {
     setType(nextType);
@@ -135,9 +238,9 @@ export function CashbookManager({
     setSuccessMessage("");
 
     const amountInRupiah = Number(amount);
-    if (!Number.isSafeInteger(amountInRupiah) || amountInRupiah < 1) {
-      setErrorMessage("Masukkan nominal dalam rupiah, minimal Rp1.");
-      notifyActionFeedback({ kind: "error", message: "Masukkan nominal dalam rupiah, minimal Rp1." });
+    if (!Number.isSafeInteger(amountInRupiah) || amountInRupiah < 1 || amountInRupiah > 2147483647) {
+      setErrorMessage("Masukkan nominal antara Rp1 dan Rp2.147.483.647.");
+      notifyActionFeedback({ kind: "error", message: "Masukkan nominal antara Rp1 dan Rp2.147.483.647." });
       return;
     }
     if (!transactionDate) {
@@ -186,6 +289,10 @@ export function CashbookManager({
         transaction_date: transactionDate,
         description: description.trim(),
         receipt_path: receiptPath,
+        cash_account: cashAccount,
+        event_name: eventName.trim() || null,
+        receipt_number: receiptNumber.trim() || null,
+        student_id: transactionStudentId || null,
         created_by: userId,
       });
 
@@ -200,6 +307,10 @@ export function CashbookManager({
 
       setAmount("");
       setDescription("");
+      setEventName("");
+      setReceiptNumber("");
+      setTransactionStudentId("");
+      setCashAccount("cash");
       clearSelectedFile();
       setSuccessMessage("Transaksi kas berhasil dicatat.");
       notifyActionFeedback({ kind: "success", message: "Transaksi kas berhasil dicatat." });
@@ -214,6 +325,10 @@ export function CashbookManager({
   }
 
   async function handleDelete(item: CashTransactionRecord) {
+    if (item.invoiceId) {
+      setErrorMessage("Pembayaran terkait tagihan harus dikoreksi melalui halaman Iuran.");
+      return;
+    }
     if (!window.confirm(`Hapus catatan kas "${item.category}" (${formatCurrency(item.amount)})?`)) return;
     setErrorMessage("");
     setSuccessMessage("");
@@ -231,7 +346,7 @@ export function CashbookManager({
         return;
       }
 
-      if (item.receiptPath) {
+      if (item.receiptPath && item.receiptBucket === "cash-receipts") {
         await supabase.storage.from("cash-receipts").remove([item.receiptPath]);
       }
 
@@ -249,13 +364,13 @@ export function CashbookManager({
       {/* Print header (visible only when printing/saving as PDF) */}
       <div className="hidden print:block">
         <p className="text-xs font-semibold uppercase tracking-wider">{communityName}</p>
-        <h2 className="mt-1 text-xl font-bold">Laporan Kas Komunitas – {monthLabel}</h2>
+        <h2 className="mt-1 text-xl font-bold">Laporan Kas Komunitas – {periodLabel}</h2>
       </div>
 
       <section className="rounded-2xl bg-[#21452f] p-4 text-white shadow-[0_14px_28px_-20px_rgba(20,56,36,.7)] sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-[.14em] text-[#f4c66d]">Saldo kas bersih · {monthLabel}</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-[.14em] text-[#f4c66d]">Saldo kas seluruh riwayat</p>
             <p className={`mt-1 text-2xl font-black tracking-tight ${totalBalance < 0 ? "text-[#ffd2c8]" : "text-white"}`}>
               {formatCurrency(totalBalance)}
             </p>
@@ -266,21 +381,21 @@ export function CashbookManager({
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 border-t border-white/15 pt-3">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-white/70">Kas masuk</p>
-            <p className="mt-0.5 text-sm font-bold tabular-nums text-[#f4c66d]">+{formatCurrency(monthIncome)}</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-white/70">Pemasukan · hasil filter</p>
+            <p className="mt-0.5 text-sm font-bold tabular-nums text-[#f4c66d]">+{formatCurrency(filteredIncome)}</p>
           </div>
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-white/70">Pengeluaran</p>
-            <p className="mt-0.5 text-sm font-bold tabular-nums">−{formatCurrency(monthExpense)}</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-white/70">Pengeluaran · hasil filter</p>
+            <p className="mt-0.5 text-sm font-bold tabular-nums">−{formatCurrency(filteredExpense)}</p>
           </div>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
           {canWrite && (
-            <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#f4c66d] px-3 text-sm font-bold text-[#352711] transition hover:brightness-95 pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setCreateOpen(true)} type="button">
-              <WalletCards aria-hidden="true" size={16} /> Catat Kas
+            <button className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c]" onClick={() => setCreateOpen(true)} type="button">
+              <WalletCards aria-hidden="true" size={16} /> Tambah Kas
             </button>
           )}
-          <Link className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#1f2a23] transition hover:bg-[#f6f4ef] ${canWrite ? "" : "col-span-2"}`} href={`/communities/${communityId}/billing`}>
+          <Link className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#1f2a23] transition hover:bg-[#f4f1eb] ${canWrite ? "" : "col-span-2"}`} href={`/communities/${communityId}/billing`}>
             <Receipt aria-hidden="true" size={16} /> {canWrite ? "Tagih Iuran" : "Lihat Iuran"}
           </Link>
         </div>
@@ -298,18 +413,43 @@ export function CashbookManager({
       <section className="flex flex-wrap items-end justify-between gap-3 print:hidden">
         <form className="flex flex-wrap items-end gap-2" method="get">
           <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
-            Bulan
-            <input className="h-10 rounded-xl border border-[#eae4d9] bg-white px-3 text-sm text-foreground dark:border-border dark:bg-card" defaultValue={selectedMonth} name="month" type="month" />
+            Periode
+            <select className="h-10 rounded-xl border border-[#eae4d9] bg-white px-3 text-sm text-foreground dark:border-border dark:bg-card" defaultValue={period} name="period">
+              <option value="today">Hari ini</option>
+              <option value="this_week">Minggu ini</option>
+              <option value="this_month">Bulan ini</option>
+              <option value="last_month">Bulan lalu</option>
+              <option value="this_year">Tahun ini</option>
+              <option value="custom">Rentang tanggal</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Dari
+            <input className="h-10 rounded-xl border border-[#eae4d9] bg-white px-3 text-sm text-foreground dark:border-border dark:bg-card" defaultValue={startDate} name="startDate" type="date" />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Sampai
+            <input className="h-10 rounded-xl border border-[#eae4d9] bg-white px-3 text-sm text-foreground dark:border-border dark:bg-card" defaultValue={endDate} name="endDate" type="date" />
           </label>
           <button className="h-10 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition hover:bg-primary/85 pba-uiverse-btn pba-uiverse-btn-sm" type="submit">Tampilkan</button>
         </form>
-        <button className="h-10 rounded-xl border border-[#eae4d9] bg-white px-4 text-sm font-bold transition hover:bg-muted dark:border-border dark:bg-card pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => window.print()} type="button">Cetak / Simpan PDF</button>
+        <div className="flex flex-wrap gap-2">
+          <button className="h-10 rounded-xl border border-[#eae4d9] bg-white px-4 text-sm font-bold transition hover:bg-muted dark:border-border dark:bg-card pba-uiverse-btn pba-uiverse-btn-sm" onClick={handleExportCsv} type="button">
+            <Download aria-hidden="true" className="mr-2 inline" size={16} /> Unduh CSV
+          </button>
+          <button className="h-10 rounded-xl border border-[#eae4d9] bg-white px-4 text-sm font-bold transition hover:bg-muted dark:border-border dark:bg-card pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => window.print()} type="button">Cetak / Simpan PDF</button>
+        </div>
       </section>
+      {dateRangeError && (
+        <p className="rounded-xl bg-amber-100 px-4 py-3 text-sm text-amber-950 print:hidden">
+          Rentang tanggal tidak valid. Filter dikembalikan ke bulan ini.
+        </p>
+      )}
 
-      {/* Form Catat Transaksi */}
+      {/* Form Tambah Transaksi */}
       {canWrite && (
         <div className="print:hidden">
-          <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Catat transaksi kas" description="Catat pemasukan atau pengeluaran komunitas.">
+          <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Tambah transaksi kas" description="Tambah pemasukan atau pengeluaran komunitas.">
           {errorMessage && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
           <form className="pt-1" onSubmit={handleSubmit}>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -366,6 +506,60 @@ export function CashbookManager({
                 required
                 type="date"
                 value={transactionDate}
+              />
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium">
+              Akun kas
+              <select
+                className="h-11 rounded-xl border border-input bg-background px-3"
+                disabled={isSaving}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "cash" || value === "bank" || value === "ewallet") setCashAccount(value);
+                }}
+                required
+                value={cashAccount}
+              >
+                <option value="cash">Kas tunai</option>
+                <option value="bank">Bank</option>
+                <option value="ewallet">E-wallet</option>
+              </select>
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium">
+              Rider <span className="font-normal text-muted-foreground">(opsional)</span>
+              <select
+                className="h-11 rounded-xl border border-input bg-background px-3"
+                disabled={isSaving}
+                onChange={(event) => setTransactionStudentId(event.target.value)}
+                value={transactionStudentId}
+              >
+                <option value="">Tanpa Rider</option>
+                {students.map((student) => <option key={student.id} value={student.id}>{student.name}</option>)}
+              </select>
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium">
+              Kegiatan / event <span className="font-normal text-muted-foreground">(opsional)</span>
+              <input
+                className="h-11 rounded-xl border border-input bg-background px-3"
+                disabled={isSaving}
+                maxLength={120}
+                onChange={(event) => setEventName(event.target.value)}
+                placeholder="Misal: Kejuaraan Kota"
+                value={eventName}
+              />
+            </label>
+
+            <label className="grid gap-2 text-sm font-medium">
+              Nomor bukti <span className="font-normal text-muted-foreground">(opsional)</span>
+              <input
+                className="h-11 rounded-xl border border-input bg-background px-3"
+                disabled={isSaving}
+                maxLength={80}
+                onChange={(event) => setReceiptNumber(event.target.value)}
+                value={receiptNumber}
               />
             </label>
 
@@ -440,10 +634,73 @@ export function CashbookManager({
 
       {/* Transaction List */}
       <section aria-labelledby="cashbook-list-heading">
+        <div className="grid gap-3 rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card sm:grid-cols-2 lg:grid-cols-4 print:hidden">
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Kategori
+            <select className="h-10 rounded-xl border border-input bg-background px-3 text-sm" onChange={(event) => setFilterCategory(event.target.value)} value={filterCategory}>
+              <option value="all">Semua kategori</option>
+              {categoriesInRange.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Akun kas
+            <select className="h-10 rounded-xl border border-input bg-background px-3 text-sm" onChange={(event) => setFilterAccount(event.target.value)} value={filterAccount}>
+              <option value="all">Semua akun</option>
+              <option value="cash">Kas tunai</option>
+              <option value="bank">Bank</option>
+              <option value="ewallet">E-wallet</option>
+              <option value="unknown">Belum diketahui</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Kegiatan / event
+            <select className="h-10 rounded-xl border border-input bg-background px-3 text-sm" onChange={(event) => setFilterEvent(event.target.value)} value={filterEvent}>
+              <option value="all">Semua kegiatan</option>
+              {eventsInRange.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Rider
+            <select className="h-10 rounded-xl border border-input bg-background px-3 text-sm" onChange={(event) => setFilterStudent(event.target.value)} value={filterStudent}>
+              <option value="all">Semua Rider</option>
+              {studentsInRange.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Diinput oleh
+            <select className="h-10 rounded-xl border border-input bg-background px-3 text-sm" onChange={(event) => setFilterCreator(event.target.value)} value={filterCreator}>
+              <option value="all">Semua pengurus</option>
+              <option value="unknown">Tidak diketahui</option>
+              {creatorsInRange.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Lampiran
+            <select className="h-10 rounded-xl border border-input bg-background px-3 text-sm" onChange={(event) => setFilterProof(event.target.value)} value={filterProof}>
+              <option value="all">Ada atau tidak</option>
+              <option value="with">Ada lampiran</option>
+              <option value="without">Tanpa lampiran</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Pencarian
+            <input className="h-10 rounded-xl border border-input bg-background px-3 text-sm" onChange={(event) => setFilterSearch(event.target.value)} placeholder="Keterangan / nomor bukti" value={filterSearch} />
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+              Nominal min.
+              <input className="h-10 min-w-0 rounded-xl border border-input bg-background px-3 text-sm" min="0" onChange={(event) => setMinAmount(event.target.value)} type="number" value={minAmount} />
+            </label>
+            <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+              Nominal maks.
+              <input className="h-10 min-w-0 rounded-xl border border-input bg-background px-3 text-sm" min="0" onChange={(event) => setMaxAmount(event.target.value)} type="number" value={maxAmount} />
+            </label>
+          </div>
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-black" id="cashbook-list-heading">
-              Riwayat Transaksi – {monthLabel}
+              Riwayat Transaksi – {periodLabel}
             </h2>
             <p className="mt-0.5 text-sm text-muted-foreground">{filteredTransactions.length} transaksi</p>
           </div>
@@ -491,6 +748,13 @@ export function CashbookManager({
                     )}
                   </div>
                   <h3 className="mt-1.5 font-semibold">{item.category}</h3>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {item.cashAccount === "cash" ? "Kas tunai" : item.cashAccount === "bank" ? "Bank" : item.cashAccount === "ewallet" ? "E-wallet" : "Akun belum diketahui"}
+                    {item.eventName ? ` · ${item.eventName}` : ""}
+                    {item.studentName ? ` · ${item.studentName}${item.studentIsActive ? "" : " (nonaktif)"}` : ""}
+                    {item.createdByName ? ` · Diinput ${item.createdByName}` : ""}
+                    {item.receiptNumber ? ` · Bukti ${item.receiptNumber}` : ""}
+                  </p>
                   {item.description && (
                     <p className="mt-0.5 text-sm text-muted-foreground">{item.description}</p>
                   )}
@@ -516,7 +780,7 @@ export function CashbookManager({
                   >
                     {item.type === "income" ? "+" : "−"} {formatCurrency(item.amount)}
                   </p>
-                  {canWrite && (
+                  {canWrite && !item.invoiceId && (
                     <button
                       className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-60 print:hidden pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger"
                       disabled={deletingId === item.id}
@@ -532,9 +796,9 @@ export function CashbookManager({
           </div>
         ) : (
           <div className="mt-3 rounded-2xl border border-dashed border-[#d8d1c5] bg-white p-5 text-center dark:border-border dark:bg-card">
-            <p className="font-medium">Belum ada transaksi di bulan ini</p>
+            <p className="font-medium">Tidak ada transaksi pada filter ini</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Catat pemasukan atau pengeluaran, atau tandai tagihan lunas di menu Iuran.
+              Tambah pemasukan atau pengeluaran, atau tandai tagihan lunas di menu Iuran.
             </p>
           </div>
         )}

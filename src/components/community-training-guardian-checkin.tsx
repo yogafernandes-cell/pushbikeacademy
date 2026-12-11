@@ -42,7 +42,7 @@ export function CommunityTrainingGuardianCheckin({ code, riders }: { code: strin
               onClick={() => void checkIn(rider)}
               type="button"
             >
-              {savingRiderId === rider.id ? "Mencatat…" : isCheckedIn ? "Hadir tercatat" : "Catat hadir"}
+              {savingRiderId === rider.id ? "Mencatat…" : isCheckedIn ? "Hadir tercatat" : "Tambah hadir"}
             </button>
           </div>
         );

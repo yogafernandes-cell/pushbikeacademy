@@ -109,7 +109,7 @@ async function ChildrenContent({
               Profil Anak & Pendaftaran
             </h1>
             <p className="text-sm text-[#748078] dark:text-[#9aa89e]">
-              Kelola data anak, kontak darurat, catatan medis, dan status pendaftaran kelas atau trial.
+              Atur data anak, kontak darurat, catatan medis, dan status pendaftaran kelas atau trial.
             </p>
           </div>
           <ThemeToggle />

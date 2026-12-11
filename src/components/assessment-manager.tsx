@@ -460,11 +460,11 @@ function AssessmentEntry({ communityId, student, indicator, userId, isAdmin, can
         )}
       </div>
 
-      {canWrite && <button className={`${buttonClassName} mt-5 pba-uiverse-btn`} onClick={() => setFormOpen(true)} type="button">Catat penilaian</button>}
+      {canWrite && <button className={`${buttonClassName} mt-5 pba-uiverse-btn`} onClick={() => setFormOpen(true)} type="button">Tambah penilaian</button>}
       {successMessage && <p aria-live="polite" className="mt-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">{successMessage}</p>}
-      <FormModal open={formOpen} onClose={() => setFormOpen(false)} title={editingResult ? "Koreksi penilaian" : "Catat penilaian"} description={`${student.name} · ${indicator.name}`}>
+      <FormModal open={formOpen} onClose={() => setFormOpen(false)} title={editingResult ? "Koreksi penilaian" : "Tambah penilaian"} description={`${student.name} · ${indicator.name}`}>
       <form className="p-1" onSubmit={handleSubmit}>
-        <h3 className="font-semibold">{editingResult ? "Koreksi penilaian" : "Catat penilaian"}</h3>
+        <h3 className="font-semibold">{editingResult ? "Koreksi penilaian" : "Tambah penilaian"}</h3>
         {editingResult && <p className="mt-1 text-sm text-muted-foreground">Waktu asli penilaian tetap dipakai saat koreksi.</p>}
 
         {indicator.type === "score" && (

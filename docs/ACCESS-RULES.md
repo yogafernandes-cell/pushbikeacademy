@@ -64,8 +64,9 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 | `community_inventory`, `inventory_loans`, `community_borrowed_items` | â€“ | R C U D | R C U D | â€“ |
 | `race_events` | â€“ | R C U D | R C U D | R |
 | `invoices` | R C U D | R C U D | – | R (anaknya) |
+| `invoice_payments` | – | R C (komunitasnya; C melalui RPC) | – | R C (tagihan anak sendiri; C melalui RPC) |
 | `storage.objects` (bucket `invoice-proofs`) | R | R D (baca saat komunitas dapat dibaca; hapus saat dapat ditulis) | – | R C D (tagihan anak sendiri; tambah/hapus saat komunitas dapat ditulis) |
-| `cash_transactions` | – | R C U D (admin komunitas; tulis saat komunitas aktif) | – | – |
+| `cash_transactions` | – | R C U D (admin komunitas; perubahan langsung hanya untuk transaksi manual; transaksi invoice dikelola melalui RPC) | – | – |
 | `storage.objects` (bucket `cash-receipts`) | – | R C D (admin komunitas; tulis saat komunitas aktif) | – | – |
 | `assessment_results` | R C U D | R C U D | R C U D (anak di kelasnya; D hanya miliknya) | R (anaknya) |
 | `coach_notes` | R C U D | R C U D | R C U D (anak di kelasnya; U dan D hanya miliknya) | R (anaknya, **hanya** `visible_to_parent = true`) |
@@ -77,6 +78,8 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 - **Orang tua** hanya melihat Rider yang terhubung melalui `student_guardians`; akses tidak berasal dari sekadar mengetahui ID Rider. Mereka tidak melihat daftar Rider komunitas, tagihan anak lain, atau catatan dengan `visible_to_parent = false`.
 - Profil anggota lain hanya dapat dibaca admin dan coach yang berbagi komunitas dengannya; wali hanya dapat membaca profil akunnya sendiri. `student_guardians` tetap menampilkan hanya relasi wali yang sedang masuk, dan perubahan relasi admin ditolak saat komunitas hanya-baca.
 - Bukti invoice disimpan privat. Admin hanya dapat membacanya selama komunitas masih dapat dibaca; penghapusan admin dan tambah/hapus bukti oleh wali mensyaratkan komunitas masih dapat ditulis. Tautan file privat yang diterbitkan aplikasi berlaku 15 menit.
+- Bukti cicilan memakai folder komunitas/invoice yang sama dengan bukti invoice lama. Wali hanya dapat mengirim pembayaran untuk Rider tertaut; `submit_invoice_payment`, `confirm_invoice_payment`, `reject_invoice_payment`, dan `record_invoice_payment` memeriksa peran, komunitas, status invoice, saldo, dan integritas ledger. Tabel cicilan mengaktifkan RLS; perubahan status hanya melalui RPC.
+- Transaksi kas yang terkait invoice tidak dapat diedit atau dihapus langsung. Koreksi status invoice menggunakan `set_invoice_status` agar catatan pembayaran dan Buku Kas tetap sinkron. Baris lama yang akun kasnya tidak diketahui tetap NULL, bukan diklasifikasikan otomatis.
 - Coach hanya dapat membaca dan mengubah data Rider yang terdaftar di kelas yang ditugaskan kepadanya atau sesi yang mencatatnya sebagai coach pengganti. Hanya admin yang dapat mengelola struktur kurikulum dan membaca direktori profil anggota.
 - Orang tua dapat melihat semua undangan latihan komunitas, tetapi hanya melihat dan mengubah RSVP Rider yang tertaut ke akunnya. Check-in QR hanya mengizinkan wali yang masuk mencatat Hadir bagi Rider aktif miliknya yang RSVP ikut. Admin/coach melihat roster melalui RPC dan hanya mengatur kategori lapangan; status Hadir berasal dari scan dan Alpa berasal dari proses terjadwal setelah dua jam. Wali tidak memiliki izin tulis langsung untuk kehadiran.
 - Setiap jadwal baru memiliki satu Coach penanggung jawab dari komunitasnya. Coach hanya mengelola jadwal dan roster yang ditugaskan kepadanya; admin dapat memilih atau mengganti Coach. Wali dapat melihat nama Coach yang ditugaskan. Jadwal lama tanpa penugasan tetap terlihat bagi semua Coach sampai admin menetapkannya.

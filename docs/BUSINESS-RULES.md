@@ -102,10 +102,19 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 
 ## 7. Iuran
 1. Admin membuat tagihan per anak (judul, jumlah dalam rupiah, jatuh tempo).
-2. Status: `unpaid`, `paid`, `void`. Admin mengubah ke `paid` setelah konfirmasi manual dan `paid_at` diisi.
-3. **Terlambat** = `unpaid` dan `due_date` sudah lewat (dihitung).
-4. Orang tua hanya melihat tagihan anaknya. Pengingat lewat WhatsApp: MVP berupa tombol yang membuka WhatsApp dengan pesan siap kirim (belum otomatis).
-5. Semua admin komunitas dapat melihat dan mengelola Buku Kas serta bukti transaksi kas. Pengaturan komunitas dan langganan tetap dikelola owner komunitas.
+2. Pembayaran dapat dicatat bertahap. Wali mengirim nominal, akun kas, dan bukti; baris tetap `pending` sampai admin mengonfirmasi atau menolaknya.
+3. Admin dapat mencatat pembayaran langsung atau mengonfirmasi cicilan. Setiap pembayaran terkonfirmasi membuat satu pemasukan Buku Kas dan dihitung terhadap saldo invoice. Status `paid` hanya tercapai saat total pembayaran terkonfirmasi mencapai jumlah tagihan; pembayaran parsial ditampilkan sebagai status hasil perhitungan.
+4. Status invoice yang disimpan tetap `unpaid`, `paid`, atau `void`. **Terlambat** dihitung dari sisa tagihan yang belum lunas dan tanggal jatuh tempo yang lewat; umur tunggakan dihitung dari jatuh tempo.
+5. Periode laporan iuran memakai tanggal `created_at` invoice, bukan tanggal jatuh tempo atau pembayaran. Filter tanggal khusus memakai tanggal WIB.
+6. Pembayaran lama berstatus lunas dimigrasikan sebagai satu pembayaran historis. Akun kas transaksi lama dibiarkan tidak diketahui.
+7. Orang tua hanya melihat tagihan anaknya. Pengingat WhatsApp membuka pesan siap kirim berisi sisa tagihan; pesan tidak dikirim otomatis.
+8. Semua admin komunitas dapat melihat Buku Kas. Transaksi invoice tidak dapat diedit atau dihapus langsung; koreksi menjadi belum lunas menandai pembayaran terkait sebagai ditolak dan menghapus entri kasnya. Pengaturan komunitas dan langganan tetap dikelola owner komunitas.
+
+### Kas komunitas
+1. Filter periode: hari ini, minggu ini (Senin sampai hari ini), bulan ini, bulan lalu, tahun ini, dan rentang tanggal khusus; tanggal mengikuti `Asia/Jakarta`.
+2. Filter transaksi: jenis, kategori, akun kas, kegiatan/event, Rider, penginput, pencarian keterangan/nomor bukti, lampiran, dan rentang nominal.
+3. Akun kas tersedia `cash`, `bank`, dan `ewallet`. Riwayat sebelum fitur ini tidak diberi akun secara otomatis.
+4. Total pemasukan/pengeluaran, daftar, cetak, dan CSV mengikuti filter aktif. Saldo kas tetap menghitung seluruh riwayat komunitas.
 
 ## 8. Catatan pelatih dan rekomendasi latihan
 1. Catatan pelatih punya penanda `visible_to_parent`. Default **terlihat**; pelatih dapat menyembunyikannya (catatan internal).

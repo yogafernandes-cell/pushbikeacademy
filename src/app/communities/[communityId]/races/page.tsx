@@ -126,7 +126,7 @@ async function CommunityRacesContent({
           communityName={community.name}
           section="Aktivitas Rider"
           title={profileMode ? `Riwayat Lomba · ${profileStudent?.name ?? "Rider"}` : "Riwayat Lomba & Prestasi"}
-          description={profileMode ? "Riwayat lomba Rider ini." : "Catat hasil lomba Rider secara manual."}
+          description={profileMode ? "Riwayat lomba Rider ini." : "Tambah hasil lomba Rider secara manual."}
         />
 
         {profileMode && profileStudent && <StudentProfileTabs activeTab="races" communityId={communityId} studentId={profileStudent.id} />}

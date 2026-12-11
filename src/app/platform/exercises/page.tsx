@@ -30,7 +30,7 @@ async function PlatformExercisesContent() {
   return (
     <PlatformAdminShell
       active="settings"
-      description="Kelola daftar latihan global yang dapat direkomendasikan coach komunitas."
+      description="Atur daftar latihan global yang dapat direkomendasikan coach komunitas."
       label="Super Admin — Bank Latihan"
       title="Bank Latihan Global"
     >

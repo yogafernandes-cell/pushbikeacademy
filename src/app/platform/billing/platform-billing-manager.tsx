@@ -116,7 +116,7 @@ export function PlatformBillingManager({
       <form className="rounded-2xl border border-[#eee7db] bg-card p-3.5 shadow-sm sm:p-5 lg:p-6" onSubmit={handleSubmit}>
         <div className="flex items-center gap-2 border-b border-border pb-3">
           <span className="grid size-8 place-items-center rounded-lg bg-[#fff1dc] text-[#92540b]"><Receipt className="size-4" /></span>
-          <div><h2 className="text-sm font-extrabold">Catat pembayaran</h2><p className="text-[10px] text-muted-foreground">Pembayaran paket komunitas</p></div>
+          <div><h2 className="text-sm font-extrabold">Tambah pembayaran</h2><p className="text-[10px] text-muted-foreground">Pembayaran paket komunitas</p></div>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1.5 text-xs font-semibold">Komunitas

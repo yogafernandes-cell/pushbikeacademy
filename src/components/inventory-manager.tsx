@@ -373,11 +373,11 @@ export function InventoryManager({
         <>
           {canWrite && items.length > 0 && (
             <>
-            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setCreateOpen(true)} type="button">Catat peminjaman alat</button>
-            <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Catat peminjaman alat">
+            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setCreateOpen(true)} type="button">Tambah peminjaman alat</button>
+            <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Tambah peminjaman alat">
             {error && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
             <form className="p-1" onSubmit={handleAddLoan}>
-              <h2 className="font-semibold">Catat peminjaman alat</h2>
+              <h2 className="font-semibold">Tambah peminjaman alat</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="grid gap-1.5 text-sm font-medium">
                   Alat
@@ -408,7 +408,7 @@ export function InventoryManager({
                 </label>
               </div>
               <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto pba-uiverse-btn" disabled={isSaving} type="submit">
-                {isSaving ? "Menyimpan…" : "Catat pinjaman"}
+                {isSaving ? "Menyimpan…" : "Tambah pinjaman"}
               </button>
             </form>
             </FormModal>
@@ -453,11 +453,11 @@ export function InventoryManager({
         <>
           {canWrite && (
             <>
-            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setCreateOpen(true)} type="button">Catat barang pinjaman</button>
-            <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Catat barang pinjaman komunitas">
+            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setCreateOpen(true)} type="button">Tambah barang pinjaman</button>
+            <FormModal open={createOpen} onClose={() => setCreateOpen(false)} title="Tambah barang pinjaman komunitas">
             {error && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
             <form className="p-1" onSubmit={handleAddCommunityBorrowedItem}>
-              <h2 className="font-semibold">Catat barang pinjaman untuk komunitas</h2>
+              <h2 className="font-semibold">Tambah barang pinjaman untuk komunitas</h2>
               <p className="mt-1 text-sm text-muted-foreground">Untuk barang yang dipinjam atau disewa komunitas, misalnya untuk event atau lomba.</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="grid gap-1.5 text-sm font-medium">
@@ -482,7 +482,7 @@ export function InventoryManager({
                 </label>
               </div>
               <button className="mt-4 min-h-11 w-full rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto pba-uiverse-btn" disabled={isSaving} type="submit">
-                {isSaving ? "Menyimpan…" : "Catat barang"}
+                {isSaving ? "Menyimpan…" : "Tambah barang"}
               </button>
             </form>
             </FormModal>

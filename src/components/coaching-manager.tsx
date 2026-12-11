@@ -6,6 +6,8 @@ import { InlineLoader } from "@/components/page-loader";
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
+import { useVoiceInput } from "@/hooks/use-voice-input";
+import { Mic } from "lucide-react";
 
 export type CoachingStudent = {
   id: string;
@@ -235,8 +237,15 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const appendVoiceText = useCallback((transcript: string) => {
+    const spokenText = transcript.trim();
+    if (!spokenText) return;
+    setBody((current) => `${current}${current && !/\s$/.test(current) ? " " : ""}${spokenText}`.slice(0, 3000));
+  }, []);
+  const voiceInput = useVoiceInput(appendVoiceText);
 
   function edit(note: CoachNote) {
+    voiceInput.cancel();
     setEditing(note);
     setBody(note.body);
     setVisibleToParent(note.visible_to_parent);
@@ -246,6 +255,7 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
   }
 
   function cancelEdit() {
+    voiceInput.cancel();
     setEditing(null);
     setBody("");
     setVisibleToParent(true);
@@ -256,7 +266,10 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
     event.preventDefault();
     setErrorMessage("");
     setSuccessMessage("");
-    if (!body.trim()) {
+    const interimText = voiceInput.interimTranscript.trim();
+    const noteBody = `${body}${interimText && body && !/\s$/.test(body) ? " " : ""}${interimText}`.trim();
+    voiceInput.cancel();
+    if (!noteBody) {
       setErrorMessage("Isi catatan sebelum menyimpan.");
       notifyActionFeedback({ kind: "error", message: "Isi catatan sebelum menyimpan." });
       return;
@@ -265,8 +278,8 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
     try {
       const supabase = createClient();
       const result = editing
-        ? await supabase.from("coach_notes").update({ body: body.trim(), visible_to_parent: visibleToParent }).eq("community_id", communityId).eq("id", editing.id)
-        : await supabase.from("coach_notes").insert({ community_id: communityId, student_id: studentId, body: body.trim(), visible_to_parent: visibleToParent, author_id: userId });
+        ? await supabase.from("coach_notes").update({ body: noteBody, visible_to_parent: visibleToParent }).eq("community_id", communityId).eq("id", editing.id)
+        : await supabase.from("coach_notes").insert({ community_id: communityId, student_id: studentId, body: noteBody, visible_to_parent: visibleToParent, author_id: userId });
       if (result.error) {
         setErrorMessage("Catatan belum berhasil disimpan. Periksa akses dan koneksi Supabase.");
         notifyActionFeedback({ kind: "error", message: "Catatan belum berhasil disimpan. Periksa akses dan koneksi Supabase." });
@@ -315,13 +328,38 @@ function NoteSection({ communityId, studentId, notes, canWrite, isAdmin, userId,
         <p className="mt-1 text-sm text-muted-foreground">Pilih apakah catatan terlihat oleh orang tua.</p>
       </div>
       {canWrite && <button className={`${primaryButtonClassName} mt-4 pba-uiverse-btn`} onClick={() => setFormOpen(true)} type="button">Tambah catatan</button>}
-      <FormModal open={formOpen} onClose={() => setFormOpen(false)} title={editing ? "Ubah catatan coach" : "Tambah catatan coach"} description="Pilih apakah catatan dapat dilihat oleh orang tua.">
+      <FormModal open={formOpen} onClose={() => {
+        if (voiceInput.isListening && !voiceInput.isStopping) voiceInput.stop();
+        setFormOpen(false);
+      }} title={editing ? "Ubah catatan coach" : "Tambah catatan coach"} description="Pilih apakah catatan dapat dilihat oleh orang tua.">
       {errorMessage && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
       <form className="space-y-4" onSubmit={submit}>
-        <label className="block space-y-2 text-sm font-medium">
-          Isi catatan
-          <textarea className="min-h-28 w-full rounded-xl border border-input bg-background px-4 py-3 outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60" disabled={!canWrite || isSaving} maxLength={3000} required value={body} onChange={(event) => setBody(event.target.value)} />
-        </label>
+        <div className="space-y-2">
+          <label className="block text-sm font-medium" htmlFor="coach-note-body">Isi catatan</label>
+          {voiceInput.isSupported && (
+            <button
+              aria-pressed={voiceInput.isListening}
+              className={`${secondaryButtonClassName} ${voiceInput.isListening ? "border-destructive bg-destructive text-destructive-foreground hover:bg-destructive/90" : ""}`}
+              disabled={!canWrite || isSaving || voiceInput.isStopping}
+              onClick={voiceInput.isListening ? voiceInput.stop : voiceInput.start}
+              type="button"
+            >
+              <Mic aria-hidden="true" className="mr-2" size={16} />
+              {voiceInput.isStopping ? "Menghentikan..." : voiceInput.isListening ? "Merekam... Hentikan" : "Isi dengan suara"}
+            </button>
+          )}
+          {voiceInput.error && <span aria-live="polite" className="block rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{voiceInput.error}</span>}
+          <textarea
+            className="min-h-28 w-full rounded-xl border border-input bg-background px-4 py-3 outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+            disabled={!canWrite || isSaving}
+            id="coach-note-body"
+            maxLength={3000}
+            readOnly={voiceInput.isListening}
+            required
+            value={`${body}${voiceInput.interimTranscript && body && !/\s$/.test(body) ? " " : ""}${voiceInput.interimTranscript}`}
+            onChange={(event) => setBody(event.target.value)}
+          />
+        </div>
         <label className="flex min-h-11 items-center gap-3 text-sm">
           <input checked={visibleToParent} disabled={!canWrite || isSaving} onChange={(event) => setVisibleToParent(event.target.checked)} type="checkbox" />
           Terlihat oleh orang tua

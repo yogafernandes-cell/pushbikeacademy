@@ -699,7 +699,7 @@ async function CommunityContent({
     : null;
 
   const primaryAction = isAdmin
-    ? { href: `${route}/students`, label: "Kelola data Rider" }
+    ? { href: `${route}/students`, label: "Atur data Rider" }
     : isStaff
       ? { href: `${route}/attendance`, label: "Buka absensi" }
       : { href: `${route}/progress`, label: "Lihat progres Rider" };
@@ -712,7 +712,7 @@ async function CommunityContent({
   const quickActions = trialState.isReadOnly ? [] : [
     { href: `${route}/attendance`, label: "Absensi", icon: CalendarCheck2 },
     { href: `${route}/registrations`, label: "Pendaftaran wali", icon: UserCheck },
-    { href: `${route}/billing#add-invoice`, label: "Catat Iuran", icon: WalletCards },
+    { href: `${route}/billing#add-invoice`, label: "Tambah Iuran", icon: WalletCards },
   ];
 
   if (isAdmin) {
@@ -757,7 +757,7 @@ async function CommunityContent({
       { href: `${route}/attendance`, label: "Absensi", detail: "QR jadwal & absen kelas", icon: CalendarCheck2, color: "bg-[#edf4fa] text-[#5a82a2]" },
       { href: `${route}/registrations`, label: "Pendaftaran", detail: pendingRegistrationsCount ? `${pendingRegistrationsCount} menunggu` : "Trial & reguler", icon: UserCheck, color: "bg-[#fff0e8] text-[#c85034]" },
       { href: `${route}/classes`, label: "Kelas", detail: "Atur kelas & coach", icon: CalendarDays, color: "bg-[#e4f3e9] text-[#3e7753]" },
-      { href: `${route}/members`, label: "Coach & Wali", detail: "Kelola akses anggota", icon: UserCog, color: "bg-[#f0eafa] text-[#77579c]" },
+      { href: `${route}/members`, label: "Coach & Wali", detail: "Atur akses anggota", icon: UserCog, color: "bg-[#f0eafa] text-[#77579c]" },
       { href: `${route}/clinics`, label: "Coaching Clinic", detail: "Latihan lintas komunitas", icon: UsersRound, color: "bg-[#fbf4df] text-[#a78333]" },
       { href: `${route}/inventory`, label: "Inventaris", detail: "Stok alat & pinjaman", icon: Package, color: "bg-[#e6f2fb] text-[#467a9d]" },
     ];
@@ -876,7 +876,7 @@ async function CommunityContent({
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Link className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c]" href={`${route}/billing#add-invoice`}>
-                <WalletCards aria-hidden="true" size={14} /> Catat Iuran
+                <WalletCards aria-hidden="true" size={14} /> Tambah Iuran
               </Link>
               <Link className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-white px-3 text-xs font-extrabold text-[#1f2a23] transition hover:bg-[#f4f1eb]" href={`${route}/cashbook`}>
                 Buku Kas <ArrowRight aria-hidden="true" size={14} />
@@ -918,7 +918,7 @@ async function CommunityContent({
               {pendingInvitationsCount > 0 && (
                 <Link className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-[#eae4d9] bg-white px-3 py-2.5 shadow-[0_2px_8px_rgba(47,39,26,.04)] dark:border-border dark:bg-card" href={`${route}/members`}>
                   <span className="min-w-0"><span className="block text-sm font-extrabold">Undangan belum diterima</span><span className="block text-xs text-muted-foreground">{pendingInvitationsCount} akun belum mengonfirmasi email</span></span>
-                  <span className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-[#e9e1d5] px-3 text-xs font-bold">Kelola <ArrowRight aria-hidden="true" size={13} /></span>
+                  <span className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-[#e9e1d5] px-3 text-xs font-bold">Atur <ArrowRight aria-hidden="true" size={13} /></span>
                 </Link>
               )}
               {todayTrainingRows.slice(0, 1).map((training) => {
@@ -960,7 +960,7 @@ async function CommunityContent({
           </section>
 
           <section aria-labelledby="admin-menu-heading" className="mt-5">
-            <h2 className="mb-2 text-[10px] font-black uppercase tracking-[.13em] text-[#55584f] dark:text-foreground/80" id="admin-menu-heading">Menu kelola</h2>
+            <h2 className="mb-2 text-[10px] font-black uppercase tracking-[.13em] text-[#55584f] dark:text-foreground/80" id="admin-menu-heading">Menu atur</h2>
             <div className="grid grid-cols-2 gap-2">
               {menuItems.map(({ href, label, detail, icon: Icon, color }) => (
                 <Link className="flex min-h-[72px] flex-col items-start justify-center gap-1.5 rounded-2xl border border-[#eae4d9] bg-white p-2.5 transition hover:border-primary/40 dark:border-border dark:bg-card" href={href} key={label}>

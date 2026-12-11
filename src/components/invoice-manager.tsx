@@ -2,14 +2,32 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { WalletCards } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
 import { downloadCsv } from "@/lib/csv";
 import { prepareProofFile } from "@/lib/images/prepare-proof-file";
 import { FormModal } from "@/components/form-modal";
 import { RupiahInput } from "@/components/rupiah-input";
+import type { FinancialPeriod } from "@/lib/financial-period";
 
 export type InvoiceStatus = "unpaid" | "paid" | "void";
+export type InvoicePaymentStatus = "pending" | "confirmed" | "rejected";
+
+export type InvoicePaymentRecord = {
+  id: string;
+  amount: number;
+  paymentDate: string;
+  cashAccount: "cash" | "bank" | "ewallet" | null;
+  eventName: string | null;
+  referenceNumber: string | null;
+  proofPath: string | null;
+  proofUrl: string | null;
+  status: InvoicePaymentStatus;
+  rejectionReason: string | null;
+  createdAt: string;
+  confirmedAt: string | null;
+};
 
 export type InvoiceStudentOption = {
   id: string;
@@ -30,11 +48,13 @@ export type InvoiceRecord = {
   parentPhone: string | null;
   title: string;
   amount: number;
+  createdAt: string;
   dueDate: string | null;
   status: InvoiceStatus;
   paidAt: string | null;
   proofPath?: string | null;
   proofUrl?: string | null;
+  payments: InvoicePaymentRecord[];
 };
 
 type InvoiceManagerProps = {
@@ -45,6 +65,11 @@ type InvoiceManagerProps = {
   isAdmin: boolean;
   canWrite: boolean;
   today: string;
+  period: FinancialPeriod;
+  periodLabel: string;
+  startDate: string;
+  endDate: string;
+  dateRangeError: boolean;
 };
 
 function formatCurrency(amount: number) {
@@ -65,15 +90,49 @@ function formatDate(date: string) {
 }
 
 function statusLabel(invoice: InvoiceRecord, today: string) {
-  if (invoice.status === "paid") return "Lunas";
+  const paidAmount = invoice.payments
+    .filter((payment) => payment.status === "confirmed")
+    .reduce((sum, payment) => sum + payment.amount, 0);
+  const pendingAmount = invoice.payments
+    .filter((payment) => payment.status === "pending")
+    .reduce((sum, payment) => sum + payment.amount, 0);
   if (invoice.status === "void") return "Dibatalkan";
-  if (invoice.proofPath) return "Menunggu konfirmasi";
+  if (invoice.status === "paid" || (invoice.amount > 0 && paidAmount >= invoice.amount)) return "Lunas";
+  if (paidAmount > 0) return "Sebagian";
+  if (pendingAmount > 0 || invoice.proofPath) return "Menunggu konfirmasi";
   if (invoice.dueDate && invoice.dueDate < today) return "Terlambat";
   return "Belum lunas";
 }
 
+function getPaidAmount(invoice: InvoiceRecord) {
+  return invoice.payments
+    .filter((payment) => payment.status === "confirmed")
+    .reduce((sum, payment) => sum + payment.amount, 0);
+}
+
+function getPendingAmount(invoice: InvoiceRecord) {
+  return invoice.payments
+    .filter((payment) => payment.status === "pending")
+    .reduce((sum, payment) => sum + payment.amount, 0);
+}
+
+function getAvailableBalance(invoice: InvoiceRecord) {
+  return Math.max(0, invoice.amount - getPaidAmount(invoice) - getPendingAmount(invoice));
+}
+
+function dueBeforeMonths(today: string, months: number) {
+  const [year, month, day] = today.split("-").map(Number);
+  const targetMonthIndex = year * 12 + month - 1 - months;
+  const targetYear = Math.floor(targetMonthIndex / 12);
+  const targetMonth = targetMonthIndex % 12 + 1;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
+  return `${targetYear}-${String(targetMonth).padStart(2, "0")}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
+}
+
 function getWhatsAppUrl(invoice: InvoiceRecord) {
   if (!invoice.parentPhone) return null;
+  const remainingAmount = Math.max(0, invoice.amount - getPaidAmount(invoice));
+  if (remainingAmount === 0) return null;
 
   const rawPhone = invoice.parentPhone.trim();
   const digits = rawPhone.replace(/\D/g, "");
@@ -87,7 +146,7 @@ function getWhatsAppUrl(invoice: InvoiceRecord) {
         ? `62${digits}`
         : digits;
   const dueDateText = invoice.dueDate ? ` Jatuh tempo ${formatDate(invoice.dueDate)}.` : "";
-  const message = `Halo, kami mengingatkan iuran ${invoice.title} untuk Rider ${invoice.studentName} sebesar ${formatCurrency(invoice.amount)}.${dueDateText}`;
+  const message = `Halo, kami mengingatkan sisa iuran ${invoice.title} untuk Rider ${invoice.studentName} sebesar ${formatCurrency(remainingAmount)}.${dueDateText}`;
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
@@ -100,8 +159,19 @@ export function InvoiceManager({
   isAdmin,
   canWrite,
   today,
+  period,
+  periodLabel,
+  startDate,
+  endDate,
+  dateRangeError,
 }: InvoiceManagerProps) {
   const router = useRouter();
+  const [filterPaymentState, setFilterPaymentState] = useState("all");
+  const [filterAging, setFilterAging] = useState("all");
+  const [filterStudentStatus, setFilterStudentStatus] = useState("all");
+  const [filterStudent, setFilterStudent] = useState("all");
+  const [filterSearch, setFilterSearch] = useState("");
+  const [filterProof, setFilterProof] = useState("all");
   const [tab, setTab] = useState<"single" | "bulk">("single");
   const [createOpen, setCreateOpen] = useState(false);
   const [studentId, setStudentId] = useState("");
@@ -110,9 +180,46 @@ export function InvoiceManager({
   const [dueDate, setDueDate] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [uploadingProofId, setUploadingProofId] = useState<string | null>(null);
+  const [paymentInvoice, setPaymentInvoice] = useState<InvoiceRecord | null>(null);
+  const [paymentMode, setPaymentMode] = useState<"parent" | "manual">("manual");
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [paymentAccount, setPaymentAccount] = useState<"cash" | "bank" | "ewallet">("cash");
+  const [paymentDate, setPaymentDate] = useState(today);
+  const [paymentEvent, setPaymentEvent] = useState("");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [paymentFile, setPaymentFile] = useState<File | null>(null);
+  const [savingPayment, setSavingPayment] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+
+  const studentsInRange = [...new Map(invoices.map((invoice) => [invoice.studentId, invoice.studentName])).entries()];
+  const filteredInvoices = invoices.filter((invoice) => {
+    const paidAmount = getPaidAmount(invoice);
+    const pendingAmount = getPendingAmount(invoice);
+    const hasProof = Boolean(invoice.proofPath || invoice.payments.some((payment) => payment.proofPath));
+    if (filterPaymentState === "paid" && !(invoice.status === "paid" || (invoice.status !== "void" && invoice.amount > 0 && paidAmount >= invoice.amount))) return false;
+    if (filterPaymentState === "partial" && !(paidAmount > 0 && paidAmount < invoice.amount)) return false;
+    if (filterPaymentState === "unpaid" && !(invoice.status !== "void" && paidAmount === 0 && pendingAmount === 0)) return false;
+    if (filterPaymentState === "pending" && pendingAmount === 0 && !invoice.proofPath) return false;
+    if (filterAging !== "all") {
+      const months = Number(filterAging);
+      if (!invoice.dueDate || invoice.dueDate >= dueBeforeMonths(today, months) || (invoice.amount > 0 && paidAmount >= invoice.amount) || invoice.status === "void") return false;
+    }
+    if (filterStudentStatus === "active" && !invoice.studentIsActive) return false;
+    if (filterStudentStatus === "inactive" && invoice.studentIsActive) return false;
+    if (filterStudent !== "all" && invoice.studentId !== filterStudent) return false;
+    if (filterProof === "with" && !hasProof) return false;
+    if (filterProof === "without" && hasProof) return false;
+    const search = filterSearch.trim().toLocaleLowerCase("id");
+    const searchable = `${invoice.title} ${invoice.studentName} ${invoice.payments.map((payment) => payment.referenceNumber ?? "").join(" ")}`.toLocaleLowerCase("id");
+    return !search || searchable.includes(search);
+  });
+  const unpaidInvoiceCount = filteredInvoices.filter((invoice) =>
+    invoice.status !== "void" && getPaidAmount(invoice) < invoice.amount
+  ).length;
+  const partialInvoiceCount = filteredInvoices.filter((invoice) =>
+    getPaidAmount(invoice) > 0 && getPaidAmount(invoice) < invoice.amount
+  ).length;
 
   useEffect(() => {
     const syncFromHash = () => setCreateOpen(window.location.hash === "#add-invoice");
@@ -234,91 +341,294 @@ export function InvoiceManager({
     }
   }
 
-  async function handleUploadProof(invoice: InvoiceRecord, file: File) {
+  function openPaymentModal(invoice: InvoiceRecord, mode: "parent" | "manual") {
+    setPaymentInvoice(invoice);
+    setPaymentMode(mode);
+    setPaymentAmount(String(Math.min(getAvailableBalance(invoice), 2147483647)));
+    setPaymentAccount("cash");
+    setPaymentDate(today);
+    setPaymentEvent("");
+    setPaymentReference("");
+    setPaymentFile(null);
+    setErrorMessage("");
+  }
+
+  function closePaymentModal() {
+    setPaymentInvoice(null);
+    setPaymentFile(null);
+  }
+
+  async function handlePaymentSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!paymentInvoice) return;
     setErrorMessage("");
     setSuccessMessage("");
-    setUploadingProofId(invoice.id);
-    try {
-      let prepared: Awaited<ReturnType<typeof prepareProofFile>>;
-      try {
-        prepared = await prepareProofFile(file);
-      } catch (prepErr) {
-        setErrorMessage(prepErr instanceof Error ? prepErr.message : "File bukti belum bisa diproses.");
-        notifyActionFeedback({ kind: "error", message: prepErr instanceof Error ? prepErr.message : "File bukti belum bisa diproses." });
-        return;
-      }
+    const amountInRupiah = Number(paymentAmount);
+    if (!Number.isSafeInteger(amountInRupiah) || amountInRupiah < 1 || amountInRupiah > 2147483647) {
+      setErrorMessage("Nominal cicilan harus antara Rp1 dan Rp2.147.483.647.");
+      return;
+    }
+    if (amountInRupiah > getAvailableBalance(paymentInvoice)) {
+      setErrorMessage("Nominal melebihi sisa tagihan yang belum diajukan atau dicatat.");
+      return;
+    }
+    if (paymentMode === "parent" && !paymentFile) {
+      setErrorMessage("Unggah bukti pembayaran.");
+      return;
+    }
+    if (paymentMode === "manual" && !paymentDate) {
+      setErrorMessage("Pilih tanggal pembayaran.");
+      return;
+    }
 
+    setSavingPayment(true);
+    let uploadedPath: string | null = null;
+    try {
       const supabase = createClient();
-      const path = `${communityId}/${invoice.id}/${crypto.randomUUID()}.${prepared.ext}`;
-      const { error: uploadErr } = await supabase.storage
-        .from("invoice-proofs")
-        .upload(path, prepared.file, {
+      if (paymentMode === "parent" && paymentFile) {
+        const prepared = await prepareProofFile(paymentFile);
+        uploadedPath = `${communityId}/${paymentInvoice.id}/${crypto.randomUUID()}.${prepared.ext}`;
+        const { error: uploadError } = await supabase.storage.from("invoice-proofs").upload(uploadedPath, prepared.file, {
           contentType: prepared.contentType,
           upsert: false,
         });
+        if (uploadError) {
+          setErrorMessage("Bukti pembayaran gagal diunggah. Coba lagi.");
+          notifyActionFeedback({ kind: "error", message: "Bukti pembayaran gagal diunggah. Coba lagi." });
+          return;
+        }
+      }
 
-      if (uploadErr) {
-        setErrorMessage("Bukti transfer gagal diunggah. Coba lagi.");
-        notifyActionFeedback({ kind: "error", message: "Bukti transfer gagal diunggah. Coba lagi." });
+      const { error } = paymentMode === "parent"
+        ? await supabase.rpc("submit_invoice_payment", {
+          p_community_id: communityId,
+          p_invoice_id: paymentInvoice.id,
+          p_amount: amountInRupiah,
+          p_cash_account: paymentAccount,
+          p_event_name: paymentEvent.trim() || null,
+          p_reference_number: paymentReference.trim() || null,
+          p_proof_path: uploadedPath,
+        })
+        : await supabase.rpc("record_invoice_payment", {
+          p_community_id: communityId,
+          p_invoice_id: paymentInvoice.id,
+          p_amount: amountInRupiah,
+          p_cash_account: paymentAccount,
+          p_payment_date: paymentDate,
+          p_event_name: paymentEvent.trim() || null,
+          p_reference_number: paymentReference.trim() || null,
+        });
+
+      if (error) {
+        const cleanup = uploadedPath
+          ? await supabase.storage.from("invoice-proofs").remove([uploadedPath])
+          : { error: null };
+        const message = cleanup.error
+          ? "Pembayaran gagal disimpan dan file bukti sementara belum terhapus. Hubungi admin."
+          : "Pembayaran belum berhasil disimpan. Periksa saldo tagihan dan coba lagi.";
+        setErrorMessage(message);
+        notifyActionFeedback({ kind: "error", message });
         return;
       }
 
-      const { error: updateErr } = await supabase
-        .from("invoices")
-        .update({ proof_path: path })
-        .eq("community_id", communityId)
-        .eq("id", invoice.id);
-
-      if (updateErr) {
-        await supabase.storage.from("invoice-proofs").remove([path]);
-        setErrorMessage("Bukti transfer belum berhasil disimpan.");
-        notifyActionFeedback({ kind: "error", message: "Bukti transfer belum berhasil disimpan." });
-        return;
-      }
-
-      if (invoice.proofPath && invoice.proofPath !== path) {
-        await supabase.storage.from("invoice-proofs").remove([invoice.proofPath]);
-      }
-
-      setSuccessMessage("Bukti transfer berhasil diunggah.");
-      notifyActionFeedback({ kind: "success", message: "Bukti transfer berhasil diunggah." });
+      setSuccessMessage(paymentMode === "parent" ? "Bukti cicilan berhasil dikirim untuk diperiksa." : "Pembayaran berhasil dicatat di Buku Kas.");
+      notifyActionFeedback({ kind: "success", message: paymentMode === "parent" ? "Bukti cicilan berhasil dikirim untuk diperiksa." : "Pembayaran berhasil dicatat di Buku Kas." });
+      closePaymentModal();
       router.refresh();
-    } catch {
-      setErrorMessage("Koneksi belum siap. Periksa jaringan, lalu coba lagi.");
-      notifyActionFeedback({ kind: "error", message: "Koneksi belum siap. Periksa jaringan, lalu coba lagi." });
+    } catch (error) {
+      let cleanupFailed = false;
+      if (uploadedPath) {
+        try {
+          const { error: cleanupError } = await createClient().storage.from("invoice-proofs").remove([uploadedPath]);
+          cleanupFailed = Boolean(cleanupError);
+        } catch {
+          cleanupFailed = true;
+        }
+      }
+      const message = cleanupFailed
+        ? "Pembayaran gagal disimpan dan file bukti sementara belum terhapus. Hubungi admin."
+        : error instanceof Error ? error.message : "Koneksi belum siap. Periksa jaringan, lalu coba lagi.";
+      setErrorMessage(message);
+      notifyActionFeedback({ kind: "error", message });
     } finally {
-      setUploadingProofId(null);
+      setSavingPayment(false);
+    }
+  }
+
+  async function confirmPayment(payment: InvoicePaymentRecord) {
+    setErrorMessage("");
+    setUpdatingId(payment.id);
+    try {
+      const { error } = await createClient().rpc("confirm_invoice_payment", {
+        p_community_id: communityId,
+        p_payment_id: payment.id,
+        p_cash_account: payment.cashAccount ?? "cash",
+      });
+      if (error) {
+        setErrorMessage("Pembayaran belum berhasil dikonfirmasi. Muat ulang halaman lalu coba lagi.");
+        notifyActionFeedback({ kind: "error", message: "Pembayaran belum berhasil dikonfirmasi. Muat ulang halaman lalu coba lagi." });
+      } else {
+        setSuccessMessage("Pembayaran dikonfirmasi dan dicatat di Buku Kas.");
+        notifyActionFeedback({ kind: "success", message: "Pembayaran dikonfirmasi dan dicatat di Buku Kas." });
+        router.refresh();
+      }
+    } catch {
+      setErrorMessage("Koneksi terputus. Status pembayaran belum dapat dipastikan, muat ulang halaman.");
+    }
+    finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function rejectPayment(payment: InvoicePaymentRecord) {
+    const reason = window.prompt("Alasan penolakan (opsional):");
+    if (reason === null) return;
+    setErrorMessage("");
+    setUpdatingId(payment.id);
+    try {
+      const { error } = await createClient().rpc("reject_invoice_payment", {
+        p_community_id: communityId,
+        p_payment_id: payment.id,
+        p_reason: reason.trim() || null,
+      });
+      if (error) {
+        setErrorMessage("Pembayaran belum berhasil ditolak. Muat ulang halaman lalu coba lagi.");
+        notifyActionFeedback({ kind: "error", message: "Pembayaran belum berhasil ditolak. Muat ulang halaman lalu coba lagi." });
+      } else {
+        setSuccessMessage("Pengajuan pembayaran ditolak.");
+        notifyActionFeedback({ kind: "success", message: "Pengajuan pembayaran ditolak." });
+        router.refresh();
+      }
+    } catch {
+      setErrorMessage("Koneksi terputus. Status pembayaran belum dapat dipastikan, muat ulang halaman.");
+    }
+    finally {
+      setUpdatingId(null);
     }
   }
 
   function handleExportCsv() {
     downloadCsv(
-      `iuran-komunitas-${today}.csv`,
-      ["Nama Tagihan", "Rider", "Nominal (IDR)", "Jatuh Tempo", "Status", "Tanggal Lunas"],
-      invoices.map((inv) => [
+      `iuran-komunitas-${startDate}-${endDate}.csv`,
+      ["Nama Tagihan", "Rider", "Status Rider", "Nominal Tagihan (IDR)", "Terbayar (IDR)", "Sisa Tagihan (IDR)", "Jatuh Tempo", "Status", "Jumlah Cicilan", "Lampiran"],
+      filteredInvoices.map((inv) => [
         inv.title,
         inv.studentName,
+        inv.studentIsActive ? "Aktif" : "Nonaktif",
         inv.amount,
+        getPaidAmount(inv),
+        Math.max(0, inv.amount - getPaidAmount(inv)),
         inv.dueDate ?? "",
         statusLabel(inv, today),
-        inv.paidAt ? new Date(inv.paidAt).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" }) : "",
+        inv.payments.length,
+        inv.proofPath || inv.payments.some((payment) => payment.proofPath) ? "Ya" : "Tidak",
       ]),
     );
   }
 
   return (
-    <div className="mt-8 space-y-8">
+    <div className="mt-3 space-y-4">
+      <section
+        aria-label="Ringkasan iuran"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#21452f] px-4 py-3 text-white shadow-[0_14px_28px_-20px_rgba(20,56,36,.7)] sm:px-5 sm:py-4"
+      >
+        <div className="text-sm">
+          <span className="block text-[10px] font-extrabold uppercase tracking-[.14em] text-white/70">Iuran · {periodLabel}</span>
+          <span className="mt-0.5 block text-2xl font-black tracking-tight">{filteredInvoices.length} Tagihan</span>
+          <span className="mt-1 block text-xs text-white/75">{unpaidInvoiceCount} belum lunas · {partialInvoiceCount} sebagian</span>
+        </div>
+      </section>
+
+      <section className="space-y-3 print:hidden">
+        <form className="flex flex-wrap items-end gap-2" method="get">
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Periode dibuat
+            <select className="h-10 rounded-xl border border-input bg-background px-3 text-sm" defaultValue={period} name="period">
+              <option value="today">Hari ini</option>
+              <option value="this_week">Minggu ini</option>
+              <option value="this_month">Bulan ini</option>
+              <option value="last_month">Bulan lalu</option>
+              <option value="this_year">Tahun ini</option>
+              <option value="custom">Rentang tanggal</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Dari
+            <input className="h-10 rounded-xl border border-input bg-background px-3 text-sm" defaultValue={startDate} name="startDate" type="date" />
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Sampai
+            <input className="h-10 rounded-xl border border-input bg-background px-3 text-sm" defaultValue={endDate} name="endDate" type="date" />
+          </label>
+          <button className="h-10 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground pba-uiverse-btn pba-uiverse-btn-sm" type="submit">Tampilkan</button>
+        </form>
+
+        <div className="grid gap-3 rounded-2xl border border-border bg-card p-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Status bayar
+            <select className="h-10 rounded-xl border border-input bg-background px-3 text-sm" onChange={(event) => setFilterPaymentState(event.target.value)} value={filterPaymentState}>
+              <option value="all">Semua status</option>
+              <option value="paid">Lunas</option>
+              <option value="partial">Sebagian</option>
+              <option value="unpaid">Belum bayar</option>
+              <option value="pending">Menunggu konfirmasi</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Lama tunggakan
+            <select className="h-10 rounded-xl border border-input bg-background px-3 text-sm" onChange={(event) => setFilterAging(event.target.value)} value={filterAging}>
+              <option value="all">Semua durasi</option>
+              <option value="1">Lebih dari 1 bulan</option>
+              <option value="2">Lebih dari 2 bulan</option>
+              <option value="3">Lebih dari 3 bulan</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Status Rider
+            <select className="h-10 rounded-xl border border-input bg-background px-3 text-sm" onChange={(event) => setFilterStudentStatus(event.target.value)} value={filterStudentStatus}>
+              <option value="all">Aktif dan nonaktif</option>
+              <option value="active">Aktif</option>
+              <option value="inactive">Nonaktif</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Rider
+            <select className="h-10 rounded-xl border border-input bg-background px-3 text-sm" onChange={(event) => setFilterStudent(event.target.value)} value={filterStudent}>
+              <option value="all">Semua Rider</option>
+              {studentsInRange.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Lampiran bukti
+            <select className="h-10 rounded-xl border border-input bg-background px-3 text-sm" onChange={(event) => setFilterProof(event.target.value)} value={filterProof}>
+              <option value="all">Ada atau tidak</option>
+              <option value="with">Ada bukti</option>
+              <option value="without">Tanpa bukti</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold text-muted-foreground">
+            Pencarian
+            <input className="h-10 rounded-xl border border-input bg-background px-3 text-sm" onChange={(event) => setFilterSearch(event.target.value)} placeholder="Nama tagihan, Rider, nomor bukti" value={filterSearch} />
+          </label>
+        </div>
+      </section>
+      {dateRangeError && (
+        <p className="rounded-xl bg-amber-100 px-4 py-3 text-sm text-amber-950">
+          Rentang tanggal tidak valid. Filter dikembalikan ke bulan ini.
+        </p>
+      )}
+
       {isAdmin && canWrite && (
         <>
         <button
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 pba-uiverse-btn"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c]"
           id="add-invoice"
           onClick={() => setCreateOpen(true)}
           type="button"
         >
-          Catat iuran
+          <WalletCards aria-hidden="true" size={16} /> Buat iuran
         </button>
-        <FormModal open={createOpen} onClose={closeCreateModal} title="Catat iuran" description="Buat tagihan untuk satu Rider atau beberapa Rider sekaligus.">
+        <FormModal open={createOpen} onClose={closeCreateModal} title="Buat iuran" description="Buat tagihan untuk satu Rider atau beberapa Rider sekaligus.">
         <div className="rounded-2xl border border-border bg-card p-2 sm:p-4">
           {errorMessage && <p aria-live="assertive" className="mb-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
           <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
@@ -428,8 +738,8 @@ export function InvoiceManager({
       <section aria-labelledby="invoice-list-heading">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold" id="invoice-list-heading">Daftar tagihan</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{invoices.length} tagihan</p>
+            <h2 className="text-lg font-semibold" id="invoice-list-heading">Daftar iuran</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{filteredInvoices.length} iuran · dibuat {periodLabel}</p>
           </div>
           {isAdmin && invoices.length > 0 && (
             <button
@@ -442,11 +752,14 @@ export function InvoiceManager({
           )}
         </div>
 
-        {invoices.length > 0 ? (
+        {filteredInvoices.length > 0 ? (
           <div className="mt-4 space-y-3">
-            {invoices.map((invoice) => {
+            {filteredInvoices.map((invoice) => {
               const label = statusLabel(invoice, today);
               const whatsAppUrl = getWhatsAppUrl(invoice);
+              const paidAmount = getPaidAmount(invoice);
+              const pendingAmount = getPendingAmount(invoice);
+              const balance = Math.max(0, invoice.amount - paidAmount);
               return (
                 <article className="rounded-2xl border border-border bg-card p-5 sm:p-6" key={invoice.id}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -456,15 +769,23 @@ export function InvoiceManager({
                         {invoice.studentName}{!invoice.studentIsActive && " · Rider nonaktif"}
                       </p>
                     </div>
-                    <span className={`rounded-full px-3 py-1 text-xs font-medium ${invoice.status === "paid" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : invoice.status === "void" ? "bg-muted text-muted-foreground" : label === "Menunggu konfirmasi" ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200" : label === "Terlambat" ? "bg-destructive/10 text-destructive" : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"}`}>
+                    <span className={`rounded-full px-3 py-1 text-xs font-medium ${label === "Lunas" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" : label === "Dibatalkan" ? "bg-muted text-muted-foreground" : label === "Menunggu konfirmasi" ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200" : label === "Terlambat" ? "bg-destructive/10 text-destructive" : label === "Sebagian" ? "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200" : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200"}`}>
                       {label}
                     </span>
                   </div>
 
                   <p className="mt-4 text-xl font-semibold">{formatCurrency(invoice.amount)}</p>
+                  {invoice.status !== "void" && (
+                    <div className="mt-2 grid gap-1 text-sm text-muted-foreground sm:grid-cols-2">
+                      <span>Terbayar: {formatCurrency(paidAmount)}</span>
+                      <span>Sisa tagihan: {formatCurrency(balance)}</span>
+                      {pendingAmount > 0 && <span className="sm:col-span-2">Menunggu pemeriksaan: {formatCurrency(pendingAmount)}</span>}
+                    </div>
+                  )}
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                     {invoice.dueDate && <span>Jatuh tempo {formatDate(invoice.dueDate)}</span>}
                     {invoice.paidAt && <span>Dibayar {new Date(invoice.paidAt).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta" })}</span>}
+                    <span>Dibuat {formatDate(invoice.createdAt.slice(0, 10))}</span>
                     {invoice.proofUrl && (
                       <a
                         className="font-medium text-primary underline"
@@ -477,29 +798,34 @@ export function InvoiceManager({
                     )}
                   </div>
 
-                  {!isAdmin && canWrite && invoice.status === "unpaid" && (
-                    <div className="mt-4 border-t border-border pt-3">
-                      <label className="inline-flex min-h-10 cursor-pointer items-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/85">
-                        {uploadingProofId === invoice.id
-                          ? "Mengunggah…"
-                          : invoice.proofPath
-                            ? "Ganti bukti transfer"
-                            : "Unggah bukti transfer"}
-                        <input
-                          accept="image/png,image/jpeg,image/webp,application/pdf"
-                          className="hidden"
-                          disabled={uploadingProofId === invoice.id}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            e.target.value = "";
-                            if (file) void handleUploadProof(invoice, file);
-                          }}
-                          type="file"
-                        />
-                      </label>
-                      <p className="mt-1.5 text-xs text-muted-foreground">
-                        Foto otomatis dikompres maks. 300 KB (WebP), PDF maks. 500 KB.
-                      </p>
+                  {invoice.payments.length > 0 && (
+                    <div className="mt-4 space-y-2 border-t border-border pt-3">
+                      <h4 className="text-sm font-semibold">Riwayat pembayaran</h4>
+                      {invoice.payments.map((payment) => (
+                        <div className="rounded-xl bg-muted/60 p-3 text-sm" key={payment.id}>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold">{formatCurrency(payment.amount)} · {formatDate(payment.paymentDate)}</span>
+                            <span>{payment.status === "confirmed" ? "Dikonfirmasi" : payment.status === "pending" ? "Menunggu konfirmasi" : "Ditolak"}</span>
+                          </div>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {payment.cashAccount === "cash" ? "Kas tunai" : payment.cashAccount === "bank" ? "Bank" : payment.cashAccount === "ewallet" ? "E-wallet" : "Akun belum diketahui"}
+                            {payment.eventName ? ` · ${payment.eventName}` : ""}
+                            {payment.referenceNumber ? ` · Bukti ${payment.referenceNumber}` : ""}
+                          </p>
+                          {payment.proofUrl && (
+                            <a className="mt-1 inline-block text-xs font-medium text-primary underline" href={payment.proofUrl} rel="noopener noreferrer" target="_blank">
+                              Lihat bukti pembayaran
+                            </a>
+                          )}
+                          {payment.rejectionReason && <p className="mt-1 text-xs text-destructive">Alasan: {payment.rejectionReason}</p>}
+                          {isAdmin && canWrite && payment.status === "pending" && (
+                            <div className="mt-2 flex gap-2">
+                              <button className="min-h-9 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-60" disabled={updatingId === payment.id} onClick={() => void confirmPayment(payment)} type="button">Konfirmasi</button>
+                              <button className="min-h-9 rounded-lg border border-border px-3 text-xs font-semibold text-destructive disabled:opacity-60" disabled={updatingId === payment.id} onClick={() => void rejectPayment(payment)} type="button">Tolak</button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   )}
 
@@ -507,22 +833,16 @@ export function InvoiceManager({
                     <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
                       {invoice.status === "unpaid" && (
                         <>
-                          <button
-                            className="min-h-10 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
-                            disabled={updatingId === invoice.id}
-                            onClick={() => updateInvoiceStatus(invoice, "paid")}
-                            type="button"
-                          >
-                            Tandai lunas
-                          </button>
-                          <button
-                            className="min-h-10 rounded-xl border border-border px-4 text-sm font-medium text-muted-foreground disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger"
-                            disabled={updatingId === invoice.id}
-                            onClick={() => updateInvoiceStatus(invoice, "void")}
-                            type="button"
-                          >
-                            Batalkan tagihan
-                          </button>
+                          {getAvailableBalance(invoice) > 0 && (
+                            <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => openPaymentModal(invoice, "manual")} type="button">
+                              Catat pembayaran
+                            </button>
+                          )}
+                          {paidAmount === 0 && pendingAmount === 0 && (
+                            <button className="min-h-10 rounded-xl border border-border px-4 text-sm font-medium text-muted-foreground pba-uiverse-btn pba-uiverse-btn-sm pba-uiverse-btn-danger" disabled={updatingId === invoice.id} onClick={() => updateInvoiceStatus(invoice, "void")} type="button">
+                              Batalkan tagihan
+                            </button>
+                          )}
                           {whatsAppUrl ? (
                             <a
                               className="inline-flex min-h-10 items-center rounded-xl border border-border px-4 text-sm font-medium transition hover:bg-muted"
@@ -551,19 +871,82 @@ export function InvoiceManager({
                       )}
                     </div>
                   )}
+                  {!isAdmin && canWrite && invoice.status === "unpaid" && getAvailableBalance(invoice) > 0 && (
+                    <div className="mt-4 border-t border-border pt-3">
+                      <button className="min-h-10 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => openPaymentModal(invoice, "parent")} type="button">
+                        Kirim bukti cicilan
+                      </button>
+                      <p className="mt-1.5 text-xs text-muted-foreground">Foto dikompres otomatis. Pembayaran masuk ke kas setelah admin mengonfirmasi.</p>
+                    </div>
+                  )}
                 </article>
               );
             })}
           </div>
         ) : (
           <div className="mt-4 rounded-2xl border border-dashed border-border bg-card p-8 text-center">
-            <p className="font-medium">Belum ada tagihan</p>
+            <p className="font-medium">Tidak ada iuran pada filter ini</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {isAdmin ? "Tagihan yang dibuat akan tampil di sini." : "Belum ada tagihan untuk Rider Anda."}
+              {isAdmin ? "Sesuaikan filter atau buat tagihan baru." : "Sesuaikan filter periode untuk melihat tagihan."}
             </p>
           </div>
         )}
       </section>
+
+      <FormModal
+        open={Boolean(paymentInvoice)}
+        onClose={closePaymentModal}
+        title={paymentMode === "parent" ? "Kirim bukti cicilan" : "Catat pembayaran"}
+        description={paymentInvoice ? `${paymentInvoice.title} · ${paymentInvoice.studentName}` : ""}
+      >
+        {paymentInvoice && (
+          <form className="space-y-4" onSubmit={handlePaymentSubmit}>
+            {errorMessage && <p aria-live="assertive" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{errorMessage}</p>}
+            <p className="rounded-xl bg-muted px-4 py-3 text-sm">
+              Sisa yang dapat dicatat: <strong>{formatCurrency(getAvailableBalance(paymentInvoice))}</strong>
+            </p>
+            <label className="grid gap-2 text-sm font-medium">
+              Nominal cicilan
+              <RupiahInput className="h-11 rounded-xl border border-input bg-background px-3" disabled={savingPayment} onValueChange={setPaymentAmount} required value={paymentAmount} />
+            </label>
+            <label className="grid gap-2 text-sm font-medium">
+              Akun kas
+              <select className="h-11 rounded-xl border border-input bg-background px-3" disabled={savingPayment}               onChange={(event) => {
+                const value = event.target.value;
+                if (value === "cash" || value === "bank" || value === "ewallet") setPaymentAccount(value);
+              }} required value={paymentAccount}>
+                <option value="cash">Kas tunai</option>
+                <option value="bank">Bank</option>
+                <option value="ewallet">E-wallet</option>
+              </select>
+            </label>
+            {paymentMode === "manual" && (
+              <label className="grid gap-2 text-sm font-medium">
+                Tanggal pembayaran
+                <input className="h-11 rounded-xl border border-input bg-background px-3" disabled={savingPayment} onChange={(event) => setPaymentDate(event.target.value)} required type="date" value={paymentDate} />
+              </label>
+            )}
+            <label className="grid gap-2 text-sm font-medium">
+              Kegiatan / event <span className="font-normal text-muted-foreground">(opsional)</span>
+              <input className="h-11 rounded-xl border border-input bg-background px-3" disabled={savingPayment} maxLength={120} onChange={(event) => setPaymentEvent(event.target.value)} value={paymentEvent} />
+            </label>
+            <label className="grid gap-2 text-sm font-medium">
+              Nomor bukti <span className="font-normal text-muted-foreground">(opsional)</span>
+              <input className="h-11 rounded-xl border border-input bg-background px-3" disabled={savingPayment} maxLength={80} onChange={(event) => setPaymentReference(event.target.value)} value={paymentReference} />
+            </label>
+            {paymentMode === "parent" && (
+              <label className="grid gap-2 text-sm font-medium">
+                Bukti pembayaran
+                <input accept="image/png,image/jpeg,image/webp,application/pdf" className="block w-full text-sm text-muted-foreground" disabled={savingPayment} onChange={(event) => setPaymentFile(event.target.files?.[0] ?? null)} required type="file" />
+                <span className="text-xs font-normal text-muted-foreground">Foto dikompres otomatis; PDF maksimal 500 KB.</span>
+              </label>
+            )}
+            <button className="min-h-11 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-60 pba-uiverse-btn" disabled={savingPayment || getAvailableBalance(paymentInvoice) <= 0} type="submit">
+              {savingPayment ? "Menyimpan…" : paymentMode === "parent" ? "Kirim bukti pembayaran" : "Simpan pembayaran"}
+            </button>
+          </form>
+        )}
+      </FormModal>
 
       {errorMessage && (
         <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">

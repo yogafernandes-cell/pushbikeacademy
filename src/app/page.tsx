@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Pushbike Academy Indonesia | Kelola Komunitas & Progres Rider Lebih Profesional",
+  title: "Pushbike Academy Indonesia | Atur Komunitas & Progres Rider Lebih Profesional",
   description:
     "Platform manajemen komunitas pushbike untuk pendaftaran trial, kelas, absensi, iuran, kas, inventaris, kurikulum latihan, lomba, dan grafik perkembangan Rider.",
 };
@@ -43,7 +43,7 @@ const features = [
     icon: CalendarCheck2,
     title: "Kelas, Absensi & Rekap coach",
     description:
-      "Atur jadwal kelas, catat kehadiran Rider langsung dari HP di lapangan, hingga pantau rekap sesi mengajar coach.",
+      "Atur jadwal kelas, tambah kehadiran Rider langsung dari HP di lapangan, hingga pantau rekap sesi mengajar coach.",
     color: "blue",
   },
   {
@@ -57,14 +57,14 @@ const features = [
     icon: Landmark,
     title: "Kas Komunitas",
     description:
-      "Catat pemasukan dan pengeluaran, pantau saldo serta ringkasan bulanan, lampirkan bukti transaksi, dan cetak laporan kas.",
+      "Tambah pemasukan dan pengeluaran, pantau saldo serta ringkasan bulanan, lampirkan bukti transaksi, dan cetak laporan kas.",
     color: "blue",
   },
   {
     icon: PackageOpen,
     title: "Inventaris & Barang Pinjaman",
     description:
-      "Pantau stok dan peminjaman perlengkapan kepada Rider, serta catat barang yang komunitas pinjam atau sewa untuk event.",
+      "Pantau stok dan peminjaman perlengkapan kepada Rider, serta tambah barang yang komunitas pinjam atau sewa untuk event.",
     color: "green",
   },
   {
@@ -85,7 +85,7 @@ const features = [
     icon: Trophy,
     title: "Lomba, Pengumuman & Latihan Rumah",
     description:
-      "Catat agenda dan prestasi lomba Rider, bagikan pengumuman resmi per kelas, serta kirim rekomendasi latihan di rumah.",
+      "Tambah agenda dan prestasi lomba Rider, bagikan pengumuman resmi per kelas, serta kirim rekomendasi latihan di rumah.",
     color: "pink",
   },
 ];
@@ -98,8 +98,8 @@ const steps = [
   ],
   [
     "02",
-    "Kelola Kelas & Latihan",
-    "Buka pendaftaran kelas atau Free Trial, susun kurikulum, dan catat absensi langsung dari HP saat latihan.",
+    "Atur Kelas & Latihan",
+    "Buka pendaftaran kelas atau Free Trial, susun kurikulum, dan tambah absensi langsung dari HP saat latihan.",
   ],
   [
     "03",
@@ -156,7 +156,7 @@ export default function Home() {
             <span className="text-[#e76245]">tanpa ribet rekap manual.</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-[#64716b] dark:text-[#9aa89e] sm:text-lg sm:leading-8 lg:mt-4 lg:text-base lg:leading-7">
-            Kelola pendaftaran trial, jadwal kelas, evaluasi skill Rider, serta pantau grafik perkembangan Rider yang update otomatis.
+            Atur pendaftaran trial, jadwal kelas, evaluasi skill Rider, serta pantau grafik perkembangan Rider yang update otomatis.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row lg:mt-5">
             <Link href="/register" className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#e76245] px-6 text-sm font-bold text-white shadow-[0_10px_24px_-12px_#bd4934] transition hover:-translate-y-0.5 hover:bg-[#d65337]">
@@ -237,8 +237,8 @@ export default function Home() {
           <h2 className="mb-8 text-center text-2xl font-black tracking-[-.025em] sm:mb-10 sm:text-3xl">Satu sistem untuk komunitas, coach, dan orang tua.</h2>
           <div className="grid gap-7 sm:grid-cols-3 sm:gap-8">
             {[
-              ["Admin komunitas", "Terima pendaftaran dan trial, kelola kelas, pantau iuran dan kas, serta atur inventaris tanpa rekap manual."],
-              ["coach di lapangan", "Isi absensi dengan cepat lewat HP, nilai skill Rider sesuai kurikulum, catat prestasi lomba, dan beri saran latihan."],
+              ["Admin komunitas", "Terima pendaftaran dan trial, atur kelas, pantau iuran dan kas, serta atur inventaris tanpa rekap manual."],
+              ["coach di lapangan", "Isi absensi dengan cepat lewat HP, nilai skill Rider sesuai kurikulum, tambah prestasi lomba, dan beri saran latihan."],
               ["Orang tua Rider", "Pantau jadwal latihan, kehadiran, tagihan iuran, serta lihat grafik perkembangan anak yang diperbarui otomatis dan cetak rapornya."],
             ].map(([title, description], index) => (
               <div className="flex gap-4" key={title}>

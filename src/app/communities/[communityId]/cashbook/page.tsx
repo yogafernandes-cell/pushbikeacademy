@@ -6,6 +6,7 @@ import { CommunityPageHeader } from "@/components/community-page-header";
 import { CashbookManager, type CashTransactionRecord, type CashTransactionType } from "@/components/cashbook-manager";
 import { requireCommunityBillingAccess } from "@/lib/communities/billing";
 import { PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS } from "@/lib/supabase/storage";
+import { formatFinancialDateRange, resolveFinancialDateRange } from "@/lib/financial-period";
 
 export const metadata: Metadata = {
   title: "Kas Komunitas | Pushbike Academy Indonesia",
@@ -16,7 +17,12 @@ export default function CashbookPage({
   searchParams,
 }: {
   params: Promise<{ communityId: string }>;
-  searchParams: Promise<{ month?: string }>;
+  searchParams: Promise<{
+    period?: string;
+    startDate?: string;
+    endDate?: string;
+    month?: string;
+  }>;
 }) {
   return (
     <Suspense
@@ -32,32 +38,20 @@ async function CashbookContent({
   searchParams,
 }: {
   params: Promise<{ communityId: string }>;
-  searchParams: Promise<{ month?: string }>;
+  searchParams: Promise<{
+    period?: string;
+    startDate?: string;
+    endDate?: string;
+    month?: string;
+  }>;
 }) {
   const { communityId } = await params;
-  const { month: monthParam } = await searchParams;
+  const { period, startDate: startParam, endDate: endParam, month: monthParam } = await searchParams;
   const { supabase, community, isAdmin, canWrite } = await requireCommunityBillingAccess(communityId);
 
   if (!isAdmin) notFound();
   const { data: authData } = await supabase.auth.getClaims();
   const userId = authData?.claims.sub ?? "";
-
-  const nowInJakarta = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-  }).format(new Date());
-  const selectedMonth = /^\d{4}-\d{2}$/.test(monthParam ?? "") ? monthParam! : nowInJakarta;
-  const monthStart = `${selectedMonth}-01`;
-  const [year, month] = selectedMonth.split("-").map(Number);
-  const lastDay = new Date(year, month, 0).getDate();
-  const monthEnd = `${selectedMonth}-${String(lastDay).padStart(2, "0")}`;
-
-  const monthLabel = new Date(`${monthStart}T00:00:00Z`).toLocaleDateString("id-ID", {
-    timeZone: "UTC",
-    month: "long",
-    year: "numeric",
-  });
 
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
@@ -66,13 +60,28 @@ async function CashbookContent({
     day: "2-digit",
   }).format(new Date());
 
-  const [{ data: monthRows, error: monthError }, { data: allRows, error: allError }] = await Promise.all([
+  const requestedMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam ?? "") && !period
+    ? monthParam
+    : null;
+  const dateRange = requestedMonth
+    ? {
+      period: "custom" as const,
+      startDate: `${requestedMonth}-01`,
+      endDate: `${requestedMonth}-${String(new Date(Number(requestedMonth.slice(0, 4)), Number(requestedMonth.slice(5, 7)), 0).getDate()).padStart(2, "0")}`,
+      error: false,
+    }
+    : resolveFinancialDateRange(period, startParam, endParam, today);
+  const periodStart = dateRange.startDate;
+  const periodEnd = dateRange.endDate;
+  const periodLabel = formatFinancialDateRange(periodStart, periodEnd);
+
+  const [{ data: periodRows, error: periodError }, { data: allRows, error: allError }] = await Promise.all([
     supabase
       .from("cash_transactions")
-      .select("id, type, category, amount, transaction_date, description, receipt_path, invoice_id")
+      .select("id, type, category, amount, transaction_date, description, receipt_path, invoice_id, invoice_payment_id, cash_account, event_name, receipt_number, student_id, created_by, invoice_payments(proof_path)")
       .eq("community_id", communityId)
-      .gte("transaction_date", monthStart)
-      .lte("transaction_date", monthEnd)
+      .gte("transaction_date", periodStart)
+      .lte("transaction_date", periodEnd)
       .order("transaction_date", { ascending: false })
       .order("created_at", { ascending: false }),
     supabase
@@ -81,52 +90,89 @@ async function CashbookContent({
       .eq("community_id", communityId),
   ]);
 
+  const studentIds = [...new Set((periodRows ?? []).map((row) => row.student_id).filter((id): id is string => Boolean(id)))];
+  const creatorIds = [...new Set((periodRows ?? []).map((row) => row.created_by).filter((id): id is string => Boolean(id)))];
+  const [
+    { data: students, error: studentsError },
+    { data: profiles, error: profilesError },
+    { data: activeStudents, error: activeStudentsError },
+  ] = await Promise.all([
+    studentIds.length > 0
+      ? supabase.from("students").select("id, name, is_active").eq("community_id", communityId).in("id", studentIds)
+      : Promise.resolve({ data: [], error: null }),
+    creatorIds.length > 0
+      ? supabase.from("profiles").select("id, full_name").in("id", creatorIds)
+      : Promise.resolve({ data: [], error: null }),
+    supabase.from("students").select("id, name").eq("community_id", communityId).eq("is_active", true).order("name"),
+  ]);
+  const studentById = new Map((students ?? []).map((student) => [student.id, student]));
+  const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+
   let totalBalance = 0;
   for (const row of allRows ?? []) {
     totalBalance += row.type === "income" ? Number(row.amount) : -Number(row.amount);
   }
 
-  let monthIncome = 0;
-  let monthExpense = 0;
-  for (const row of monthRows ?? []) {
-    if (row.type === "income") monthIncome += Number(row.amount);
-    else monthExpense += Number(row.amount);
-  }
-
-  const receiptPaths = (monthRows ?? [])
-    .map((r) => r.receipt_path)
-    .filter((p): p is string => Boolean(p));
-
-  const signedUrlByPath = new Map<string, string>();
-  if (receiptPaths.length > 0) {
-    const { data: signedUrls } = await supabase.storage
-      .from("cash-receipts")
-      .createSignedUrls(receiptPaths, PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS);
-    for (const entry of signedUrls ?? []) {
-      if (entry.path && entry.signedUrl) {
-        signedUrlByPath.set(entry.path, entry.signedUrl);
-      }
+  const receiptPaths = (periodRows ?? []).flatMap((row) => {
+    const payment = Array.isArray(row.invoice_payments) ? row.invoice_payments[0] : row.invoice_payments;
+    return [
+      row.receipt_path ? { path: row.receipt_path, bucket: "cash-receipts" as const } : null,
+      payment?.proof_path ? { path: payment.proof_path, bucket: "invoice-proofs" as const } : null,
+    ].filter((item): item is { path: string; bucket: "cash-receipts" | "invoice-proofs" } => Boolean(item));
+  });
+  const cashReceiptPaths = receiptPaths.filter((item) => item.bucket === "cash-receipts").map((item) => item.path);
+  const invoiceProofPaths = receiptPaths.filter((item) => item.bucket === "invoice-proofs").map((item) => item.path);
+  const [cashSigned, invoiceSigned] = await Promise.all([
+    cashReceiptPaths.length > 0
+      ? supabase.storage.from("cash-receipts").createSignedUrls(cashReceiptPaths, PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS)
+      : Promise.resolve({ data: [] }),
+    invoiceProofPaths.length > 0
+      ? supabase.storage.from("invoice-proofs").createSignedUrls(invoiceProofPaths, PRIVATE_STORAGE_SIGNED_URL_TTL_SECONDS)
+      : Promise.resolve({ data: [] }),
+  ]);
+  const signedUrlByBucketPath = new Map<string, string>();
+  for (const [bucket, entries] of [["cash-receipts", cashSigned.data], ["invoice-proofs", invoiceSigned.data]] as const) {
+    for (const entry of entries ?? []) {
+      if (entry.path && entry.signedUrl) signedUrlByBucketPath.set(`${bucket}:${entry.path}`, entry.signedUrl);
     }
   }
 
-  const transactions: CashTransactionRecord[] = (monthRows ?? []).map((row) => ({
+  const transactions: CashTransactionRecord[] = (periodRows ?? []).map((row) => {
+    const payment = Array.isArray(row.invoice_payments) ? row.invoice_payments[0] : row.invoice_payments;
+    const receiptPath = row.receipt_path ?? payment?.proof_path ?? null;
+    const receiptBucket = row.receipt_path ? "cash-receipts" : payment?.proof_path ? "invoice-proofs" : null;
+    const student = row.student_id ? studentById.get(row.student_id) : null;
+    const creator = row.created_by ? profileById.get(row.created_by) : null;
+    return {
     id: row.id,
     type: row.type as CashTransactionType,
     category: row.category,
     amount: Number(row.amount),
     transactionDate: row.transaction_date,
     description: row.description,
-    receiptPath: row.receipt_path,
-    receiptUrl: row.receipt_path ? (signedUrlByPath.get(row.receipt_path) ?? null) : null,
+    receiptPath,
+    receiptBucket,
+    receiptUrl: receiptPath && receiptBucket
+      ? (signedUrlByBucketPath.get(`${receiptBucket}:${receiptPath}`) ?? null)
+      : null,
     invoiceId: row.invoice_id,
-  }));
+    cashAccount: row.cash_account,
+    eventName: row.event_name,
+    receiptNumber: row.receipt_number,
+    studentId: row.student_id,
+    studentName: student?.name ?? null,
+    studentIsActive: student?.is_active ?? null,
+    createdBy: row.created_by,
+    createdByName: creator?.full_name ?? null,
+  };
+  });
 
-  const loadError = monthError || allError;
+  const loadError = periodError || allError || studentsError || profilesError || activeStudentsError;
 
   return (
     <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
       <div className="mx-auto max-w-5xl">
-        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Keuangan komunitas" title="Keuangan" description={monthLabel} stickyBrand />
+        <CommunityPageHeader communityId={communityId} communityName={community.name} section="Keuangan komunitas" title="Keuangan" description={periodLabel} stickyBrand />
 
         {!canWrite && (
           <p className="mt-6 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100 print:hidden">
@@ -143,10 +189,12 @@ async function CashbookContent({
             canWrite={canWrite}
             communityId={communityId}
             communityName={community.name}
-            monthExpense={monthExpense}
-            monthIncome={monthIncome}
-            monthLabel={monthLabel}
-            selectedMonth={selectedMonth}
+            dateRangeError={dateRange.error}
+            endDate={periodEnd}
+            period={dateRange.period}
+            periodLabel={periodLabel}
+            startDate={periodStart}
+            students={activeStudents ?? []}
             today={today}
             totalBalance={totalBalance}
             transactions={transactions}

@@ -88,7 +88,7 @@ async function DashboardContent() {
       mode: "platform",
       role: "Super Admin",
       title: "Panel platform",
-      description: "Kelola komunitas, paket langganan, dan fitur platform.",
+      description: "Atur komunitas, paket langganan, dan fitur platform.",
       href: "/platform/communities",
     });
   }
@@ -102,7 +102,7 @@ async function DashboardContent() {
         communityId: community.id,
         role: "Admin komunitas",
         title: community.name,
-        description: "Kelola Rider, kelas, pendaftaran, iuran, dan pengaturan komunitas.",
+        description: "Atur Rider, kelas, pendaftaran, iuran, dan pengaturan komunitas.",
         href: `/communities/${community.id}`,
       });
     }
@@ -136,7 +136,7 @@ async function DashboardContent() {
       mode: "guest_coach",
       role: "Coach tamu",
       title: "Coaching Clinic",
-      description: `Kelola kehadiran, rubrik, dan laporan ${assignedClinics.length} clinic yang ditugaskan.`,
+      description: `Atur kehadiran, rubrik, dan laporan ${assignedClinics.length} clinic yang ditugaskan.`,
       href: "/coach/clinics",
     });
   }
@@ -324,7 +324,7 @@ async function DashboardContent() {
                   className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#f2c46d] px-4 text-sm font-bold text-[#271900] transition hover:bg-[#ffda8c] sm:w-auto"
                   href="/platform/communities"
                 >
-                  Buka Kelola Komunitas <ArrowRight size={16} />
+                  Buka Atur Komunitas <ArrowRight size={16} />
                 </Link>
               </div>
             </div>
