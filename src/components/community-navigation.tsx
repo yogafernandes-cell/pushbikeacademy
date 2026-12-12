@@ -73,6 +73,7 @@ type CommunityNavigationProps = {
   isPlatformAdmin: boolean;
   isParent: boolean;
   isOwner: boolean;
+  hasOtherCommunities?: boolean;
 };
 
 type NavigationItem = {
@@ -104,6 +105,7 @@ export function CommunityNavigation({
   isPlatformAdmin,
   isParent,
   isOwner,
+  hasOtherCommunities = false,
 }: CommunityNavigationProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -113,7 +115,8 @@ export function CommunityNavigation({
   const navigatingHref = pendingHref && pendingHref !== currentUrl ? pendingHref : null;
   const base = `/communities/${communityId}`;
   const roleSummary = communityWorkspaceRoleLabel(activeRole);
-  const canSwitchWorkspace = isPlatformAdmin || availableRoles.length > 1;
+  const hasMultipleRoles = isPlatformAdmin || availableRoles.length > 1;
+  const showSwitchLink = hasMultipleRoles || hasOtherCommunities;
   const groups: { label: string; items: NavigationItem[] }[] = [
     { label: "Komunitas", items: [{ href: base, label: "Beranda", group: "Komunitas", icon: Home, exact: true }] },
     { label: "Anggota", items: [] },
@@ -260,16 +263,18 @@ export function CommunityNavigation({
           ))}
         </nav>
         <div className="mt-4 space-y-1 border-t border-border pt-3">
-          <Link
-            className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-foreground transition hover:bg-muted active:scale-[0.98] active:bg-primary/15"
-            href="/dashboard"
-            onClick={() => {
-              setPendingHref("/dashboard");
-              setMenuOpen(false);
-            }}
-          >
-            <ArrowLeftRight aria-hidden="true" size={18} /> {canSwitchWorkspace ? "Ganti peran / komunitas" : "Ganti komunitas"}
-          </Link>
+          {showSwitchLink && (
+            <Link
+              className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-foreground transition hover:bg-muted active:scale-[0.98] active:bg-primary/15"
+              href="/dashboard"
+              onClick={() => {
+                setPendingHref("/dashboard");
+                setMenuOpen(false);
+              }}
+            >
+              <ArrowLeftRight aria-hidden="true" size={18} /> {hasMultipleRoles ? "Ganti peran / komunitas" : "Ganti komunitas"}
+            </Link>
+          )}
           <form action={signOut}>
             <NavLogoutButton mobile />
           </form>

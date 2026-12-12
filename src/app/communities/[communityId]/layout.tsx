@@ -60,7 +60,7 @@ async function CommunityWorkspace({
   const [supabase, userId] = await Promise.all([createClient(), getCachedAuthUserId()]);
   if (!userId) return children;
 
-  const [availableRoles, { data: community }, { data: platformAdmin }] = await Promise.all([
+  const [availableRoles, { data: community }, { data: platformAdmin }, { data: otherMembership }] = await Promise.all([
     getCachedCommunityMemberships(communityId, userId),
     supabase
       .from("communities")
@@ -71,6 +71,13 @@ async function CommunityWorkspace({
       .from("platform_admins")
       .select("user_id")
       .eq("user_id", userId)
+      .maybeSingle(),
+    supabase
+      .from("memberships")
+      .select("community_id")
+      .eq("user_id", userId)
+      .neq("community_id", communityId)
+      .limit(1)
       .maybeSingle(),
   ]);
 
@@ -96,6 +103,7 @@ async function CommunityWorkspace({
         isPlatformAdmin={Boolean(platformAdmin)}
         isOwner={isOwner}
         isParent={isParent}
+        hasOtherCommunities={Boolean(otherMembership)}
       />
       <div className="min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom))] print:pb-0">{children}</div>
     </div>
