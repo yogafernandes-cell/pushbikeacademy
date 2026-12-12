@@ -24,7 +24,7 @@ Kode aksi: **R** = baca, **C** = tambah, **U** = ubah, **D** = hapus, **–** = 
 - QR latihan memakai `create_community_training_checkin_code(training_id)`, yang hanya dapat dipanggil admin atau Coach penanggung jawab saat jadwal berlangsung; jadwal lama tanpa penanggung jawab tetap dapat dikelola Coach komunitas. `get_community_training_checkin_students(checkin_code)` dan `submit_community_training_checkin(checkin_code, student_id)` hanya membuka Rider aktif yang RSVP ikut dan tertaut ke wali yang sedang masuk. Check-in QR otomatis menulis status Hadir; fungsi terjadwal mencatat Alpa untuk peserta yang belum scan dua jam setelah mulai. Tabel kode dan hasil QR tidak dapat diakses langsung; RSVP wali memakai `respond_to_community_training`, sedangkan hak tulis langsung peserta dibatasi ke `field_category`.
 - Undangan akun baru hanya boleh diproses di server setelah memeriksa sesi admin komunitas dan status komunitas. Supabase service-role key hanya berada di environment server dan tidak boleh dikirim ke browser.
 - Logo dikompres menjadi WebP lalu disimpan di bucket publik `community-logos`: URL gambar dapat dibaca publik, tetapi upload dan hapus file dibatasi melalui RLS Storage ke admin komunitas yang masih dapat menulis di komunitas tersebut. File harus berada di folder ID komunitasnya sendiri.
-Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tidak boleh membocorkan data.
+Fungsi `security definer` memakai `search_path` terkunci dan tidak boleh membocorkan data. `link_existing_parent_to_student` memakai hak pemanggil (`security invoker`) dan memanggil fungsi RPC yang memvalidasi admin serta komunitas.
 - Persetujuan Super Admin untuk pendaftaran mandiri tidak menjadi syarat pemakaian klub Trial. Owner meminta approval melalui `request_public_registration_approval`; hanya permintaan eksplisit yang dapat ditinjau melalui `review_public_registration_request`. Setelah disetujui, owner membuka pendaftaran mandiri secara terpisah.
 
 ## Aturan global
@@ -38,6 +38,8 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 | Tabel | Super Admin | admin | coach | parent |
 |---|---|---|---|---|
 | `profiles` | R U | R (anggota komunitasnya) | R (miliknya sendiri) | R U (miliknya sendiri) |
+| `push_subscriptions` | R C U D (perangkat akun sendiri) | R C U D (perangkat akun sendiri) | R C U D (perangkat akun sendiri) | R C U D (perangkat akun sendiri) |
+| `push_notification_outbox`, `push_notification_deliveries` | – | – | – | – |
 | `platform_admins` | R C D | – | – | – |
 | `communities` | R C U D (hapus permanen hanya lewat RPC nama-terkonfirmasi; review pendaftaran wali lewat RPC) | R U (hanya nama, logo, settings; permintaan approval pendaftaran wali lewat RPC owner; arsip lewat fungsi khusus) | R | R |
 | `storage.objects` (bucket `community-logos`) | – | C D (folder komunitas sendiri, saat komunitas dapat ditulis) | – | – |
@@ -95,7 +97,9 @@ Semua fungsi ditandai `security definer` dengan `search_path` terkunci, dan tida
 - Jatah trial tersimpan di `community_trial_claims`. Tabel ini memakai RLS tanpa akses langsung pengguna; pembuatan komunitas dan pemeriksaan ketersediaan dilakukan melalui fungsi database.
 - Pengunjung publik hanya membaca kolom tampilan paket aktif melalui `get_public_subscription_plans()`; tabel `subscription_plans` tetap tidak dapat dibaca langsung oleh `anon`.
 - **Autentikasi akun:** pengguna membuat akun dan masuk melalui Google OAuth. Data identitas tetap dikelola Supabase Auth dan profil/peran komunitas tetap berada di database aplikasi.
+- Langganan push terikat ke `auth.uid()` dan dikelola pengguna pada perangkatnya sendiri. Antrean dan hasil pengiriman hanya dapat diakses server dispatch dengan service-role; service-role tidak pernah dikirim ke browser. Penerima dijabarkan melalui relasi wali–Rider dan membership `parent` dalam komunitas yang sama.
 - **Pelatih dan wali:** admin dapat menautkan akun Google yang sudah ada. Untuk akun baru, server mengirim undangan setelah memastikan pemanggil adalah admin komunitas dan komunitas masih bisa ditulis; peran pelatih ditambahkan di halaman Anggota, sedangkan wali ditambahkan bersama hubungan ke Rider di formulir Rider. Satu Rider dapat punya beberapa wali dan satu wali dapat terhubung ke beberapa Rider. Penugasan pelatih ke kelas tetap dikelola di halaman Kelas. Penerima mengonfirmasi undangan email lalu masuk dengan Google memakai alamat email yang sama.
+- Penambahan role `parent` dan hubungan wali–Rider dilakukan atomik lewat `link_existing_parent_to_student`; kegagalan menautkan Rider tidak meninggalkan membership baru yang terpisah.
 - Status undangan wali tersimpan per pasangan wali–Rider; status diterima ditentukan dari konfirmasi email Auth. Undangan yang belum dikonfirmasi dapat dikirim ulang. Tautan WhatsApp membuka halaman masuk Google dengan tujuan progres Rider.
 - **Pengelolaan anggota:** admin dapat membaca anggota komunitas dan mencabut satu peran keanggotaannya. Pencabutan parent melepas tautan Rider; pencabutan coach melepas penugasan kelas. Pencabutan tidak menghapus akun Auth atau riwayat. Admin tidak dapat mencabut akses sendiri atau menghapus admin terakhir. Tautan aktivasi baru hanya dikirim untuk anggota coach/parent yang belum terverifikasi.
 - **Tautan RacePushbike (nanti):** `students.racepushbike_rider_id` hanya boleh diisi atas persetujuan orang tua.

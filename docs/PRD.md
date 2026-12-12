@@ -9,7 +9,7 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 ## Peran
 - **Super Admin** (pemilik platform): atur komunitas, trial, template bawaan.
 - **Admin komunitas:** atur klub, pelatih, Rider, kelas, iuran, kurikulum.
-- **Pelatih:** absensi, penilaian, catatan, rekomendasi latihan.
+- **Pelatih:** absensi, penilaian dengan melihat kurikulum komunitas, catatan, rekomendasi latihan.
 - **Orang tua:** lihat jadwal, kehadiran, tagihan, progres, dan rekomendasi latihan anaknya. Satu akun bisa punya beberapa anak dan bergabung ke beberapa komunitas.
 
 ## Model bisnis
@@ -41,6 +41,7 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 **Fase 2: Operasional harian**
 - Data Rider (anak dan orang tua), kelas dan jadwal, pendaftaran ke kelas.
 - Latihan komunitas per tanggal: admin membuat undangan dan memilih satu Coach penanggung jawab dari komunitas; Coach pembuat otomatis menjadi penanggung jawab; wali mengonfirmasi keikutsertaan Rider; kehadiran dicatat otomatis saat wali memindai QR; Rider yang RSVP ikut tetapi tidak scan menjadi Alpa dua jam setelah jadwal mulai.
+- Aplikasi dapat dipasang sebagai PWA di Android dan iOS yang mendukung; pengguna mengatur izin push per perangkat. Wali menerima pemberitahuan saat jadwal dibuat/diubah, pengingat satu jam sebelum latihan, tagihan baru, serta keputusan pembayaran.
 - Absensi per pertemuan.
 - Iuran: tagihan, pembayaran bertahap, bukti pembayaran yang dikonfirmasi admin, riwayat cicilan, filter periode pembuatan/status/tunggakan/Rider/bukti, dan ekspor CSV mengikuti filter aktif.
 - Kas komunitas: tambah pemasukan/pengeluaran dengan akun kas, kegiatan, Rider, nomor bukti, dan lampiran; ringkasan saldo, cetak/simpan PDF melalui dialog cetak browser, serta CSV berisi nama komunitas, periode, waktu ekspor, filter aktif, dan ringkasan nominal.

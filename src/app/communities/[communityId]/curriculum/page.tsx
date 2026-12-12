@@ -28,7 +28,8 @@ async function CurriculumContent({
   params: Promise<{ communityId: string }>;
 }) {
   const { communityId } = await params;
-  const { supabase, community, canWrite } = await requireCommunityStaff(communityId);
+  const { supabase, community, roles, canWrite } = await requireCommunityStaff(communityId);
+  const canManageCurriculum = roles.includes("admin") && canWrite;
   const curriculumResult = await supabase
     .from("curricula")
     .select("id, name")
@@ -46,9 +47,11 @@ async function CurriculumContent({
       <div className="mx-auto max-w-5xl">
         <CommunityPageHeader communityId={communityId} communityName={community.name} section="Pengaturan komunitas" title="Kurikulum" description="Susun level, skill, dan indikator penilaian komunitas." />
 
-        {!canWrite && (
+        {!canManageCurriculum && (
           <p className="mt-6 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
-            Komunitas dalam mode baca saja. Kurikulum tetap bisa dilihat.
+            {roles.includes("admin")
+              ? "Komunitas dalam mode baca saja. Kurikulum tetap bisa dilihat."
+              : "Coach hanya dapat melihat kurikulum. Hubungi admin untuk mengubah strukturnya."}
           </p>
         )}
 
@@ -58,12 +61,12 @@ async function CurriculumContent({
           </p>
         ) : (
           <section className="mt-8">
-            {canWrite && templateTree.levels.length === 0 && (
+            {canManageCurriculum && templateTree.levels.length === 0 && (
               <p className="mb-6 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
                 Belum ada template platform. Super Admin dapat menambah template melalui dashboard platform.
               </p>
             )}
-            <CurriculumManager canWrite={canWrite} communityId={communityId} curriculum={curriculum} levels={communityTree.levels} templates={templateTree.levels} />
+            <CurriculumManager canWrite={canManageCurriculum} communityId={communityId} curriculum={curriculum} levels={communityTree.levels} templates={templateTree.levels} />
           </section>
         )}
       </div>

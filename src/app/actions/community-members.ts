@@ -133,20 +133,14 @@ export async function inviteParentToStudent(formData: FormData): Promise<AddMemb
     return { ok: false, message: "Undangan wali belum aktif. Periksa konfigurasi server." };
   }
 
-  const { data: existingUserId, error: linkError } = await supabase.rpc("link_community_member", {
+  const { data: existingUserId, error: linkError } = await supabase.rpc("link_existing_parent_to_student", {
     p_community_id: communityId,
     p_email: email,
-    p_role: "parent",
+    p_student_id: studentId,
+    p_expected_parent_user_id: null,
   });
 
   if (!linkError && existingUserId) {
-    const { error: relationError } = await supabase.rpc("add_student_guardian", {
-      p_community_id: communityId,
-      p_student_id: studentId,
-      p_parent_user_id: existingUserId,
-    });
-    if (relationError) return { ok: false, message: "Akun wali ditemukan, tetapi belum berhasil ditautkan ke Rider." };
-
     const { data: userData, error: userError } = await adminClient.auth.admin.getUserById(existingUserId);
     if (userError || !userData.user?.email) {
       return { ok: false, message: "Akun wali tertaut, tetapi email akun belum dapat diperiksa." };
@@ -182,24 +176,15 @@ export async function inviteParentToStudent(formData: FormData): Promise<AddMemb
     return { ok: false, message: "Undangan belum terkirim. Periksa email atau pengaturan email Supabase." };
   }
 
-  const { error: membershipError } = await supabase.rpc("link_community_member", {
+  const { data: linkedUserId, error: relationError } = await supabase.rpc("link_existing_parent_to_student", {
     p_community_id: communityId,
     p_email: email,
-    p_role: "parent",
-  });
-  if (membershipError) {
-    await adminClient.auth.admin.deleteUser(inviteData.user.id);
-    return { ok: false, message: "Undangan terkirim, tetapi akun wali belum berhasil ditambahkan ke komunitas." };
-  }
-
-  const { error: relationError } = await supabase.rpc("add_student_guardian", {
-    p_community_id: communityId,
     p_student_id: studentId,
-    p_parent_user_id: inviteData.user.id,
+    p_expected_parent_user_id: inviteData.user.id,
   });
-  if (relationError) {
+  if (relationError || linkedUserId !== inviteData.user.id) {
     await adminClient.auth.admin.deleteUser(inviteData.user.id);
-    return { ok: false, message: "Undangan terkirim, tetapi wali belum berhasil dipasangkan ke Rider." };
+    return { ok: false, message: "Undangan terkirim, tetapi akun wali belum berhasil ditautkan ke Rider." };
   }
 
   const recorded = await recordGuardianInvite(supabase, communityId, studentId, inviteData.user.id);

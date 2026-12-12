@@ -7,6 +7,7 @@ import { useFormStatus } from "react-dom";
 import {
   ArrowLeftRight,
   BookOpenCheck,
+  Bell,
   CalendarCheck2,
   CalendarDays,
   ClipboardCheck,
@@ -129,6 +130,8 @@ export function CommunityNavigation({
     }
   };
 
+  addItem("Lainnya", "/notifications", "Notifikasi", Bell);
+
   if (isAdmin) {
     addItem("Anggota", `${base}/students`, "Rider", UsersRound);
     addItem("Anggota", `${base}/registrations`, "Pendaftaran", UserCheck);
@@ -156,6 +159,7 @@ export function CommunityNavigation({
     addItem("Latihan", `${base}/attendance`, "Absensi", CalendarCheck2);
     addItem("Latihan", `${base}/assessments`, "Penilaian", ClipboardCheck);
     addItem("Latihan", `${base}/coaching`, "Catatan Coach", NotebookPen);
+    addItem("Latihan", `${base}/curriculum`, "Kurikulum", BookOpenCheck);
     addItem("Latihan", `${base}/progress`, "Progres Rider", Heart);
     addItem("Aset", `${base}/inventory`, "Inventaris", Package);
     addItem("Aset", `${base}/inventory?tab=community-borrowed`, "Peminjaman", Package);

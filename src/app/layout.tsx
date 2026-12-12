@@ -32,8 +32,8 @@ export const metadata: Metadata = {
     ],
     apple: [
       {
-        url: "/icon-pwa.png",
-        sizes: "512x512",
+        url: "/icon-pwa-180.png",
+        sizes: "180x180",
         type: "image/png",
       },
     ],

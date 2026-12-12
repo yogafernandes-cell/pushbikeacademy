@@ -9,104 +9,130 @@ import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import {
-  ArrowDown,
   ArrowRight,
   CalendarCheck2,
   ChartNoAxesCombined,
   Check,
-  ClipboardList,
   Landmark,
   Heart,
-  Layers3,
   Menu,
-  PackageOpen,
   ShieldCheck,
-  Trophy,
   UsersRound,
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Pushbike Academy Indonesia | Atur Komunitas & Progres Rider Lebih Profesional",
+  title: "Pushbike Academy | Progres Rider, Kas, dan Absensi Komunitas",
   description:
-    "Platform manajemen komunitas pushbike untuk pendaftaran trial, kelas, absensi, iuran, kas, inventaris, kurikulum latihan, lomba, dan grafik perkembangan Rider.",
+    "Pantau progres Rider, rapikan kas komunitas, dan catat absensi dengan QR. Kelola kelas, iuran, kurikulum, inventaris, serta lomba dalam satu tempat.",
 };
 
 const features = [
   {
-    icon: UsersRound,
-    title: "Pendaftaran Online & Free Trial",
+    icon: ChartNoAxesCombined,
+    title: "Progres Rider kelihatan",
     description:
-      "Orang tua yang sudah memiliki akun dapat memilih profil anak dan mendaftar ke kelas yang dibuka admin atau mengajukan sesi Free Trial.",
-    color: "coral",
-  },
-  {
-    icon: CalendarCheck2,
-    title: "Kelas, Absensi & Rekap coach",
-    description:
-      "Atur jadwal kelas, tambah kehadiran Rider langsung dari HP di lapangan, hingga pantau rekap sesi mengajar coach.",
-    color: "blue",
-  },
-  {
-    icon: ClipboardList,
-    title: "Iuran & Tagihan Lebih Tertib",
-    description:
-      "Buat tagihan per Rider, pantau status lunas atau jatuh tempo, dan kirim pengingat WhatsApp tanpa repot rekap manual.",
-    color: "yellow",
+      "Coach menilai skill dengan kurikulum komunitas. Wali melihat grafik, rapor, catatan, dan saran latihan di rumah.",
+    color: "green",
   },
   {
     icon: Landmark,
-    title: "Kas Komunitas",
+    title: "Kas jelas sampai detail",
     description:
-      "Tambah pemasukan dan pengeluaran, pantau saldo serta ringkasan bulanan, lampirkan bukti transaksi, dan cetak laporan kas.",
+      "Catat uang masuk dan keluar beserta bukti. Pantau saldo, rekap bulanan, lalu cetak atau unduh laporan.",
     color: "blue",
   },
   {
-    icon: PackageOpen,
-    title: "Inventaris & Barang Pinjaman",
+    icon: CalendarCheck2,
+    title: "Absen tinggal scan",
     description:
-      "Pantau stok dan peminjaman perlengkapan kepada Rider, serta tambah barang yang komunitas pinjam atau sewa untuk event.",
-    color: "green",
+      "Wali scan QR saat kelas. Coach juga dapat mencatat kehadiran langsung dari HP.",
+    color: "coral",
+  },
+];
+
+const painPoints = [
+  "Ada yang izin di grup, tetapi chat tertumpuk dan terlewat saat rekap.",
+  "Mau tahu siapa yang belum bayar, harus mencari pesan lama dulu.",
+  "Orang tua ingin bantu latihan di rumah, tetapi bingung harus mulai dari mana.",
+];
+
+const operationalGroups = [
+  {
+    title: "Pendaftaran dan absensi",
+    items: [
+      "Wali masuk dengan Google, membuat profil anak, memilih kelas, lalu menunggu verifikasi admin. Kelas penuh? Pendaftaran masuk daftar tunggu. Calon Rider juga bisa mendaftar sesi Free Trial.",
+      "Pendaftaran mandiri dibuka owner setelah disetujui tim platform. Komunitas Trial tetap bisa dipakai admin tanpa persetujuan tersebut.",
+      "Untuk kelas, wali scan QR yang ditampilkan Coach; Coach juga bisa mencatat kehadiran langsung. Untuk latihan bersama, wali RSVP Ikut lalu scan QR. Rider yang RSVP Ikut tetapi tidak scan tercatat Alpa dua jam setelah jadwal mulai.",
+      "Wali dapat mengajukan izin atau sakit dari HP.",
+    ],
   },
   {
-    icon: Layers3,
-    title: "Kurikulum Fleksibel Tiap komunitas",
-    description:
-      "Gunakan template kurikulum bawaan atau susun sendiri level, skill, dan target penilaian sesuai standar komunitas Anda.",
-    color: "green",
+    title: "Iuran dan kas",
+    items: [
+      "Buat tagihan per Rider dan pantau status lunas atau jatuh tempo.",
+      "Wali mengirim bukti bayar; admin memeriksa dan mengonfirmasi pembayaran.",
+      "Pesan pengingat siap dikirim lewat WhatsApp.",
+      "Catat pemasukan dan pengeluaran, lampirkan bukti, lalu cetak laporan kas.",
+    ],
   },
   {
-    icon: ChartNoAxesCombined,
-    title: "Grafik Progres & Rapor PDF",
-    description:
-      "Grafik perkembangan dan rekor pribadi diperbarui otomatis setelah penilaian tersimpan. Orang tua dapat mencetak rapor atau menyimpannya sebagai PDF melalui dialog cetak browser.",
-    color: "purple",
+    title: "Perlengkapan, lomba, dan pengumuman",
+    items: [
+      "Pantau stok, peminjaman perlengkapan kepada Rider, serta barang yang dipinjam atau disewa komunitas.",
+      "Catat agenda dan hasil lomba Rider.",
+      "Bagikan pengumuman untuk seluruh komunitas atau kelas tertentu.",
+    ],
+  },
+];
+
+const faqs = [
+  {
+    question: "Perlu install aplikasi?",
+    answer:
+      "Tidak perlu mengunduh dari Play Store. Buka pushbike.my.id di Chrome, lalu pilih “Instal aplikasi” atau “Tambahkan ke layar utama”. Di iPhone, buka lewat Safari, tekan Bagikan, lalu pilih “Tambah ke Layar Utama”.",
   },
   {
-    icon: Trophy,
-    title: "Lomba, Pengumuman & Latihan Rumah",
-    description:
-      "Tambah agenda dan prestasi lomba Rider, bagikan pengumuman resmi per kelas, serta kirim rekomendasi latihan di rumah.",
-    color: "pink",
+    question: "Bisa dipakai tanpa internet?",
+    answer:
+      "Belum. Absensi dan data lainnya perlu koneksi internet.",
+  },
+  {
+    question: "Apakah iuran terpotong otomatis?",
+    answer:
+      "Tidak. Wali membayar seperti biasa, mengirim bukti bayar, lalu admin mengonfirmasi.",
+  },
+  {
+    question: "Apakah komunitas lain bisa melihat data kami?",
+    answer:
+      "Tidak. Data setiap komunitas terpisah. Hasil Coaching Clinic hanya dibagikan ke komunitas asal jika wali mengizinkan.",
+  },
+  {
+    question: "Bagaimana data setelah masa coba habis?",
+    answer:
+      "Data tidak dihapus otomatis. Komunitas masuk mode baca-saja: anggota tetap dapat melihat data, tetapi tidak dapat mengubahnya sampai langganan aktif kembali.",
   },
 ];
 
 const steps = [
   [
     "01",
-    "Daftarkan Komunitas Anda",
-    "Buat akun komunitas dalam hitungan menit, aktifkan masa coba gratis 30 hari, dan undang coach.",
+    "Daftarkan komunitas",
+    "Buat akun komunitas dan mulai masa coba gratis 30 hari.",
   ],
   [
     "02",
-    "Atur Kelas & Latihan",
-    "Buka pendaftaran kelas atau Free Trial, susun kurikulum, dan tambah absensi langsung dari HP saat latihan.",
+    "Siapkan kelas",
+    "Tambahkan jadwal, pilih kurikulum, lalu undang Coach dan wali.",
   ],
   [
     "03",
-    "Tunjukkan Hasil ke Orang Tua",
-    "Bagikan grafik progres, catatan coach, riwayat lomba, dan rapor PDF agar orang tua makin percaya pada komunitas Anda.",
+    "Mulai latihan",
+    "Catat kehadiran, beri penilaian, lalu wali dapat melihat progres Rider.",
   ],
 ];
+
+const WHATSAPP_URL =
+  "https://wa.me/6282169009990?text=Halo%2C%20saya%20ingin%20bertanya%20tentang%20Pushbike%20Academy.";
 
 export default function Home() {
   return (
@@ -119,12 +145,11 @@ export default function Home() {
           <a href="#fitur" className="transition hover:text-[#17211e] dark:hover:text-[#edf2ee]">Fitur</a>
           <a href="#cara-kerja" className="transition hover:text-[#17211e] dark:hover:text-[#edf2ee]">Cara kerja</a>
           <a href="#harga" className="transition hover:text-[#17211e] dark:hover:text-[#edf2ee]">Harga</a>
-          <a href="#untuk-siapa" className="transition hover:text-[#17211e] dark:hover:text-[#edf2ee]">Untuk siapa</a>
+          <a href="#faq" className="transition hover:text-[#17211e] dark:hover:text-[#edf2ee]">FAQ</a>
         </nav>
         <div className="hidden items-center gap-2 sm:gap-3 md:flex">
           <ThemeToggle />
-          <Link href="/login" className="whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-bold text-[#46534d] transition hover:bg-white dark:text-[#d3dfd6] dark:hover:bg-[#161f1b] sm:px-4">Masuk</Link>
-          <Link href="/register" className="whitespace-nowrap rounded-xl bg-[#e76245] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#d65337] sm:px-5">Coba gratis</Link>
+          <Link href="/login" className="whitespace-nowrap rounded-xl bg-[#e76245] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#d65337] sm:px-5">Masuk</Link>
         </div>
         <div className="flex items-center gap-2 md:hidden">
           <ThemeToggle />
@@ -136,10 +161,9 @@ export default function Home() {
               <a href="#fitur" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#46534d] hover:bg-[#f5f6f2] dark:text-[#d3dfd6] dark:hover:bg-[#1e2a23]">Fitur</a>
               <a href="#cara-kerja" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#46534d] hover:bg-[#f5f6f2] dark:text-[#d3dfd6] dark:hover:bg-[#1e2a23]">Cara kerja</a>
               <a href="#harga" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#46534d] hover:bg-[#f5f6f2] dark:text-[#d3dfd6] dark:hover:bg-[#1e2a23]">Harga</a>
-              <a href="#untuk-siapa" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#46534d] hover:bg-[#f5f6f2] dark:text-[#d3dfd6] dark:hover:bg-[#1e2a23]">Untuk siapa</a>
+              <a href="#faq" className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#46534d] hover:bg-[#f5f6f2] dark:text-[#d3dfd6] dark:hover:bg-[#1e2a23]">FAQ</a>
               <div className="my-1 border-t border-[#edf0eb] dark:border-[#28352e]" />
-              <Link href="/login" className="rounded-xl px-4 py-3 text-sm font-bold text-[#46534d] hover:bg-[#f5f6f2] dark:text-[#d3dfd6] dark:hover:bg-[#1e2a23]">Masuk</Link>
-              <Link href="/register" className="whitespace-nowrap rounded-xl bg-[#e76245] px-4 py-3 text-sm font-bold text-white hover:bg-[#d65337]">Coba gratis</Link>
+              <Link href="/login" className="rounded-xl bg-[#e76245] px-4 py-3 text-sm font-bold text-white hover:bg-[#d65337]">Masuk</Link>
             </div>
           </details>
         </div>
@@ -152,23 +176,23 @@ export default function Home() {
             Platform Komunitas Pushbike Indonesia
           </div>
           <h1 className="mt-4 max-w-2xl text-[2.75rem] font-black leading-[1.08] tracking-[-0.035em] sm:text-6xl lg:mt-3 lg:text-[3rem] xl:text-[3.25rem]">
-            Ubah latihan komunitas jadi terukur,<br className="hidden sm:block" />
-            <span className="text-[#e76245]">tanpa ribet rekap manual.</span>
+            Pantau progres Rider, rapikan kas komunitas,{" "}
+            <span className="text-[#e76245]">absen tinggal scan QR.</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-[#64716b] dark:text-[#9aa89e] sm:text-lg sm:leading-8 lg:mt-4 lg:text-base lg:leading-7">
-            Atur pendaftaran trial, jadwal kelas, evaluasi skill Rider, serta pantau grafik perkembangan Rider yang update otomatis.
+            Untuk Coach dan admin komunitas yang lelah merekap dari grup WhatsApp. Wali Rider juga bisa melihat progres anaknya.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row lg:mt-5">
             <Link href="/register" className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#e76245] px-6 text-sm font-bold text-white shadow-[0_10px_24px_-12px_#bd4934] transition hover:-translate-y-0.5 hover:bg-[#d65337]">
-              Mulai Trial Gratis 30 Hari <ArrowRight size={17} />
+              Coba gratis 30 hari <ArrowRight size={17} />
             </Link>
-            <a href="#fitur" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#d9ded8] bg-white px-6 text-sm font-bold text-[#34413b] transition hover:border-[#aab9aa] dark:border-[#28352e] dark:bg-[#161f1b] dark:text-[#edf2ee] dark:hover:border-[#3c4f44]">
-              Lihat fitur utama <ArrowDown size={16} />
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#d9ded8] bg-white px-6 text-sm font-bold text-[#34413b] transition hover:border-[#aab9aa] dark:border-[#28352e] dark:bg-[#161f1b] dark:text-[#edf2ee] dark:hover:border-[#3c4f44]">
+              <WhatsAppIcon /> Tanya via WhatsApp
             </a>
           </div>
           <div className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium text-[#64716b] dark:text-[#9aa89e] lg:mt-5 lg:gap-y-2 lg:text-xs">
-            <span className="inline-flex items-center gap-2"><Check size={16} className="text-[#57945c] dark:text-[#7bc279]" /> Gratis 30 hari tanpa batas Rider</span>
-            <span className="inline-flex items-center gap-2"><Check size={16} className="text-[#57945c] dark:text-[#7bc279]" /> Siap dipakai di HP saat latihan di lapangan</span>
+            <span className="inline-flex items-center gap-2"><Check size={16} className="text-[#57945c] dark:text-[#7bc279]" /> Gratis 30 hari, Rider dan Coach tanpa batas</span>
+            <span className="inline-flex items-center gap-2"><Check size={16} className="text-[#57945c] dark:text-[#7bc279]" /> Buka langsung dari HP</span>
           </div>
         </div>
 
@@ -232,48 +256,96 @@ export default function Home() {
         <CommunityLogosStrip />
       </Suspense>
 
-      <section id="untuk-siapa" className="border-y border-[#edf0e8] bg-white py-12 dark:border-[#28352e] dark:bg-[#131b17] sm:py-14">
+      <section className="border-y border-[#edf0e8] bg-white py-12 dark:border-[#28352e] dark:bg-[#131b17] sm:py-14">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-          <h2 className="mb-8 text-center text-2xl font-black tracking-[-.025em] sm:mb-10 sm:text-3xl">Satu sistem untuk komunitas, coach, dan orang tua.</h2>
-          <div className="grid gap-7 sm:grid-cols-3 sm:gap-8">
-            {[
-              ["Admin komunitas", "Terima pendaftaran dan trial, atur kelas, pantau iuran dan kas, serta atur inventaris tanpa rekap manual."],
-              ["coach di lapangan", "Isi absensi dengan cepat lewat HP, nilai skill Rider sesuai kurikulum, tambah prestasi lomba, dan beri saran latihan."],
-              ["Orang tua Rider", "Pantau jadwal latihan, kehadiran, tagihan iuran, serta lihat grafik perkembangan anak yang diperbarui otomatis dan cetak rapornya."],
-            ].map(([title, description], index) => (
-              <div className="flex gap-4" key={title}>
-                <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${index === 0 ? "bg-[#fff0e7] text-[#d96a45] dark:bg-[#311f18] dark:text-[#f08b5c]" : index === 1 ? "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" : "bg-[#f4effa] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]"}`}>
-                  {index === 0 ? <UsersRound size={20} /> : index === 1 ? <ClipboardList size={20} /> : <Heart size={20} />}
-                </span>
-                <div><h3 className="font-extrabold">{title}</h3><p className="mt-1.5 max-w-xs text-sm leading-6 text-[#748078] dark:text-[#9aa89e]">{description}</p></div>
-              </div>
+          <h2 className="mb-8 text-center text-2xl font-black tracking-[-.025em] sm:mb-10 sm:text-3xl">Pernah ngalamin ini?</h2>
+          <div className="grid gap-4 sm:grid-cols-3 sm:gap-6">
+            {painPoints.map((point) => (
+              <p className="rounded-2xl border border-[#e9ede6] bg-[#fbfaf7] p-5 text-sm font-medium leading-6 text-[#46534d] dark:border-[#28352e] dark:bg-[#161f1b] dark:text-[#c7d4cb]" key={point}>
+                {point}
+              </p>
             ))}
           </div>
+          <p className="mx-auto mt-7 max-w-3xl text-center text-sm leading-6 text-[#748078] dark:text-[#9aa89e]">
+            Di Pushbike Academy, semua catatan ada di satu tempat. Grup WhatsApp tetap dipakai untuk komunikasi, bukan sebagai buku absensi.
+          </p>
         </div>
       </section>
 
       <section id="fitur" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-5">
         <div className="mx-auto max-w-4xl text-center">
-          <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#df6949]">Fitur utama komunitas pushbike</p>
-          <h2 className="mx-auto mt-3 max-w-4xl text-3xl font-black tracking-[-.035em] sm:text-5xl lg:text-4xl">Semua operasional komunitas lebih rapi, rider makin percaya diri.</h2>
-          <p className="mx-auto mt-3 max-w-3xl text-base leading-7 text-[#748078] dark:text-[#9aa89e] lg:text-sm lg:leading-6">Dari calon Rider daftar Free Trial sampai evaluasi perkembangan skill dan hasil lomba, semuanya tercatat otomatis.</p>
+          <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#df6949]">Yang bikin beda</p>
+          <h2 className="mx-auto mt-3 max-w-4xl text-3xl font-black tracking-[-.035em] sm:text-5xl lg:text-4xl">Catatan latihan dan urusan komunitas lebih tertata.</h2>
         </div>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
           {features.map(({ icon: Icon, title, description, color }) => (
-            <article key={title} className="rounded-[1.5rem] border border-[#e9ede6] bg-white p-6 transition hover:-translate-y-1 hover:border-[#d5e0d2] hover:shadow-[0_18px_40px_-28px_rgba(35,57,45,.3)] dark:border-[#28352e] dark:bg-[#161f1b] dark:hover:border-[#3c4f44] dark:hover:shadow-none sm:p-7 lg:p-4">
-              <span className={`flex size-12 items-center justify-center rounded-2xl lg:size-10 ${color === "coral" ? "bg-[#fff0e7] text-[#d96a45] dark:bg-[#311f18] dark:text-[#f08b5c]" : color === "blue" ? "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" : color === "yellow" ? "bg-[#fbf4df] text-[#a78333] dark:bg-[#332a17] dark:text-[#ebc367]" : color === "green" ? "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" : color === "purple" ? "bg-[#f2eef8] text-[#82659a] dark:bg-[#282032] dark:text-[#c5a7df]" : "bg-[#faedf0] text-[#bf6376] dark:bg-[#331d22] dark:text-[#e88a9d]"}`}><Icon size={22} /></span>
-              <h3 className="mt-5 text-lg font-extrabold tracking-tight lg:mt-3 lg:text-base">{title}</h3>
-              <p className="mt-2 text-sm leading-6 text-[#748078] dark:text-[#9aa89e] lg:mt-1.5 lg:text-xs lg:leading-5">{description}</p>
+            <article key={title} className="rounded-[1.5rem] border border-[#e9ede6] bg-white p-6 dark:border-[#28352e] dark:bg-[#161f1b] sm:p-7">
+              <span className={`flex size-12 items-center justify-center rounded-2xl ${color === "coral" ? "bg-[#fff0e7] text-[#d96a45] dark:bg-[#311f18] dark:text-[#f08b5c]" : color === "blue" ? "bg-[#edf4fa] text-[#5a82a2] dark:bg-[#1a2834] dark:text-[#7db3dd]" : "bg-[#edf5eb] text-[#57835a] dark:bg-[#1c2b1e] dark:text-[#8fd18b]"}`}><Icon size={22} /></span>
+              <h3 className="mt-5 text-lg font-extrabold tracking-tight">{title}</h3>
+              <p className="mt-2 text-sm leading-6 text-[#748078] dark:text-[#9aa89e]">{description}</p>
             </article>
           ))}
+        </div>
+      </section>
+
+      <section className="bg-white py-16 dark:bg-[#131b17] sm:py-20">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 lg:grid-cols-2 lg:items-center lg:px-12">
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#6a9466] dark:text-[#8fd18b]">Progres Rider</p>
+            <h2 className="mt-3 text-3xl font-black tracking-[-.035em] sm:text-4xl">Di rumah juga bisa lanjut latihan.</h2>
+            <p className="mt-4 text-sm leading-7 text-[#748078] dark:text-[#9aa89e]">
+              Coach menilai kemampuan Rider memakai kurikulum komunitas. Setelah penilaian disimpan, grafik progres ikut diperbarui.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              ["Kurikulum sendiri", "Pakai template atau susun level, skill, dan target versi komunitas."],
+              ["Catatan dan latihan rumah", "Coach memberi catatan dan saran latihan yang bisa diikuti wali."],
+              ["Rapor Rider", "Wali dapat mencetak rapor atau menyimpannya sebagai PDF."],
+            ].map(([title, description]) => (
+              <article className="rounded-2xl border border-[#e9ede6] bg-[#fbfaf7] p-4 dark:border-[#28352e] dark:bg-[#161f1b]" key={title}>
+                <h3 className="font-extrabold">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-[#748078] dark:text-[#9aa89e]">{description}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-12">
+        <div className="mx-auto max-w-4xl text-center">
+          <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#df6949]">Operasional komunitas</p>
+          <h2 className="mt-3 text-3xl font-black tracking-[-.035em] sm:text-4xl">Urusan admin juga bisa dari HP.</h2>
+        </div>
+        <div className="mt-8 grid gap-4 lg:grid-cols-3">
+          {operationalGroups.map(({ title, items }) => (
+            <article className="rounded-[1.5rem] border border-[#e9ede6] bg-white p-5 dark:border-[#28352e] dark:bg-[#161f1b] sm:p-6" key={title}>
+              <h3 className="text-lg font-extrabold">{title}</h3>
+              <ul className="mt-4 space-y-3 text-sm leading-6 text-[#64716b] dark:text-[#9aa89e]">
+                {items.map((item) => <li className="flex gap-2" key={item}><Check aria-hidden="true" className="mt-1 shrink-0 text-[#57945c] dark:text-[#7bc279]" size={16} /><span>{item}</span></li>)}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-[#eff4eb] py-16 dark:bg-[#131b17] sm:py-20">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+          <div className="max-w-3xl">
+            <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#6a9466] dark:text-[#8fd18b]">Coaching Clinic</p>
+            <h2 className="mt-3 text-3xl font-black tracking-[-.035em] sm:text-4xl">Mau bikin clinic? Bisa.</h2>
+            <p className="mt-4 text-sm leading-7 text-[#64716b] dark:text-[#9aa89e]">
+              Rider dari komunitas lain bisa mendaftar dan Coach tamu bisa diundang. Penilaian memakai rubrik khusus clinic. Dengan izin wali, hasilnya dapat dibagikan ke komunitas asal tanpa mengubah level Rider di sana.
+            </p>
+          </div>
         </div>
       </section>
 
       <section id="cara-kerja" className="bg-[#eff4eb] py-20 dark:bg-[#131b17] sm:py-24">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
           <div className="grid gap-10 lg:grid-cols-[.8fr_1.2fr] lg:items-end">
-            <div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#6a9466] dark:text-[#8fd18b]">Siap jalan dalam 5 menit</p><h2 className="mt-4 text-3xl font-black tracking-[-.035em] sm:text-5xl">Mulai rapikan komunitas Anda hari ini.</h2></div>
-            <p className="max-w-xl text-base leading-7 text-[#6e7c70] dark:text-[#9aa89e] lg:justify-self-end">Tidak perlu instalasi rumit. Buat akun komunitas, pakai template kurikulum yang tersedia, dan langsung undang coach serta orang tua.</p>
+            <div><p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#6a9466] dark:text-[#8fd18b]">Cara kerja</p><h2 className="mt-4 text-3xl font-black tracking-[-.035em] sm:text-5xl">Mulainya sederhana.</h2></div>
+            <p className="max-w-xl text-base leading-7 text-[#6e7c70] dark:text-[#9aa89e] lg:justify-self-end">Buat akun dari HP, siapkan kelas dan kurikulum komunitas, lalu mulai mencatat latihan.</p>
           </div>
           <div className="mt-12 grid gap-4 md:grid-cols-3">
             {steps.map(([number, title, description]) => (
@@ -290,9 +362,9 @@ export default function Home() {
       <section id="harga" className="mx-auto max-w-7xl scroll-mt-24 px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-6">
         <div className="mx-auto max-w-4xl text-center">
           <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#df6949]">Paket &amp; biaya langganan</p>
-          <h2 className="mt-3 text-3xl font-black tracking-[-.035em] sm:text-5xl lg:text-4xl">Biaya flat per komunitas, bukan per anak.</h2>
+          <h2 className="mt-3 text-3xl font-black tracking-[-.035em] sm:text-5xl lg:text-4xl">Bayar per komunitas, bukan per anak.</h2>
           <p className="mx-auto mt-3 max-w-3xl text-base leading-7 text-[#748078] dark:text-[#9aa89e] lg:text-sm lg:leading-6">
-            Mulai gratis 30 hari penuh. Setelah masa uji coba selesai, pilih paket sesuai jumlah Rider aktif dan coach di komunitas Anda.
+            Semua fitur aplikasi tersedia di setiap paket. Batas Rider dan Coach mengikuti paket; Paket Akademi juga mencakup pendampingan prioritas.
           </p>
         </div>
 
@@ -308,7 +380,7 @@ export default function Home() {
           </Suspense>
         </div>
         <p className="mt-6 text-center text-sm text-[#748078] dark:text-[#9aa89e]">
-          Butuh kapasitas di atas 200 Rider atau multi-cabang? Hubungi tim kami melalui{" "}
+          Pembayaran dikonfirmasi manual oleh tim kami. Butuh kapasitas di atas 200 Rider atau multi-cabang? Hubungi tim kami melalui{" "}
           <a
             href="https://racepushbike.com"
             target="_blank"
@@ -317,14 +389,34 @@ export default function Home() {
           >
             racepushbike.com
           </a>{" "}
-          untuk paket khusus. Pembayaran langganan dikonfirmasi manual oleh Super Admin.
+          untuk paket khusus.
         </p>
+      </section>
+
+      <section id="faq" className="scroll-mt-24 border-y border-[#edf0e8] bg-white py-16 dark:border-[#28352e] dark:bg-[#131b17] sm:py-20">
+        <div className="mx-auto max-w-4xl px-5 sm:px-8">
+          <div className="text-center">
+            <p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#df6949]">FAQ</p>
+            <h2 className="mt-3 text-3xl font-black tracking-[-.035em] sm:text-4xl">Pertanyaan yang sering ditanyakan.</h2>
+          </div>
+          <div className="mt-8 divide-y divide-[#e9ede6] dark:divide-[#28352e]">
+            {faqs.map(({ question, answer }) => (
+              <details className="group py-5" key={question}>
+                <summary className="cursor-pointer list-none pr-6 font-extrabold marker:hidden">{question}</summary>
+                <p className="mt-3 max-w-3xl text-sm leading-6 text-[#748078] dark:text-[#9aa89e]">{answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section className="px-5 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-12">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 rounded-[2rem] bg-[#203c30] px-7 py-10 text-white dark:border dark:border-[#2f5242] sm:px-10 sm:py-12 lg:flex-row lg:items-center lg:px-14">
-          <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#b6d6a6]">Gratis 30 hari penuh · satu komunitas per akun</p><h2 className="mt-3 text-3xl font-black tracking-[-.035em] sm:text-4xl">Siap bikin komunitas pushbike Anda naik kelas?</h2><p className="mt-3 text-sm leading-6 text-white/80">Daftar sekarang dan rasakan kemudahan mengelola kelas, pendaftaran trial, iuran, hingga rapor Rider selama 30 hari tanpa biaya.</p></div>
-          <Link href="/register" className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#f4c66f] px-6 text-sm font-extrabold text-[#26382c] transition hover:bg-[#ffda8c]">Mulai Gratis Sekarang <ArrowRight size={17} /></Link>
+          <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-[#b6d6a6]">Gratis 30 hari · satu komunitas per akun</p><h2 className="mt-3 text-3xl font-black tracking-[-.035em] sm:text-4xl">Coba dulu di latihan minggu ini.</h2><p className="mt-3 text-sm leading-6 text-white/80">Ajak Coach dan beberapa wali. Lihat apakah progres Rider, kas, dan absensi jadi lebih mudah dikelola.</p></div>
+          <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:flex-row">
+            <Link href="/register" className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#f4c66f] px-6 text-sm font-extrabold text-[#26382c] transition hover:bg-[#ffda8c]">Coba gratis 30 hari <ArrowRight size={17} /></Link>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/40 px-6 text-sm font-extrabold text-white transition hover:bg-white/10"><WhatsAppIcon /> Tanya via WhatsApp</a>
+          </div>
         </div>
       </section>
 
@@ -410,11 +502,26 @@ async function CommunityLogosStrip() {
   );
 }
 
+function WhatsAppIcon() {
+  return (
+    <svg aria-hidden="true" className="size-5 fill-none stroke-current" viewBox="0 0 32 32">
+      <path d="M16 3.5a12.4 12.4 0 0 0-10.7 18.7L4 28l6-1.6A12.4 12.4 0 1 0 16 3.5Z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
+      <path d="M11.2 9.8c.3-.6.7-.7 1.1-.7h.8c.3 0 .6.2.7.6l1 2.4c.1.3.1.6-.1.8l-.8 1c-.2.2-.2.5 0 .8.6 1 1.5 1.9 2.5 2.5.3.2.6.2.8 0l1-.8c.2-.2.5-.2.8-.1l2.4 1c.4.2.6.4.6.7v.8c0 .4-.1.8-.7 1.1-.7.4-1.6.6-2.5.4-1.2-.2-2.7-.9-4.3-2.2-1.3-1-2.4-2.4-3-3.7-.6-1.2-.8-2.3-.6-3.2.1-.6.2-1 .3-1.4Z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" />
+    </svg>
+  );
+}
+
 async function PricingCards() {
   await connection();
   const supabase = await createClient();
   const { data: planRows } = await supabase.rpc("get_public_subscription_plans");
-  const pricingPlans = buildPublicPricingPlans((planRows ?? []) as PublicPlanRow[]);
+  const publicPlanRows = (planRows ?? []) as PublicPlanRow[];
+  const pricingPlans = buildPublicPricingPlans(publicPlanRows);
+  const communityPlan = publicPlanRows.find((row) => row.code === "komunitas");
+  const communityRiderPrice =
+    communityPlan?.max_riders && communityPlan.max_riders > 0 && communityPlan.monthly_price_idr !== null
+      ? Number(communityPlan.monthly_price_idr) / communityPlan.max_riders
+      : null;
 
   if (pricingPlans.length === 0) {
     return (
@@ -424,7 +531,9 @@ async function PricingCards() {
     );
   }
 
-  return pricingPlans.map((plan) => (
+  return (
+    <>
+    {pricingPlans.map((plan) => (
     <article
       key={plan.code}
       className={`relative flex flex-col rounded-[1.75rem] border p-6 sm:p-8 lg:p-5 ${
@@ -488,5 +597,12 @@ async function PricingCards() {
         {plan.ctaLabel} <ArrowRight size={16} />
       </Link>
     </article>
-  ));
+    ))}
+    {communityRiderPrice !== null && Number.isFinite(communityRiderPrice) && (
+      <p className="text-center text-sm text-[#748078] dark:text-[#9aa89e] lg:col-span-3">
+        Paket Komunitas setara sekitar {formatIdr(Math.round(communityRiderPrice))} per Rider per bulan jika kapasitas penuh.
+      </p>
+    )}
+    </>
+  );
 }

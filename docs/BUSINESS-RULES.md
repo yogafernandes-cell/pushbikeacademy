@@ -92,6 +92,13 @@ Aturan di sini tidak kelihatan dari skema database tapi wajib diikuti. Bagian be
 7. Undangan dapat dibagikan secara manual ke WhatsApp. Tidak ada pesan WhatsApp otomatis.
 8. Admin memilih satu Coach aktif dari komunitas sebagai penanggung jawab setiap jadwal baru dan dapat mengganti penugasan pada jadwal mendatang. Coach yang membuat jadwal otomatis menjadi penanggung jawabnya sendiri. Coach hanya dapat melihat dan mengelola jadwal serta roster yang ditugaskan kepadanya; wali dapat melihat nama Coach pada jadwal. Jadwal lama yang belum memiliki Coach tetap terlihat oleh seluruh Coach sampai admin menugaskannya.
 
+### Pemberitahuan push
+1. Wali yang tertaut ke Rider aktif dan memiliki role `parent` menerima push saat jadwal latihan dibuat, diubah, atau dibatalkan. Pengingat dikirim satu jam sebelum jadwal kepada semua wali terkait, tanpa bergantung pada RSVP.
+2. Wali menerima push saat tagihan baru dibuat untuk Rider tertaut dan saat pengajuan pembayaran disetujui atau ditolak.
+3. Push dikirim hanya ke perangkat yang sudah mengaktifkan izin. Pengaturan berlaku per perangkat; pengguna dapat menonaktifkannya tanpa mengubah akses akun.
+4. Push membuka halaman jadwal atau iuran yang sesuai. WhatsApp tetap manual dan tidak digunakan untuk pengiriman notifikasi.
+5. Push pada iPhone/iPad memerlukan iOS/iPadOS 16.4 atau lebih baru dan aplikasi sudah ditambahkan ke Layar Utama.
+
 ### Coaching Clinic lintas komunitas
 1. Admin komunitas penyelenggara menerbitkan clinic berisi judul, waktu, lokasi, kapasitas opsional, batas daftar opsional, dan coach tamu beserta email Google-nya. Admin atau coach tamu aktif yang ditugaskan dapat membuat materi, indikator pengamatan, petunjuk penilaian, dan 2–5 label tingkat nilai untuk setiap indikator, hanya untuk clinic itu. Rubrik tersebut milik clinic dan tidak mengubah paket kurikulum komunitas. Coach masuk dengan Google memakai alamat yang didaftarkan. Sistem mencocokkan email terverifikasi dan memberi akses hanya pada clinic yang menugaskannya. Coach tidak menjadi anggota komunitas penyelenggara. Email undangan dikirim melalui Supabase Auth sehingga butuh SMTP/email provider yang aktif untuk alamat di luar anggota tim proyek.
 2. Wali masuk dengan Google, memilih profil anak global miliknya, lalu mendaftar melalui tautan clinic. Kapasitas penuh menempatkan Rider di daftar tunggu; pembatalan pendaftar terdaftar mempromosikan peserta tunggu paling lama.

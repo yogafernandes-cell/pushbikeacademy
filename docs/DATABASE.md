@@ -17,6 +17,8 @@ Coach penanggung jawab per latihan komunitas, pembatasan akses roster ke Coach y
 Check-in QR per jadwal, pencatatan Hadir oleh wali, dan Alpa otomatis dua jam setelah jadwal mulai ditambahkan di `supabase/migrations/20261209150000_community_training_qr_attendance.sql`.
 Pembaruan invoice beserta entri kas atomik ditambahkan di `supabase/migrations/20261206160000_restore_cashbook_owner_access_and_atomic_invoice_posting.sql`; akses Buku Kas untuk semua admin komunitas menggantikan policy owner-only melalui `supabase/migrations/20261207130000_community_admin_cashbook_access.sql`.
 Metadata transaksi kas, akun kas, hubungan Rider, serta riwayat pembayaran/cicilan invoice ditambahkan di `supabase/migrations/20261212010000_financial_report_filters_and_installments.sql`. Riwayat invoice berstatus lunas dimigrasikan sebagai satu pembayaran historis; akun kas lama tetap tidak diketahui.
+Penautan akun wali yang sudah ada ke role `parent` dan Rider dilakukan atomik melalui `link_existing_parent_to_student` di `supabase/migrations/20261212020000_atomic_parent_guardian_link.sql`; jika relasi wali gagal, perubahan membership ikut dibatalkan.
+Langganan push per akun/perangkat, antrean notifikasi, penerima yang dibatasi tenant, pengingat jadwal satu jam sebelumnya, dan job Supabase Cron ditambahkan di `supabase/migrations/20261213000000_push_notifications.sql`.
 Hubungan banyak-ke-banyak wali–Rider, status undangan per hubungan, dan fungsi akses wali ditambahkan di `supabase/migrations/20261206110000_parent_guardian_links_and_invitations.sql`.
 Pembatasan baca profil wali dan penegakan mode hanya-baca untuk perubahan relasi wali ditambahkan di `supabase/migrations/20261206130000_harden_guardian_profile_access.sql`.
 Check-in absensi kelas melalui QR wali ditambahkan di `supabase/migrations/20261206140000_guardian_qr_attendance_checkin.sql`; kode mentah tidak disimpan dan tabel kode QR tidak dapat dibaca langsung oleh pengguna.
@@ -54,6 +56,9 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 | `memberships` | Keanggotaan: `user_id`, `community_id`, `role`, `origin_community_name` opsional untuk coach | Satu pengguna bisa banyak komunitas, dan boleh punya lebih dari satu peran; komunitas asal berlaku untuk coach di komunitas tujuan ini |
 | `subscription_plans` | Katalog paket, batas Rider/pelatih, `monthly_price_idr`, `regular_monthly_price_idr` | Landing membaca paket aktif melalui `get_public_subscription_plans()`; katalog dan harga dikelola di database |
 | `subscription_plan_requests` | Permintaan paket, `duration_months` (1/3/6/12), snapshot harga bulanan, dan keputusan manual | Admin komunitas membuat; Super Admin menyetujui/menolak; persetujuan menambah masa aktif dari tanggal akhir yang masih berlaku atau dari saat ini |
+| `push_subscriptions` | Endpoint push dan kunci browser milik satu akun | Setiap pengguna hanya dapat membaca dan mengelola langganan perangkat miliknya; tabel tidak menyimpan isi notifikasi |
+| `push_notification_outbox` | Antrean event jadwal, tagihan, pembayaran, dan pengingat | Dibuat trigger database; berisi `community_id`, tipe event, dan ID sumber; tidak dapat diakses langsung pengguna |
+| `push_notification_deliveries` | Status pengiriman per langganan perangkat | Menyimpan status, jumlah percobaan, waktu percobaan ulang, dan kode error; hanya worker server yang mengelola |
 
 ### Kurikulum
 | Tabel | Isi | Catatan |
@@ -119,6 +124,8 @@ Logo disimpan sebagai WebP di bucket publik `community-logos`, pada folder berda
 | `exercises` | Pustaka latihan: `dosage`, `min_age`, `max_age`, tautan opsional ke `indicator_id` |
 | `exercise_recommendations` | Rekomendasi pelatih untuk anak: dari pustaka (`exercise_id`) atau bebas (`custom_text`) |
 
+Pengiriman push dijalankan oleh route server `/api/push/dispatch`, dipanggil tiap menit oleh Supabase Cron melalui `pg_net`. URL endpoint dan secret dispatch disimpan di Supabase Vault; kunci VAPID dan service-role tetap di environment server.
+
 ## Kamus data
 
 **`communities.status`:** `trial` (masa percobaan), `active` (berlangganan), `expired` (trial habis, mode baca-saja), `suspended` (dibekukan Super Admin).
@@ -158,7 +165,7 @@ Logo disimpan sebagai WebP di bucket publik `community-logos`, pada folder berda
 - `skills` dan `indicators` juga punya `community_id` (boleh NULL untuk template).
 
 ## Hal yang belum ada (sengaja)
-Langganan platform berbayar, pengumuman, notifikasi, event/lomba, dan tabel koneksi RacePushbike. Kolom `students.racepushbike_rider_id` disiapkan untuk koneksi nanti.
+Langganan platform berbayar, event/lomba terintegrasi, dan tabel koneksi RacePushbike. Kolom `students.racepushbike_rider_id` disiapkan untuk koneksi nanti.
 
 ## Catatan untuk agent
 - Draf SQL harus divalidasi dengan `supabase db reset` sebelum dipakai. Jika ada kesalahan, perbaiki dan laporkan perubahannya.
