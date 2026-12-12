@@ -122,7 +122,7 @@ const steps = [
   [
     "02",
     "Siapkan kelas",
-    "Tambahkan jadwal, pilih kurikulum, lalu undang Coach dan wali.",
+    "Buat jadwal Latihan, pilih kurikulum, lalu undang Coach dan wali rider.",
   ],
   [
     "03",

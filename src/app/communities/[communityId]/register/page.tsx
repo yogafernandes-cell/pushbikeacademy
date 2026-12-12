@@ -16,6 +16,11 @@ export const metadata: Metadata = {
   title: "Daftar Kelas & Trial | Pushbike Academy Indonesia",
 };
 
+type PublicRegistrationCommunity = {
+  name: string;
+  classes: OpenClassOption[];
+};
+
 export default function CommunityRegisterPage({
   params,
 }: {
@@ -45,8 +50,14 @@ async function CommunityRegisterContent({
     redirect("/register?next=" + encodeURIComponent(registrationPath));
   }
 
-  const [{ data: community }, { data: profile }, { data: openClasses }, { data: childrenRows }] =
+  const [
+    { data: publicCommunityRows, error: publicCommunityError },
+    { data: memberCommunity },
+    { data: profile },
+    { data: childrenRows },
+  ] =
     await Promise.all([
+      supabase.rpc("get_public_community", { p_slug: communityId }),
       supabase
         .from("communities")
         .select("id, name, public_registration_enabled")
@@ -58,13 +69,6 @@ async function CommunityRegisterContent({
         .eq("id", userId)
         .maybeSingle(),
       supabase
-        .from("classes")
-        .select("id, name, schedule, location, registration_fee, min_age, max_age")
-        .eq("community_id", communityId)
-        .eq("is_active", true)
-        .eq("registration_open", true)
-        .order("name"),
-      supabase
         .from("children")
         .select("id, full_name, birth_date")
         .eq("owner_user_id", userId)
@@ -72,9 +76,23 @@ async function CommunityRegisterContent({
         .order("full_name"),
     ]);
 
+  if (publicCommunityError) {
+    return (
+      <main className="community-theme flex min-h-screen items-center justify-center bg-background px-4 py-8 text-foreground">
+        <p role="alert" className="max-w-lg rounded-2xl border border-border bg-card p-6 text-sm">
+          Informasi pendaftaran belum dapat dimuat. Coba muat ulang halaman atau hubungi admin komunitas.
+        </p>
+      </main>
+    );
+  }
+
+  const publicCommunity = publicCommunityRows?.[0] as PublicRegistrationCommunity | undefined;
+  const community = memberCommunity ?? (publicCommunity
+    ? { name: publicCommunity.name, public_registration_enabled: true }
+    : null);
   if (!community) notFound();
 
-  const classes: OpenClassOption[] = (openClasses ?? []).map((c) => ({
+  const classes: OpenClassOption[] = (publicCommunity?.classes ?? []).map((c) => ({
     id: c.id,
     name: c.name,
     schedule: c.schedule,

@@ -30,6 +30,8 @@ async function RegisterContent({
   const isCommunityRegistration = /^\/communities\/[^/]+\/register(?:[?#]|$)/.test(nextPath);
   return (
     <AccountPageShell
+      backHref="/"
+      backLabel="Kembali ke landing page"
       description={isCommunityRegistration
         ? "Gunakan akun Google untuk melanjutkan sebagai wali. Setelah masuk, Anda akan kembali ke formulir pendaftaran Rider."
         : "Gunakan akun Google untuk membuat atau membuka akun Pushbike Academy. Coach dan wali memakai alamat Google yang menerima undangan komunitas."}

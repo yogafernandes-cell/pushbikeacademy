@@ -38,6 +38,8 @@ async function LoginContent({
 
   return (
     <AccountPageShell
+      backHref="/"
+      backLabel="Kembali ke landing page"
       description="Gunakan akun Google yang terhubung dengan Pushbike Academy."
       eyebrow="Selamat datang kembali"
       title="Lanjutkan dengan akun Google"
