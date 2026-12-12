@@ -1054,9 +1054,12 @@ async function CommunityContent({
     return (
       <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
         <div className="mx-auto max-w-5xl space-y-3">
-          <header className="flex items-center justify-between rounded-2xl border border-[#eee8de] bg-white px-3 py-2 dark:border-border dark:bg-card">
+          <header className="flex items-center justify-between gap-2 rounded-2xl border border-[#eee8de] bg-white px-3 py-2 dark:border-border dark:bg-card">
             <Link aria-label="Pushbike Academy, beranda komunitas" className="inline-flex min-h-10 items-center" href="/dashboard"><BrandLogo size="sm" /></Link>
-            <ThemeToggle />
+            <div className="flex shrink-0 items-center gap-2">
+              <ThemeToggle />
+              <LogoutButton />
+            </div>
           </header>
 
           <section className="rounded-2xl border border-[#eee8de] bg-white px-3 py-3 dark:border-border dark:bg-card">
@@ -1135,9 +1138,12 @@ async function CommunityContent({
     return (
       <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
         <div className="mx-auto max-w-5xl space-y-3">
-          <header className="flex items-center justify-between rounded-2xl border border-[#eee8de] bg-white px-3 py-2 dark:border-border dark:bg-card">
+          <header className="flex items-center justify-between gap-2 rounded-2xl border border-[#eee8de] bg-white px-3 py-2 dark:border-border dark:bg-card">
             <Link aria-label="Pushbike Academy, beranda komunitas" className="inline-flex min-h-10 items-center" href="/dashboard"><BrandLogo size="sm" /></Link>
-            <ThemeToggle />
+            <div className="flex shrink-0 items-center gap-2">
+              <ThemeToggle />
+              <LogoutButton />
+            </div>
           </header>
 
           <section className="rounded-2xl border border-[#eee8de] bg-white px-3 py-3 dark:border-border dark:bg-card">
