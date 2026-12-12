@@ -92,11 +92,6 @@ const faqs = [
       "Tidak perlu mengunduh dari Play Store. Buka pushbike.my.id di Chrome, lalu pilih “Instal aplikasi” atau “Tambahkan ke layar utama”. Di iPhone, buka lewat Safari, tekan Bagikan, lalu pilih “Tambah ke Layar Utama”.",
   },
   {
-    question: "Bisa dipakai tanpa internet?",
-    answer:
-      "Belum. Absensi dan data lainnya perlu koneksi internet.",
-  },
-  {
     question: "Apakah iuran terpotong otomatis?",
     answer:
       "Tidak. Wali membayar seperti biasa, mengirim bukti bayar, lalu admin mengonfirmasi.",
