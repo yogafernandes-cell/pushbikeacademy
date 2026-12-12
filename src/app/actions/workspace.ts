@@ -70,5 +70,5 @@ export async function selectWorkspace(formData: FormData) {
 
   if (mode === "admin") redirect(`/communities/${communityId}`);
   if (mode === "coach") redirect(`/communities/${communityId}/attendance`);
-  redirect(`/communities/${communityId}/progress`);
+  redirect(`/communities/${communityId}`);
 }

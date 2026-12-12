@@ -24,6 +24,7 @@ Kode aksi: **R** = baca, **C** = tambah, **U** = ubah, **D** = hapus, **–** = 
 - QR latihan memakai `create_community_training_checkin_code(training_id)`, yang hanya dapat dipanggil admin atau Coach penanggung jawab saat jadwal berlangsung; jadwal lama tanpa penanggung jawab tetap dapat dikelola Coach komunitas. `get_community_training_checkin_students(checkin_code)` dan `submit_community_training_checkin(checkin_code, student_id)` hanya membuka Rider aktif yang RSVP ikut dan tertaut ke wali yang sedang masuk. Check-in QR otomatis menulis status Hadir; fungsi terjadwal mencatat Alpa untuk peserta yang belum scan dua jam setelah mulai. Tabel kode dan hasil QR tidak dapat diakses langsung; RSVP wali memakai `respond_to_community_training`, sedangkan hak tulis langsung peserta dibatasi ke `field_category`.
 - Undangan akun baru hanya boleh diproses di server setelah memeriksa sesi admin komunitas dan status komunitas. Supabase service-role key hanya berada di environment server dan tidak boleh dikirim ke browser.
 - Logo dikompres menjadi WebP lalu disimpan di bucket publik `community-logos`: URL gambar dapat dibaca publik, tetapi upload dan hapus file dibatasi melalui RLS Storage ke admin komunitas yang masih dapat menulis di komunitas tersebut. File harus berada di folder ID komunitasnya sendiri.
+- Foto profil anak disimpan dalam bucket privat `child-photos` setelah dikompres ke WebP di browser. Unggah, ubah, dan hapus hanya diizinkan untuk pemilik profil; baca dibatasi ke pemilik, wali tertaut, serta admin/Coach komunitas terkait. `register_guardian_rider` memeriksa akun terverifikasi, nomor WhatsApp, publikasi pendaftaran komunitas, dan kepemilikan profil, lalu membuat membership, Rider, dan relasi wali secara atomik tanpa membuat pendaftaran/enrollment kelas.
 Fungsi `security definer` memakai `search_path` terkunci dan tidak boleh membocorkan data. `link_existing_parent_to_student` memakai hak pemanggil (`security invoker`) dan memanggil fungsi RPC yang memvalidasi admin serta komunitas.
 - Persetujuan Super Admin untuk pendaftaran mandiri tidak menjadi syarat pemakaian klub Trial. Owner meminta approval melalui `request_public_registration_approval`; hanya permintaan eksplisit yang dapat ditinjau melalui `review_public_registration_request`. Setelah disetujui, owner membuka pendaftaran mandiri secara terpisah.
 
@@ -49,6 +50,8 @@ Fungsi `security definer` memakai `search_path` terkunci dan tidak boleh memboco
 | `subscription_plan_requests` | R U (melalui fungsi review) | R C (komunitasnya) | – | – |
 | `levels`, `skills`, `indicators` | R C U D | R C U D (komunitasnya) | R | R |
 | `students` | R C U | R C U | R U (hanya anak di kelasnya; kolom terbatas) | R (hanya anaknya) |
+| `children` | R | R (Rider komunitasnya) | R (Rider di kelasnya) | R (profil sendiri dan Rider tertaut), U (profil sendiri) |
+| `storage.objects` (bucket `child-photos`) | – | R (Rider komunitasnya) | R (Rider di kelasnya) | R C U D (foto profil sendiri; baca juga foto Rider tertaut) |
 | `student_guardians` | R C U D | R C U D (komunitasnya) | â€“ | R (hanya relasi akun sendiri) |
 | `classes` | R C U D | R C U D | R (kelasnya) | R (kelas anaknya) |
 | `enrollments` | R C U D | R C U D | R (kelasnya) | R (anaknya) |

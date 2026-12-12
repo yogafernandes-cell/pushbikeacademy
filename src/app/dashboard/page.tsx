@@ -125,7 +125,7 @@ async function DashboardContent() {
         role: "Orang tua / Wali",
         title: community.name,
         description: "Lihat progres Rider, jadwal, kehadiran, dan tagihan.",
-        href: `/communities/${community.id}/progress`,
+        href: `/communities/${community.id}`,
       });
     }
   }

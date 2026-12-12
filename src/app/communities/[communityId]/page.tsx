@@ -517,7 +517,7 @@ async function CommunityContent({
     return session.actual_coach_user_id === userId || classRecord?.coach_user_id === userId;
   });
 
-  type ParentHomeStudent = { id: string; name: string; birth_date: string | null; is_active: boolean };
+  type ParentHomeStudent = { id: string; name: string; birth_date: string | null; is_active: boolean; photoUrl: string | null };
   type ParentHomeInvoice = { id: string; student_id: string; title: string; amount: number; due_date: string };
   type ParentHomeTraining = { id: string; title: string; starts_at: string; location: string | null };
   type ParentHomeRsvp = { training_id: string; student_id: string; rsvp_status: string };
@@ -537,13 +537,36 @@ async function CommunityContent({
     if (linkedStudentIds.length > 0) {
       const { data: studentRows, error: studentError } = await supabase
         .from("students")
-        .select("id, name, birth_date, is_active")
+        .select("id, name, birth_date, is_active, child_id")
         .eq("community_id", communityId)
         .in("id", linkedStudentIds)
         .order("name");
-      parentHomeStudents = studentRows ?? [];
+      const childIds = (studentRows ?? [])
+        .map((student) => student.child_id)
+        .filter((childId): childId is string => Boolean(childId));
+      const { data: childRows, error: childError } = childIds.length > 0
+        ? await supabase.from("children").select("id, photo_path").in("id", childIds)
+        : { data: [], error: null };
+      const photoEntries = await Promise.all((childRows ?? [])
+        .filter((child): child is { id: string; photo_path: string } => Boolean(child.photo_path))
+        .map(async (child) => {
+          const { data, error } = await supabase.storage
+            .from("child-photos")
+            .createSignedUrl(child.photo_path, 60 * 60);
+          return { childId: child.id, url: data?.signedUrl ?? null, error };
+        }));
+      const photoUrls = new Map(photoEntries.map((entry) => [entry.childId, entry.url]));
+      parentHomeStudents = (studentRows ?? []).map((student) => ({
+        id: student.id,
+        name: student.name,
+        birth_date: student.birth_date,
+        is_active: student.is_active,
+        photoUrl: student.child_id ? photoUrls.get(student.child_id) ?? null : null,
+      }));
       parentHomeLoadError ||= Boolean(studentError);
       parentStudentLoadError ||= Boolean(studentError);
+      parentHomeLoadError ||= Boolean(childError || photoEntries.some((entry) => entry.error));
+      parentStudentLoadError ||= Boolean(childError);
 
       for (let offset = 0; ; offset += 1000) {
         const { data: invoiceRows, error: invoiceError } = await supabase
@@ -1138,8 +1161,15 @@ async function CommunityContent({
             {parentHomeStudents.length > 0 ? parentHomeStudents.map((student) => {
               const age = getStudentAge(student.birth_date, todayJakarta);
               return <article className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card" key={student.id}>
-                <div className="min-w-0"><h3 className="truncate text-sm font-extrabold">{student.name}{age ? ` (${age})` : ""}</h3><p className="mt-0.5 text-xs text-muted-foreground">{student.is_active ? "Rider aktif" : "Rider nonaktif · riwayat tetap tersedia"}</p></div>
-                <div className="flex gap-2"><Link className="inline-flex min-h-10 items-center rounded-xl border border-[#e9e1d5] px-3 text-[11px] font-bold dark:border-border" href={`${route}/progress?student=${student.id}`}>Progres</Link><Link className="inline-flex min-h-10 items-center rounded-xl bg-[#f4c66d] px-3 text-[11px] font-extrabold text-[#352711]" href={`${route}/schedule?student=${student.id}`}>Jadwal</Link></div>
+                <Link className="flex min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" href={`${route}/progress?student=${student.id}`}>
+                  {student.photoUrl ? (
+                    <Image alt="" className="size-12 shrink-0 rounded-xl object-cover" height={48} src={student.photoUrl} unoptimized width={48} />
+                  ) : (
+                    <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#edf5eb] text-[#57835a]"><Bike size={20} /></span>
+                  )}
+                  <span className="min-w-0"><span className="block truncate text-sm font-extrabold">{student.name}{age ? ` (${age})` : ""}</span><span className="mt-0.5 block text-xs text-muted-foreground">{student.is_active ? "Rider aktif · lihat progres" : "Rider nonaktif · riwayat tetap tersedia"}</span></span>
+                </Link>
+                <Link className="inline-flex min-h-10 items-center rounded-xl bg-[#f4c66d] px-3 text-[11px] font-extrabold text-[#352711]" href={`${route}/schedule?student=${student.id}`}>Jadwal</Link>
               </article>;
             }) : <div className="rounded-2xl border border-dashed border-[#d8d1c5] bg-white p-4 dark:border-border dark:bg-card"><p className="text-sm font-bold">{parentStudentLoadError ? "Data Rider belum dapat dimuat" : "Belum ada Rider tertaut"}</p><p className="mt-1 text-xs text-muted-foreground">{parentStudentLoadError ? "Coba muat ulang halaman." : "Minta admin komunitas menautkan Rider atau daftarkan Rider terlebih dahulu."}</p><a className="mt-3 inline-flex min-h-10 items-center rounded-xl border border-border px-3 text-xs font-bold" href={adminWhatsAppUrl ?? `${route}/register`}>{adminWhatsAppUrl ? "Hubungi admin via WhatsApp" : "Daftarkan Rider"}</a></div>}
           </section>

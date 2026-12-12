@@ -11,12 +11,14 @@ import {
   type ChildOption,
   type OpenClassOption,
 } from "@/components/class-registration-form";
+import { GuardianRiderRegistration } from "@/components/guardian-rider-registration";
 
 export const metadata: Metadata = {
   title: "Daftar Kelas & Trial | Pushbike Academy Indonesia",
 };
 
 type PublicRegistrationCommunity = {
+  id: string;
   name: string;
   classes: OpenClassOption[];
 };
@@ -54,13 +56,13 @@ async function CommunityRegisterContent({
     { data: publicCommunityRows, error: publicCommunityError },
     { data: memberCommunity },
     { data: profile },
-    { data: childrenRows },
+    { data: childrenRows, error: childrenError },
   ] =
     await Promise.all([
       supabase.rpc("get_public_community", { p_slug: communityId }),
       supabase
         .from("communities")
-        .select("id, name, public_registration_enabled")
+      .select("id, name, public_registration_enabled")
         .eq("id", communityId)
         .maybeSingle(),
       supabase
@@ -70,7 +72,7 @@ async function CommunityRegisterContent({
         .maybeSingle(),
       supabase
         .from("children")
-        .select("id, full_name, birth_date")
+        .select("id, full_name, birth_date, gender, photo_path")
         .eq("owner_user_id", userId)
         .is("archived_at", null)
         .order("full_name"),
@@ -88,9 +90,32 @@ async function CommunityRegisterContent({
 
   const publicCommunity = publicCommunityRows?.[0] as PublicRegistrationCommunity | undefined;
   const community = memberCommunity ?? (publicCommunity
-    ? { name: publicCommunity.name, public_registration_enabled: true }
+    ? { id: publicCommunity.id, name: publicCommunity.name, public_registration_enabled: true }
     : null);
   if (!community) notFound();
+
+  if (childrenError) {
+    return (
+      <main className="community-theme flex min-h-screen items-center justify-center bg-background px-4 py-8 text-foreground">
+        <p role="alert" className="max-w-lg rounded-2xl border border-border bg-card p-6 text-sm">
+          Profil anak belum dapat dimuat. Coba muat ulang halaman.
+        </p>
+      </main>
+    );
+  }
+
+  const { data: riderRows, error: ridersError } = await supabase.rpc("get_public_registration_riders", {
+    p_community_id: community.id,
+  });
+  if (ridersError) {
+    return (
+      <main className="community-theme flex min-h-screen items-center justify-center bg-background px-4 py-8 text-foreground">
+        <p role="alert" className="max-w-lg rounded-2xl border border-border bg-card p-6 text-sm">
+          Data Rider komunitas belum dapat dimuat. Coba muat ulang halaman.
+        </p>
+      </main>
+    );
+  }
 
   const classes: OpenClassOption[] = (publicCommunity?.classes ?? []).map((c) => ({
     id: c.id,
@@ -102,7 +127,18 @@ async function CommunityRegisterContent({
     max_age: c.max_age,
   }));
 
-  const childrenList: ChildOption[] = childrenRows ?? [];
+  const childrenList: ChildOption[] = (childrenRows ?? []).map((child) => ({
+    id: child.id,
+    full_name: child.full_name,
+    birth_date: child.birth_date,
+  }));
+  const childProfiles = (childrenRows ?? []).map((child) => ({
+    id: child.id,
+    full_name: child.full_name,
+    birth_date: child.birth_date,
+    gender: child.gender,
+    photo_path: child.photo_path,
+  }));
   const hasWhatsapp = Boolean(profile?.phone && profile.phone.trim().length > 0);
   if (!hasWhatsapp) {
     redirect(`/complete-profile?next=${encodeURIComponent(`/communities/${communityId}/register`)}`);
@@ -115,14 +151,23 @@ async function CommunityRegisterContent({
           <div>
             <BackLink href="/children">Kembali ke Profil Anak & Pendaftaran</BackLink>
             <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">
-              Daftar Kelas / Free Trial — {community.name}
+              Pendaftaran Rider — {community.name}
             </h1>
             <p className="text-sm text-[#748078] dark:text-[#9aa89e]">
-              Pilih anak dan kelas yang tersedia, lalu kirim pendaftaran untuk diverifikasi admin.
+              Hubungkan profil Rider ke komunitas, lalu pilih kelas atau Free Trial secara terpisah.
             </p>
           </div>
           <ThemeToggle />
         </div>
+
+        <GuardianRiderRegistration
+          canSelfRegister={community.public_registration_enabled}
+          childProfiles={childProfiles}
+          communityId={community.id}
+          communityName={community.name}
+          riders={riderRows ?? []}
+          userId={userId}
+        />
 
         {!community.public_registration_enabled ? (
           <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078] dark:border-[#2e3d35] dark:bg-[#161f1b] dark:text-[#9aa89e]">

@@ -40,6 +40,7 @@ Klub umumnya memakai grup WhatsApp, Excel, dan catatan manual: sulit menagih iur
 
 **Fase 2: Operasional harian**
 - Data Rider (anak dan orang tua), kelas dan jadwal, pendaftaran ke kelas.
+- Wali dengan nomor WhatsApp dapat membuat atau memilih profil anak global, menautkannya sebagai Rider ke komunitas tanpa kelas, dan menambahkan foto yang dikompres menjadi WebP. Pendaftaran kelas atau Free Trial tetap terpisah; kartu Rider di dashboard wali membuka progres.
 - Latihan komunitas per tanggal: admin membuat undangan dan memilih satu Coach penanggung jawab dari komunitas; Coach pembuat otomatis menjadi penanggung jawab; wali mengonfirmasi keikutsertaan Rider; kehadiran dicatat otomatis saat wali memindai QR; Rider yang RSVP ikut tetapi tidak scan menjadi Alpa dua jam setelah jadwal mulai.
 - Aplikasi dapat dipasang sebagai PWA di Android dan iOS yang mendukung; pengguna mengatur izin push per perangkat. Wali menerima pemberitahuan saat jadwal dibuat/diubah, pengingat satu jam sebelum latihan, tagihan baru, serta keputusan pembayaran.
 - Absensi per pertemuan.
