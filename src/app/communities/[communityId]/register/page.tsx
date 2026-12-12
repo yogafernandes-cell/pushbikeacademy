@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { GuardianRiderRegistration } from "@/components/guardian-rider-registration";
+import { GuardianRiderRegistration, type OpenClassOption } from "@/components/guardian-rider-registration";
 
 export const metadata: Metadata = {
   title: "Daftar Rider | Pushbike Academy Indonesia",
@@ -51,12 +51,13 @@ async function CommunityRegisterContent({
     { data: memberCommunity },
     { data: profile },
     { data: childrenRows, error: childrenError },
+    { data: openClassRows },
   ] =
     await Promise.all([
       supabase.rpc("get_public_community", { p_slug: communityId }),
       supabase
         .from("communities")
-      .select("id, name, public_registration_enabled")
+        .select("id, name, public_registration_enabled")
         .eq("id", communityId)
         .maybeSingle(),
       supabase
@@ -70,6 +71,13 @@ async function CommunityRegisterContent({
         .eq("owner_user_id", userId)
         .is("archived_at", null)
         .order("full_name"),
+      supabase
+        .from("classes")
+        .select("id, name, schedule, location, registration_fee, min_age, max_age")
+        .eq("community_id", communityId)
+        .eq("is_active", true)
+        .eq("registration_open", true)
+        .order("name"),
     ]);
 
   if (publicCommunityError) {
@@ -123,6 +131,16 @@ async function CommunityRegisterContent({
     redirect(`/complete-profile?next=${encodeURIComponent(`/communities/${communityId}/register`)}`);
   }
 
+  const openClasses: OpenClassOption[] = (openClassRows ?? []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    schedule: c.schedule,
+    location: c.location,
+    registration_fee: Number(c.registration_fee ?? 0),
+    min_age: c.min_age,
+    max_age: c.max_age,
+  }));
+
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-3xl space-y-6">
@@ -135,7 +153,7 @@ async function CommunityRegisterContent({
               Pendaftaran Rider — {community.name}
             </h1>
             <p className="text-sm text-[#748078] dark:text-[#9aa89e]">
-              Daftarkan Rider ke komunitas. Admin akan menentukan kelas setelahnya.
+              Pilih jenis pendaftaran (Member / Free Trial), kelas, dan lengkapi data Rider.
             </p>
           </div>
           <ThemeToggle />
@@ -146,7 +164,7 @@ async function CommunityRegisterContent({
           childProfiles={childProfiles}
           communityId={community.id}
           communityName={community.name}
-          guardianPhone={profile?.phone ?? ""}
+          openClasses={openClasses}
           riders={riderRows ?? []}
           userId={userId}
         />

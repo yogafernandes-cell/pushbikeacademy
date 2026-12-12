@@ -1,12 +1,24 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FormModal } from "@/components/form-modal";
 import { selectWorkspace } from "@/app/actions/workspace";
+import { notifyActionFeedback } from "@/components/action-feedback-provider";
 import { compressImage } from "@/lib/images/compress-image";
 import { createClient } from "@/lib/supabase/client";
+
+export type OpenClassOption = {
+  id: string;
+  name: string;
+  schedule: string | null;
+  location: string | null;
+  registration_fee: number;
+  min_age: number | null;
+  max_age: number | null;
+};
 
 type ChildProfile = {
   id: string;
@@ -25,12 +37,30 @@ type CommunityRider = {
   is_active: boolean;
 };
 
+const CONSENT_ITEMS = [
+  {
+    consent_type: "activity",
+    terms_version: "v1",
+    terms_text: "Saya menyetujui anak saya mengikuti kegiatan latihan pushbike di akademi ini.",
+  },
+  {
+    consent_type: "injury_risk",
+    terms_version: "v1",
+    terms_text: "Saya memahami risiko cedera dalam olahraga dan telah mengisi kontak darurat serta catatan medis dengan benar.",
+  },
+  {
+    consent_type: "media",
+    terms_version: "v1",
+    terms_text: "Saya mengizinkan dokumentasi foto/video latihan untuk keperluan evaluasi dan publikasi komunitas.",
+  },
+] as const;
+
 export function GuardianRiderRegistration({
   communityId,
   communityName,
   canSelfRegister,
   childProfiles,
-  guardianPhone,
+  openClasses,
   riders,
   userId,
 }: {
@@ -38,25 +68,33 @@ export function GuardianRiderRegistration({
   communityName: string;
   canSelfRegister: boolean;
   childProfiles: ChildProfile[];
-  guardianPhone: string;
+  openClasses: OpenClassOption[];
   riders: CommunityRider[];
   userId: string;
 }) {
-  const [open, setOpen] = useState(canSelfRegister && riders.length === 0);
+  const [open, setOpen] = useState(canSelfRegister && riders.length === 0 && openClasses.length > 0);
+  const [isTrial, setIsTrial] = useState(false);
+  const [selectedClassId, setSelectedClassId] = useState(openClasses[0]?.id ?? "");
   const [selectedChildId, setSelectedChildId] = useState("");
   const [fullName, setFullName] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [gender, setGender] = useState("");
   const [nickname, setNickname] = useState("");
   const [medicalNotes, setMedicalNotes] = useState("");
-  const [requestId, setRequestId] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const photoPreviewRef = useRef<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmation, setConfirmation] = useState<{ childName: string; birthDate: string; nickname: string | null } | null>(null);
-  const [photoCleanupWarning, setPhotoCleanupWarning] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<{
+    childName: string;
+    birthDate: string;
+    nickname: string | null;
+    className: string;
+    isTrial: boolean;
+    needsVerification: boolean;
+  } | null>(null);
   const router = useRouter();
 
   const availableChildren = useMemo(() => {
@@ -64,6 +102,7 @@ export function GuardianRiderRegistration({
     return childProfiles.filter((child) => !linkedChildIds.has(child.id));
   }, [childProfiles, riders]);
   const selectedChild = availableChildren.find((child) => child.id === selectedChildId);
+  const selectedClass = openClasses.find((c) => c.id === selectedClassId);
 
   useEffect(() => () => {
     if (photoPreviewRef.current) URL.revokeObjectURL(photoPreviewRef.current);
@@ -78,110 +117,116 @@ export function GuardianRiderRegistration({
   }
 
   function resetForm() {
+    setIsTrial(false);
+    setSelectedClassId(openClasses[0]?.id ?? "");
     setSelectedChildId("");
     setFullName("");
     setBirthDate("");
     setGender("");
     setNickname("");
     setMedicalNotes("");
-    setRequestId(null);
+    setAccepted(false);
     updatePhoto(null);
     setError(null);
     setConfirmation(null);
-    setPhotoCleanupWarning(null);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSelfRegister) return;
+    if (!selectedClassId || !selectedClass) {
+      setError("Pilih kelas yang ingin didaftarkan.");
+      return;
+    }
     if (!selectedChildId && (!fullName.trim() || !birthDate)) {
       setError("Isi nama dan tanggal lahir Rider.");
       return;
     }
-    if (gender !== "male" && gender !== "female") {
+    if (!selectedChildId && gender !== "male" && gender !== "female") {
       setError("Pilih jenis kelamin Rider.");
+      return;
+    }
+    if (!accepted) {
+      setError("Harap setujui pernyataan persetujuan wali terlebih dahulu.");
       return;
     }
 
     setSaving(true);
     setError(null);
     const supabase = createClient();
-    const currentRequestId = selectedChildId ? null : requestId ?? crypto.randomUUID();
-    if (!selectedChildId) setRequestId(currentRequestId);
-    let uploadedPath: string | null = null;
+
     try {
-      const { data: result, error: registrationError } = await supabase.rpc("register_guardian_rider_with_details", {
-        p_community_id: communityId,
-        p_child_id: selectedChildId || null,
-        p_request_id: currentRequestId,
-        p_full_name: selectedChildId ? null : fullName.trim(),
-        p_birth_date: selectedChildId ? null : birthDate,
-        p_gender: gender,
-        p_nickname: nickname.trim() || null,
-        p_medical_notes: medicalNotes.trim() || null,
-      });
-      if (registrationError) throw registrationError;
-      const registration = Array.isArray(result) ? result[0] : result;
-      if (!registration?.student_id || !registration.child_id || !registration.child_name) {
-        throw new Error("Data Rider belum berhasil disimpan. Coba lagi.");
-      }
-      if (!selectedChildId) setSelectedChildId(registration.child_id);
-      router.refresh();
+      let childId = selectedChildId;
+      let childName = selectedChild?.full_name ?? fullName.trim();
+      let childBirthDate = selectedChild?.birth_date ?? birthDate;
 
-      if (photo) {
-        const compressedPhoto = await compressImage(photo, { maxBytes: 512 * 1024, maxDimension: 800 });
-        uploadedPath = `${userId}/${registration.child_id}/${crypto.randomUUID()}.webp`;
-        const { error: uploadError } = await supabase.storage
-          .from("child-photos")
-          .upload(uploadedPath, compressedPhoto, { contentType: "image/webp", upsert: false });
-        if (uploadError) throw uploadError;
-
-        const { data: updatedChild, error: updateError } = await supabase
+      if (!childId) {
+        const { data: createdChild, error: childError } = await supabase
           .from("children")
-          .update({ photo_path: uploadedPath })
-          .eq("id", registration.child_id)
-          .eq("owner_user_id", userId)
-          .select("id")
-          .maybeSingle();
-        if (updateError || !updatedChild) {
-          const { error: cleanupError } = await supabase.storage.from("child-photos").remove([uploadedPath]);
-          if (cleanupError) {
-            throw new Error(`${updateError?.message ?? "Foto belum tertaut ke profil Rider."} Foto baru juga belum dapat dibersihkan: ${cleanupError.message}`);
-          }
-          if (updateError) throw updateError;
-          throw new Error("Foto belum tertaut ke profil Rider. Coba simpan lagi.");
+          .insert({
+            owner_user_id: userId,
+            full_name: fullName.trim(),
+            birth_date: birthDate,
+            gender,
+            medical_notes: medicalNotes.trim() || null,
+          })
+          .select("id, full_name, birth_date")
+          .single();
+
+        if (childError || !createdChild) {
+          throw new Error(childError?.message ?? "Profil anak belum berhasil disimpan.");
         }
-        if (selectedChild?.photo_path && selectedChild.photo_path !== uploadedPath) {
-          const { error: removeOldPhotoError } = await supabase.storage
+        childId = createdChild.id;
+        childName = createdChild.full_name;
+        childBirthDate = createdChild.birth_date;
+
+        if (photo) {
+          const compressedPhoto = await compressImage(photo, { maxBytes: 512 * 1024, maxDimension: 800 });
+          const uploadedPath = `${userId}/${childId}/${crypto.randomUUID()}.webp`;
+          const { error: uploadError } = await supabase.storage
             .from("child-photos")
-            .remove([selectedChild.photo_path]);
-          if (removeOldPhotoError) {
-            setPhotoCleanupWarning("Foto baru tersimpan, tetapi foto lama belum dapat dihapus. Hubungi admin jika ingin dibersihkan.");
+            .upload(uploadedPath, compressedPhoto, { contentType: "image/webp", upsert: false });
+          if (!uploadError) {
+            await supabase
+              .from("children")
+              .update({ photo_path: uploadedPath })
+              .eq("id", childId)
+              .eq("owner_user_id", userId);
           }
         }
       }
 
+      const { data: registrationId, error: submitErr } = await supabase.rpc("submit_registration", {
+        p_class_id: selectedClassId,
+        p_child_id: childId,
+        p_consents: CONSENT_ITEMS,
+        p_registration_type: isTrial ? "trial" : "regular",
+      });
+
+      if (submitErr || !registrationId) {
+        throw new Error(submitErr?.message ?? "Gagal mengirim pendaftaran.");
+      }
+
+      const needsVerification = isTrial || selectedClass.registration_fee > 0;
       setConfirmation({
-        childName: registration.child_name,
-        birthDate: selectedChild?.birth_date ?? birthDate,
+        childName,
+        birthDate: childBirthDate,
         nickname: nickname.trim() || null,
+        className: selectedClass.name,
+        isTrial,
+        needsVerification,
+      });
+      notifyActionFeedback({
+        kind: "success",
+        message: needsVerification
+          ? "Pendaftaran terkirim dan menunggu verifikasi Admin."
+          : "Pendaftaran berhasil dan Rider aktif di kelas.",
       });
       router.refresh();
     } catch (caughtError) {
-      const isErrorObject = typeof caughtError === "object" && caughtError !== null;
-      const errorCode = isErrorObject && "code" in caughtError && typeof caughtError.code === "string"
-        ? caughtError.code
-        : null;
-      const errorMessage = caughtError instanceof Error
-        ? caughtError.message
-        : isErrorObject && "message" in caughtError && typeof caughtError.message === "string"
-          ? caughtError.message
-          : "Pendaftaran Rider gagal. Coba lagi.";
-      setError(errorCode === "PGRST202"
-        && (errorMessage.includes("register_guardian_rider_with_details")
-          || errorMessage.includes("register_guardian_rider_with_nickname"))
-        ? "Migrasi pendaftaran Rider terbaru belum tersedia di Supabase. Terapkan migrasi terbaru, lalu coba lagi."
-        : errorMessage);
+      const message = caughtError instanceof Error ? caughtError.message : "Pendaftaran Rider gagal. Coba lagi.";
+      setError(message);
+      notifyActionFeedback({ kind: "error", message });
     } finally {
       setSaving(false);
     }
@@ -191,24 +236,30 @@ export function GuardianRiderRegistration({
     <section className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold">Profil Rider di {communityName}</h2>
+          <h2 className="text-lg font-bold">Pendaftaran ke {communityName}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Daftarkan Rider ke komunitas. Admin akan menentukan kelas setelahnya.
+            Pilih pendaftaran Member (Reguler) atau Free Trial, lalu pilih kelas yang tersedia.
           </p>
         </div>
-        {canSelfRegister && (
+        {canSelfRegister && openClasses.length > 0 && (
           <button
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground"
+            className="pba-uiverse-btn pba-uiverse-btn-sm"
             onClick={() => {
               resetForm();
               setOpen(true);
             }}
             type="button"
           >
-            {riders.length ? "Tambah Rider" : "Daftarkan Rider"}
+            {riders.length ? "Tambah Pendaftaran" : "Daftarkan Rider"}
           </button>
         )}
       </div>
+
+      {canSelfRegister && openClasses.length === 0 && (
+        <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+          Saat ini belum ada kelas yang membuka pendaftaran mandiri. Hubungi admin komunitas untuk membuka pendaftaran kelas.
+        </p>
+      )}
 
       {riders.length > 0 ? (
         <ul className="grid gap-2 sm:grid-cols-2">
@@ -224,43 +275,116 @@ export function GuardianRiderRegistration({
         </ul>
       ) : (
         <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-          Belum ada Rider yang terhubung ke akun Anda di komunitas ini.
+          Belum ada Rider yang aktif di komunitas ini.
         </p>
       )}
 
       <FormModal
         open={open}
         onClose={() => setOpen(false)}
-        title={confirmation ? "Rider berhasil didaftarkan" : "Daftarkan Rider"}
+        title={confirmation ? "Pendaftaran berhasil dikirim" : "Formulir Pendaftaran Rider"}
         description={confirmation
-          ? "Profil Rider sudah terhubung ke komunitas. Admin akan menentukan kelas; progres terlihat setelah Coach memberi penilaian."
-          : "Pilih profil anak yang sudah ada atau buat profil baru. Kelas akan ditentukan admin."}
+          ? confirmation.needsVerification
+            ? "Data pendaftaran Anda sudah masuk ke meja verifikasi Admin komunitas."
+            : "Rider sudah terdaftar dan aktif di kelas."
+          : "Pilih Member (Reguler) atau Free Trial, pilih kelas, lalu lengkapi data anak."}
       >
         {confirmation ? (
           <div className="space-y-4">
             <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
-              <p className="text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-200">Data tersimpan</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-200">
+                {confirmation.isTrial ? "Free Trial" : "Member (Reguler)"} · {confirmation.className}
+              </p>
               <p className="mt-1 text-lg font-bold">{confirmation.childName}</p>
-              {confirmation.nickname && <p className="mt-1 text-sm text-muted-foreground">Panggilan: {confirmation.nickname}</p>}
               <p className="mt-1 text-sm text-muted-foreground">
                 Tanggal lahir: {new Date(`${confirmation.birthDate}T00:00:00`).toLocaleDateString("id-ID")}
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">Rider terhubung ke {communityName}.</p>
-              {photoCleanupWarning && <p className="mt-2 text-sm text-amber-800 dark:text-amber-200" role="status">{photoCleanupWarning}</p>}
+              <p className="mt-2 text-sm text-emerald-900 dark:text-emerald-100">
+                {confirmation.needsVerification
+                  ? "Menunggu persetujuan Admin komunitas. Anda dapat memantau statusnya di halaman Profil Anak."
+                  : `Rider sudah aktif di ${communityName}.`}
+              </p>
             </div>
-            <form action={selectWorkspace}>
-              <input name="mode" type="hidden" value="parent" />
-              <input name="communityId" type="hidden" value={communityId} />
-              <button className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground" type="submit">
-                Masuk ke dashboard wali
-              </button>
-            </form>
+            {confirmation.needsVerification ? (
+              <Link
+                className="pba-uiverse-btn w-full"
+                href="/children"
+              >
+                Lihat Status di Profil Anak
+              </Link>
+            ) : (
+              <form action={selectWorkspace}>
+                <input name="mode" type="hidden" value="parent" />
+                <input name="communityId" type="hidden" value={communityId} />
+                <button className="pba-uiverse-btn w-full" type="submit">
+                  Masuk ke dashboard wali
+                </button>
+              </form>
+            )}
           </div>
         ) : (
           <form className="space-y-4" onSubmit={handleSubmit}>
+            <div>
+              <span className="mb-1.5 block text-sm font-semibold">1. Pilih Jenis Pendaftaran *</span>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <button
+                  aria-pressed={!isTrial}
+                  className="pba-uiverse-btn pba-uiverse-btn-sm w-full"
+                  onClick={() => setIsTrial(false)}
+                  type="button"
+                >
+                  Member (Reguler)
+                </button>
+                <button
+                  aria-pressed={isTrial}
+                  className="pba-uiverse-btn pba-uiverse-btn-sm w-full"
+                  onClick={() => setIsTrial(true)}
+                  type="button"
+                >
+                  Free Trial / Percobaan
+                </button>
+              </div>
+            </div>
+
+            <label className="block space-y-1.5 text-sm font-medium">
+              <span>2. Pilih Kelas *</span>
+              <select
+                className="min-h-11 w-full rounded-xl border border-input bg-background px-3"
+                onChange={(event) => setSelectedClassId(event.target.value)}
+                required
+                value={selectedClassId}
+              >
+                {openClasses.map((cls) => (
+                  <option key={cls.id} value={cls.id}>
+                    {cls.name}{cls.schedule ? ` — ${cls.schedule}` : ""}
+                  </option>
+                ))}
+              </select>
+              {selectedClass && (
+                <div className="mt-2 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
+                  <p>Lokasi: {selectedClass.location || "Belum ditentukan"}</p>
+                  <p>
+                    Rentang usia:{" "}
+                    {selectedClass.min_age !== null || selectedClass.max_age !== null
+                      ? `${selectedClass.min_age ?? 0} – ${selectedClass.max_age ?? "∞"} tahun`
+                      : "Semua usia"}
+                  </p>
+                  <p className="font-semibold text-foreground">
+                    {isTrial
+                      ? "Biaya sesi Free Trial: Gratis"
+                      : `Biaya pendaftaran Member: ${
+                          selectedClass.registration_fee > 0
+                            ? `Rp ${selectedClass.registration_fee.toLocaleString("id-ID")}`
+                            : "Gratis"
+                        }`}
+                  </p>
+                </div>
+              )}
+            </label>
+
             {availableChildren.length > 0 && (
               <label className="block space-y-1.5 text-sm font-medium">
-                <span>Profil anak</span>
+                <span>3. Profil Anak</span>
                 <select
                   className="min-h-11 w-full rounded-xl border border-input bg-background px-3"
                   onChange={(event) => {
@@ -289,7 +413,7 @@ export function GuardianRiderRegistration({
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
-                  <span>Nama lengkap Rider</span>
+                  <span>Nama lengkap Rider *</span>
                   <input
                     autoComplete="name"
                     className="min-h-11 w-full rounded-xl border border-input bg-background px-3"
@@ -300,7 +424,7 @@ export function GuardianRiderRegistration({
                   />
                 </label>
                 <label className="space-y-1.5 text-sm font-medium">
-                  <span>Tanggal lahir</span>
+                  <span>Tanggal lahir *</span>
                   <input
                     className="min-h-11 w-full rounded-xl border border-input bg-background px-3"
                     max={new Date().toISOString().slice(0, 10)}
@@ -310,82 +434,69 @@ export function GuardianRiderRegistration({
                     value={birthDate}
                   />
                 </label>
+                <label className="space-y-1.5 text-sm font-medium">
+                  <span>Jenis kelamin *</span>
+                  <select
+                    className="min-h-11 w-full rounded-xl border border-input bg-background px-3"
+                    onChange={(event) => setGender(event.target.value)}
+                    required
+                    value={gender}
+                  >
+                    <option value="">Pilih jenis kelamin</option>
+                    <option value="male">Laki-laki</option>
+                    <option value="female">Perempuan</option>
+                  </select>
+                </label>
+                <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
+                  <span>Catatan medis / alergi (opsional)</span>
+                  <textarea
+                    className="min-h-20 w-full rounded-xl border border-input bg-background p-3 text-sm"
+                    maxLength={500}
+                    onChange={(event) => setMedicalNotes(event.target.value)}
+                    placeholder="Contoh: asma ringan, alergi obat tertentu"
+                    value={medicalNotes}
+                  />
+                </label>
+                <div className="space-y-2 sm:col-span-2">
+                  <label className="block space-y-1.5 text-sm font-medium">
+                    <span>Foto Rider (opsional)</span>
+                    <input
+                      accept="image/png,image/jpeg,image/webp"
+                      className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-2 file:font-semibold"
+                      onChange={(event) => updatePhoto(event.target.files?.[0] ?? null)}
+                      type="file"
+                    />
+                  </label>
+                  {photoPreview && (
+                    <Image
+                      alt="Pratinjau foto Rider"
+                      className="size-20 rounded-xl object-cover"
+                      height={80}
+                      src={photoPreview}
+                      unoptimized
+                      width={80}
+                    />
+                  )}
+                </div>
               </div>
             )}
 
-            <label className="block space-y-1.5 text-sm font-medium">
-              <span>Jenis kelamin</span>
-              <select
-                className="min-h-11 w-full rounded-xl border border-input bg-background px-3"
-                onChange={(event) => setGender(event.target.value)}
-                required
-                value={gender}
-              >
-                <option value="">Pilih jenis kelamin</option>
-                <option value="male">Laki-laki</option>
-                <option value="female">Perempuan</option>
-              </select>
-            </label>
-
-            <label className="block space-y-1.5 text-sm font-medium">
-              <span>Panggilan Rider <span className="font-normal text-muted-foreground">(opsional)</span></span>
+            <label className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/30 p-3 text-xs leading-5">
               <input
-                autoComplete="off"
-                className="min-h-11 w-full rounded-xl border border-input bg-background px-3"
-                maxLength={80}
-                onChange={(event) => setNickname(event.target.value)}
-                placeholder="Contoh: Bima"
-                value={nickname}
+                checked={accepted}
+                className="mt-0.5 size-4 rounded border-input"
+                onChange={(event) => setAccepted(event.target.checked)}
+                type="checkbox"
               />
-            </label>
-
-            <label className="block space-y-1.5 text-sm font-medium">
-              <span>Catatan medis / alergi <span className="font-normal text-muted-foreground">(opsional)</span></span>
-              <textarea
-                className="min-h-20 w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm"
-                maxLength={500}
-                onChange={(event) => setMedicalNotes(event.target.value)}
-                placeholder="Contoh: alergi atau kondisi yang perlu diketahui"
-                value={medicalNotes}
-              />
-            </label>
-
-            <label className="block space-y-1.5 text-sm font-medium">
-              <span>Kontak darurat (nomor wali)</span>
-              <input
-                autoComplete="tel"
-                className="min-h-11 w-full rounded-xl border border-input bg-muted px-3"
-                readOnly
-                type="tel"
-                value={guardianPhone}
-              />
-              <span className="block text-xs font-normal text-muted-foreground">
-                Otomatis memakai nomor WhatsApp akun wali.
+              <span>
+                Saya menyetujui anak saya mengikuti latihan pushbike, memahami risiko cedera olahraga, dan mengizinkan dokumentasi latihan untuk evaluasi komunitas.
               </span>
             </label>
 
-            <label className="block space-y-1.5 text-sm font-medium">
-              <span>Foto Rider (opsional)</span>
-              <input
-                accept="image/png,image/jpeg,image/webp"
-                className="block min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
-                onChange={(event) => updatePhoto(event.target.files?.[0] ?? null)}
-                type="file"
-              />
-              <span className="block text-xs font-normal text-muted-foreground">
-                Foto otomatis dikompres ke WebP sebelum diunggah.
-              </span>
-            </label>
-            {photoPreview && (
-              <Image alt="Pratinjau foto Rider" className="size-24 rounded-xl object-cover" height={96} src={photoPreview} unoptimized width={96} />
-            )}
-            {error && <p className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
-            <button
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={saving}
-              type="submit"
-            >
-              {saving ? "Menyimpan..." : "Simpan dan daftarkan Rider"}
+            {error && <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
+
+            <button className="pba-uiverse-btn w-full" disabled={saving} type="submit">
+              {saving ? "Mengirim pendaftaran…" : "Kirim Pendaftaran"}
             </button>
           </form>
         )}
