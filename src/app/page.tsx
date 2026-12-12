@@ -60,7 +60,7 @@ const operationalGroups = [
   {
     title: "Pendaftaran dan absensi",
     items: [
-      "Wali masuk dengan Google, membuat profil anak, memilih kelas, lalu menunggu verifikasi admin. Kelas penuh? Pendaftaran masuk daftar tunggu. Calon Rider juga bisa mendaftar sesi Free Trial.",
+      "Wali masuk dengan Google, membuat atau memilih profil anak, lalu mendaftarkan Rider lewat tautan komunitas. Rider langsung tercatat tanpa memilih kelas; admin menentukan kelas lewat roster.",
       "Pendaftaran mandiri dibuka owner setelah disetujui tim platform. Komunitas Trial tetap bisa dipakai admin tanpa persetujuan tersebut.",
       "Untuk kelas, wali scan QR yang ditampilkan Coach; Coach juga bisa mencatat kehadiran langsung. Untuk latihan bersama, wali RSVP Ikut lalu scan QR. Rider yang RSVP Ikut tetapi tidak scan tercatat Alpa dua jam setelah jadwal mulai.",
       "Wali dapat mengajukan izin atau sakit dari HP.",

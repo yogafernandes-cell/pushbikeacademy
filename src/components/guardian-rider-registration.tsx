@@ -166,7 +166,7 @@ export function GuardianRiderRegistration({
         <div>
           <h2 className="text-lg font-bold">Profil Rider di {communityName}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Daftarkan Rider ke komunitas tanpa memilih kelas. Pendaftaran kelas atau Free Trial tetap terpisah.
+            Daftarkan Rider ke komunitas. Admin akan menentukan kelas setelahnya.
           </p>
         </div>
         {canSelfRegister && (
@@ -205,8 +205,8 @@ export function GuardianRiderRegistration({
         onClose={() => setOpen(false)}
         title={confirmation ? "Rider berhasil didaftarkan" : "Daftarkan Rider"}
         description={confirmation
-          ? "Profil Rider sudah terhubung ke komunitas. Progres akan terlihat setelah Coach memberi penilaian."
-          : "Pilih profil anak yang sudah ada atau buat profil baru. Rider belum otomatis masuk ke kelas."}
+          ? "Profil Rider sudah terhubung ke komunitas. Admin akan menentukan kelas; progres terlihat setelah Coach memberi penilaian."
+          : "Pilih profil anak yang sudah ada atau buat profil baru. Kelas akan ditentukan admin."}
       >
         {confirmation ? (
           <div className="space-y-4">

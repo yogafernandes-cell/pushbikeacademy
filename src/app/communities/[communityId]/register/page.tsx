@@ -6,21 +6,15 @@ import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ThemeToggle } from "@/components/theme-toggle";
-import {
-  ClassRegistrationForm,
-  type ChildOption,
-  type OpenClassOption,
-} from "@/components/class-registration-form";
 import { GuardianRiderRegistration } from "@/components/guardian-rider-registration";
 
 export const metadata: Metadata = {
-  title: "Daftar Kelas & Trial | Pushbike Academy Indonesia",
+  title: "Daftar Rider | Pushbike Academy Indonesia",
 };
 
 type PublicRegistrationCommunity = {
   id: string;
   name: string;
-  classes: OpenClassOption[];
 };
 
 export default function CommunityRegisterPage({
@@ -117,21 +111,6 @@ async function CommunityRegisterContent({
     );
   }
 
-  const classes: OpenClassOption[] = (publicCommunity?.classes ?? []).map((c) => ({
-    id: c.id,
-    name: c.name,
-    schedule: c.schedule,
-    location: c.location,
-    registration_fee: Number(c.registration_fee ?? 0),
-    min_age: c.min_age,
-    max_age: c.max_age,
-  }));
-
-  const childrenList: ChildOption[] = (childrenRows ?? []).map((child) => ({
-    id: child.id,
-    full_name: child.full_name,
-    birth_date: child.birth_date,
-  }));
   const childProfiles = (childrenRows ?? []).map((child) => ({
     id: child.id,
     full_name: child.full_name,
@@ -154,7 +133,7 @@ async function CommunityRegisterContent({
               Pendaftaran Rider — {community.name}
             </h1>
             <p className="text-sm text-[#748078] dark:text-[#9aa89e]">
-              Hubungkan profil Rider ke komunitas, lalu pilih kelas atau Free Trial secara terpisah.
+              Daftarkan Rider ke komunitas. Admin akan menentukan kelas setelahnya.
             </p>
           </div>
           <ThemeToggle />
@@ -169,17 +148,10 @@ async function CommunityRegisterContent({
           userId={userId}
         />
 
-        {!community.public_registration_enabled ? (
+        {!community.public_registration_enabled && (
           <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078] dark:border-[#2e3d35] dark:bg-[#161f1b] dark:text-[#9aa89e]">
-            Pendaftaran mandiri untuk komunitas ini sedang ditutup oleh admin.
+            Pendaftaran Rider mandiri untuk komunitas ini sedang ditutup oleh admin.
           </p>
-        ) : (
-          <ClassRegistrationForm
-            classes={classes}
-            childrenList={childrenList}
-            hasWhatsapp={hasWhatsapp}
-            nextPath={registrationPath}
-          />
         )}
       </div>
     </main>
