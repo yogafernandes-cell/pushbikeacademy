@@ -377,39 +377,6 @@ export function ProgressView({ communityId, communityName, students, selectedStu
         latestResult={latestStudentResult}
         studentId={selectedStudent.id}
       />}
-      <form action={`/communities/${communityId}/progress`} className="print-hidden flex flex-wrap items-end gap-3 rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card" method="get">
-        {profileMode && <input name="profile" type="hidden" value="1" />}
-        {profileMode || lockStudentSelection ? (
-          <>
-            <input name="student" type="hidden" value={selectedStudent.id} />
-            <p className="min-h-11 flex-1 content-center text-sm font-semibold">Rider: {selectedStudent.nickname || selectedStudent.name}</p>
-          </>
-        ) : (
-          <label className="grid min-w-56 flex-1 gap-2 text-sm font-medium">
-            Pilih Rider
-            <select className="h-11 rounded-xl border border-input bg-background px-4" defaultValue={selectedStudent.id} name="student">
-              {students.map((student) => (
-                <option key={student.id} value={student.id}>{student.nickname || student.name}{student.isActive ? "" : " · Nonaktif"}</option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label className="grid gap-2 text-sm font-medium">
-          Dari tanggal
-          <input className="h-11 rounded-xl border border-input bg-background px-3" defaultValue={startDate} name="startDate" type="date" />
-        </label>
-        <label className="grid gap-2 text-sm font-medium">
-          Sampai tanggal
-          <input className="h-11 rounded-xl border border-input bg-background px-3" defaultValue={endDate} name="endDate" type="date" />
-        </label>
-        <button className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 pba-uiverse-btn" type="submit">
-          Tampilkan rapor
-        </button>
-      </form>
-      {dateRangeError && <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">Rentang tanggal tidak valid. Periksa tanggal mulai dan akhir.</p>}
-      <p className="text-xs text-muted-foreground">Periode rapor: {dateRangeError ? "rentang tidak diterapkan" : formatDateRange(startDate, endDate)}.{!isDateFiltered ? " Progres diperbarui otomatis secara berkala setelah penilaian baru masuk." : " Status dan riwayat dihitung dari periode ini."}</p>
-      <ProgressReportButton exportData={exportData} />
-
       <section aria-labelledby="level-progress-heading" className="rounded-2xl border border-[#d6e3d8] bg-[#e9f1e8] p-2 shadow-sm dark:border-[#28352e] dark:bg-[#1c2822] dark:shadow-none">
         <div className="rounded-xl bg-white p-3 dark:bg-card sm:p-5">
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
@@ -656,6 +623,41 @@ export function ProgressView({ communityId, communityName, students, selectedStu
           </div>
         </section>
       )}
+
+      <section aria-label="Filter periode dan cetak rapor" className="print-hidden space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <form action={`/communities/${communityId}/progress`} className="flex flex-wrap items-end gap-3" method="get">
+          {profileMode && <input name="profile" type="hidden" value="1" />}
+          {profileMode || lockStudentSelection ? (
+            <>
+              <input name="student" type="hidden" value={selectedStudent.id} />
+              <p className="min-h-11 flex-1 content-center text-sm font-semibold">Rider: {selectedStudent.nickname || selectedStudent.name}</p>
+            </>
+          ) : (
+            <label className="grid min-w-56 flex-1 gap-2 text-sm font-medium">
+              Pilih Rider
+              <select className="h-11 rounded-xl border border-input bg-background px-4" defaultValue={selectedStudent.id} name="student">
+                {students.map((student) => (
+                  <option key={student.id} value={student.id}>{student.nickname || student.name}{student.isActive ? "" : " · Nonaktif"}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="grid gap-2 text-sm font-medium">
+            Dari tanggal
+            <input className="h-11 rounded-xl border border-input bg-background px-3" defaultValue={startDate} name="startDate" type="date" />
+          </label>
+          <label className="grid gap-2 text-sm font-medium">
+            Sampai tanggal
+            <input className="h-11 rounded-xl border border-input bg-background px-3" defaultValue={endDate} name="endDate" type="date" />
+          </label>
+          <button className="pba-uiverse-btn pba-uiverse-btn-sm" type="submit">
+            Tampilkan rapor
+          </button>
+        </form>
+        {dateRangeError && <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">Rentang tanggal tidak valid. Periksa tanggal mulai dan akhir.</p>}
+        <p className="text-xs text-muted-foreground">Periode rapor: {dateRangeError ? "rentang tidak diterapkan" : formatDateRange(startDate, endDate)}.{!isDateFiltered ? " Progres diperbarui otomatis secara berkala setelah penilaian baru masuk." : " Status dan riwayat dihitung dari periode ini."}</p>
+        <ProgressReportButton exportData={exportData} />
+      </section>
     </div>
   );
 }
