@@ -196,6 +196,15 @@ async function DashboardContent() {
     );
   }
 
+  const { count: ownedChildProfilesCount } = workspaceChoices.length === 0 && !platformAdmin
+    ? await supabase
+      .from("children")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_user_id", userId)
+      .is("archived_at", null)
+    : { count: 0 };
+  const isUnlinkedGuardian = (ownedChildProfilesCount ?? 0) > 0;
+
   // Efficient count-only queries for Super Admin KPIs
   const sevenDaysIso = getSevenDaysFromNowIso();
   const [
@@ -430,13 +439,17 @@ async function DashboardContent() {
               </div>
             ) : (
               <div className="mt-6 rounded-2xl border border-dashed border-border bg-card p-6 text-center sm:p-10">
-                <h3 className="text-base font-extrabold">Belum ada komunitas</h3>
+                <h3 className="text-base font-extrabold">
+                  {isUnlinkedGuardian ? "Akun wali belum terhubung ke komunitas" : "Belum terhubung ke komunitas"}
+                </h3>
                 <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-                  {canCreateCommunity
-                    ? "Buat komunitas pertama. Akun Anda akan menjadi admin dan mendapat satu trial gratis 30 hari."
-                    : "Akun ini sudah menggunakan trial gratisnya. Hubungi Super Admin untuk opsi membuat komunitas berbayar."}
+                  {isUnlinkedGuardian
+                    ? "Buka tautan pendaftaran Rider yang diberikan admin komunitas. Setelah Rider terdaftar, komunitas akan muncul di dashboard Anda."
+                    : canCreateCommunity
+                      ? "Jika Anda wali Rider, buka tautan pendaftaran dari admin untuk mendaftarkan Rider. Setelah terdaftar, komunitas akan muncul di sini. Jika Anda pengelola komunitas, buat komunitas pertama untuk memulai trial 30 hari."
+                      : "Jika Anda wali Rider, buka tautan pendaftaran dari admin untuk mendaftarkan Rider. Setelah terdaftar, komunitas akan muncul di sini. Untuk membuat komunitas berbayar, hubungi Super Admin."}
                 </p>
-                {canCreateCommunity && (
+                {canCreateCommunity && !isUnlinkedGuardian && (
                   <Link
                     className="mt-5 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-background px-4 text-sm font-semibold transition hover:bg-muted"
                     href="/communities/new"

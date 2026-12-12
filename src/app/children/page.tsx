@@ -104,7 +104,9 @@ async function ChildrenContent({
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <BackLink href="/dashboard">Kembali ke dashboard</BackLink>
+            <BackLink href={returnToRegistration ?? "/dashboard"}>
+              {returnToRegistration ? "Kembali ke pendaftaran komunitas" : "Kembali ke dashboard"}
+            </BackLink>
             <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">
               Profil Anak & Pendaftaran
             </h1>

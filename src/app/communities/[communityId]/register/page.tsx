@@ -128,7 +128,9 @@ async function CommunityRegisterContent({
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <BackLink href="/children">Kembali ke Profil Anak & Pendaftaran</BackLink>
+            <BackLink href={`/children?next=${encodeURIComponent(registrationPath)}`}>
+              Kelola profil anak
+            </BackLink>
             <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">
               Pendaftaran Rider — {community.name}
             </h1>
