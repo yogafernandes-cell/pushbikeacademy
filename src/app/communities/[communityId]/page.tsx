@@ -517,7 +517,7 @@ async function CommunityContent({
     return session.actual_coach_user_id === userId || classRecord?.coach_user_id === userId;
   });
 
-  type ParentHomeStudent = { id: string; name: string; birth_date: string | null; is_active: boolean; photoUrl: string | null };
+  type ParentHomeStudent = { id: string; name: string; nickname: string | null; birth_date: string | null; is_active: boolean; photoUrl: string | null };
   type ParentHomeInvoice = { id: string; student_id: string; title: string; amount: number; due_date: string };
   type ParentHomeTraining = { id: string; title: string; starts_at: string; location: string | null };
   type ParentHomeRsvp = { training_id: string; student_id: string; rsvp_status: string };
@@ -537,7 +537,7 @@ async function CommunityContent({
     if (linkedStudentIds.length > 0) {
       const { data: studentRows, error: studentError } = await supabase
         .from("students")
-        .select("id, name, birth_date, is_active, child_id")
+        .select("id, name, nickname, birth_date, is_active, child_id")
         .eq("community_id", communityId)
         .in("id", linkedStudentIds)
         .order("name");
@@ -559,6 +559,7 @@ async function CommunityContent({
       parentHomeStudents = (studentRows ?? []).map((student) => ({
         id: student.id,
         name: student.name,
+        nickname: student.nickname,
         birth_date: student.birth_date,
         is_active: student.is_active,
         photoUrl: student.child_id ? photoUrls.get(student.child_id) ?? null : null,
@@ -1167,7 +1168,7 @@ async function CommunityContent({
                   ) : (
                     <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-[#edf5eb] text-[#57835a]"><Bike size={20} /></span>
                   )}
-                  <span className="min-w-0"><span className="block truncate text-sm font-extrabold">{student.name}{age ? ` (${age})` : ""}</span><span className="mt-0.5 block text-xs text-muted-foreground">{student.is_active ? "Rider aktif · lihat progres" : "Rider nonaktif · riwayat tetap tersedia"}</span></span>
+                  <span className="min-w-0"><span className="block truncate text-sm font-extrabold">{student.nickname || student.name}{age ? ` (${age})` : ""}</span>{student.nickname && <span className="block truncate text-xs text-muted-foreground">{student.name}</span>}<span className="mt-0.5 block text-xs text-muted-foreground">{student.is_active ? "Rider aktif · lihat progres" : "Rider nonaktif · riwayat tetap tersedia"}</span></span>
                 </Link>
                 <Link className="inline-flex min-h-10 items-center rounded-xl bg-[#f4c66d] px-3 text-[11px] font-extrabold text-[#352711]" href={`${route}/schedule?student=${student.id}`}>Jadwal</Link>
               </article>;
@@ -1185,7 +1186,7 @@ async function CommunityContent({
               const dayLabel = new Date(training.starts_at).toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", weekday: "short", day: "numeric", month: "short" });
               const timeLabel = new Date(training.starts_at).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" });
               return <article className="rounded-2xl border border-[#eae4d9] bg-white p-3 dark:border-border dark:bg-card" key={training.id}><div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="truncate text-sm font-extrabold">{training.title}</h3><p className="mt-1 text-xs text-muted-foreground">{dayLabel} · {timeLabel}{training.location ? ` · ${training.location}` : ""}</p></div><span className="shrink-0 rounded-full bg-[#e1f5e8] px-2 py-1 text-[10px] font-bold text-[#32724c]">Akan datang</span></div>
-                {parentHomeStudents.length > 0 && <div className="mt-3 space-y-1 border-t border-[#eee8de] pt-2 dark:border-border">{parentHomeStudents.map((student) => { const status = rsvpByStudentTraining.get(`${training.id}:${student.id}`); return <p className="flex justify-between gap-2 text-[11px]" key={student.id}><span className="truncate">{student.name}</span><span className="shrink-0 font-bold text-muted-foreground">{status === "attending" ? "Ikut" : status === "not_attending" ? "Tidak ikut" : "Belum dijawab"}</span></p>; })}</div>}
+                {parentHomeStudents.length > 0 && <div className="mt-3 space-y-1 border-t border-[#eee8de] pt-2 dark:border-border">{parentHomeStudents.map((student) => { const status = rsvpByStudentTraining.get(`${training.id}:${student.id}`); return <p className="flex justify-between gap-2 text-[11px]" key={student.id}><span className="truncate">{student.nickname || student.name}</span><span className="shrink-0 font-bold text-muted-foreground">{status === "attending" ? "Ikut" : status === "not_attending" ? "Tidak ikut" : "Belum dijawab"}</span></p>; })}</div>}
                 <Link className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#f4c66d] px-3 text-[11px] font-extrabold text-[#352711]" href={`${route}/training`}>Jawab undangan <ArrowRight size={13} /></Link></article>;
             }) : <p className="rounded-2xl border border-dashed border-[#d8d1c5] bg-white px-3 py-4 text-xs text-muted-foreground dark:border-border dark:bg-card">Belum ada jadwal latihan mendatang.</p>}
           </section>

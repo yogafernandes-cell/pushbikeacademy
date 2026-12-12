@@ -41,6 +41,7 @@ export type ProgressLevel = {
 export type ProgressStudent = {
   id: string;
   name: string;
+  nickname: string | null;
   isActive: boolean;
   currentLevelId: string | null;
 };
@@ -358,14 +359,14 @@ export function ProgressView({ communityId, communityName, students, selectedStu
         {profileMode || lockStudentSelection ? (
           <>
             <input name="student" type="hidden" value={selectedStudent.id} />
-            <p className="min-h-11 flex-1 content-center text-sm font-semibold">Rider: {selectedStudent.name}</p>
+            <p className="min-h-11 flex-1 content-center text-sm font-semibold">Rider: {selectedStudent.nickname || selectedStudent.name}</p>
           </>
         ) : (
           <label className="grid min-w-56 flex-1 gap-2 text-sm font-medium">
             Pilih Rider
             <select className="h-11 rounded-xl border border-input bg-background px-4" defaultValue={selectedStudent.id} name="student">
               {students.map((student) => (
-                <option key={student.id} value={student.id}>{student.name}{student.isActive ? "" : " · Nonaktif"}</option>
+                <option key={student.id} value={student.id}>{student.nickname || student.name}{student.isActive ? "" : " · Nonaktif"}</option>
               ))}
             </select>
           </label>
@@ -400,7 +401,7 @@ export function ProgressView({ communityId, communityName, students, selectedStu
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-primary">Ringkasan progres</p>
-            <h2 className="mt-1 text-2xl font-semibold" id="level-progress-heading">{selectedStudent.name}</h2>
+            <h2 className="mt-1 text-2xl font-semibold" id="level-progress-heading">{selectedStudent.nickname || selectedStudent.name}</h2>
             {!selectedStudent.isActive && <p className="mt-1 text-sm text-muted-foreground">Rider nonaktif · riwayat tetap tersedia.</p>}
           </div>
           {currentLevel && <span className="rounded-full bg-muted px-3 py-1.5 text-sm font-medium">Level saat ini: {currentLevel.name}</span>}

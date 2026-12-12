@@ -29,6 +29,7 @@ Provisioning klub oleh Super Admin melalui email admin pertama ditambahkan di `s
 Pengajuan pembukaan pendaftaran mandiri wali oleh owner, status pengajuan, dan review Super Admin ditambahkan di `supabase/migrations/20261208100000_public_registration_approval_requests.sql`; status komunitas Trial tetap dapat digunakan tanpa persetujuan ini.
 Pencarian komunitas untuk pendaftaran publik menerima slug atau ID komunitas melalui RPC aman `get_public_community()` di `supabase/migrations/20261213010000_public_registration_lookup_by_id.sql`; data hanya dibuka untuk pendaftaran yang disetujui dan aktif.
 Profil Rider tanpa kelas, tautan wali per komunitas, foto WebP global yang privat, serta daftar Rider wali ditambahkan di `supabase/migrations/20261213020000_guardian_rider_onboarding.sql`. `get_public_community()` juga mengembalikan ID komunitas agar alur pendaftaran slug dapat menetapkan workspace dengan benar.
+Panggilan Rider opsional per komunitas dan RPC pendaftaran wali yang menyimpannya secara atomik ditambahkan di `supabase/migrations/20261213030000_student_nickname.sql`.
 Coaching Clinic lintas komunitas, pendaftaran Rider berbasis profil anak global, kehadiran, laporan coach tamu, tautan Rider yang dikonfirmasi wali, dan izin berbagi laporan per komunitas ditambahkan di `supabase/migrations/20261208110000_coaching_clinic_events.sql`.
 Aktivasi akses coach tamu melalui pencocokan akun Google, penugasan akses per clinic, halaman kerja coach, dan pencabutan akses ditambahkan di `supabase/migrations/20261209100000_coaching_clinic_guest_coach_access.sql`.
 Materi, indikator, rubrik penilaian per clinic, nilai indikator per Rider, dan tampilan hasil yang dibagikan wali ditambahkan di `supabase/migrations/20261209120000_coaching_clinic_assessment_indicators.sql`.
@@ -73,7 +74,7 @@ Aturan akses ada di `docs/ACCESS-RULES.md`, aturan bisnis di `docs/BUSINESS-RULE
 ### Rider, kelas, absensi
 | Tabel | Isi |
 |---|---|
-| `students` | Rider (anak): `name`, `birth_date`, `gender`, `photo_path`, `emergency_contact_name`, `emergency_contact_phone`, `medical_notes`, `plate_number`, `parent_user_id` (tautan utama lama), `current_level_id`, `racepushbike_rider_id`, `is_active` |
+| `students` | Rider (anak): `name`, `nickname` (panggilan opsional per komunitas), `birth_date`, `gender`, `photo_path`, `emergency_contact_name`, `emergency_contact_phone`, `medical_notes`, `plate_number`, `parent_user_id` (tautan utama lama), `current_level_id`, `racepushbike_rider_id`, `is_active` |
 | `children` | Profil anak global milik wali: `owner_user_id`, `full_name`, `birth_date`, `gender`, `photo_path`, `archived_at`; satu profil dapat ditautkan ke satu Rider per komunitas melalui `students.child_id` |
 | `student_guardians` | Hubungan wali–Rider: `community_id`, `student_id`, `parent_user_id`; satu Rider dapat punya beberapa wali dan satu wali dapat terhubung ke beberapa Rider. `invite_sent_at`, `invite_expires_at`, dan `invited_by` menyimpan status undangan untuk pasangan itu. |
 | `classes` | Kelompok kelas: `coach_user_id`, `name`, `schedule`, `location`, `capacity`, `is_active`; nonaktif menyembunyikan kelompok dari daftar aktif tanpa menghapus riwayat |

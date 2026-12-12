@@ -32,7 +32,7 @@ async function StudentProfileContent({
   const { supabase, community } = await requireCommunityAdmin(communityId);
   const { data: student } = await supabase
     .from("students")
-    .select("id, name, birth_date, gender, plate_number, current_level_id, parent_user_id, is_active")
+    .select("id, name, nickname, birth_date, gender, plate_number, current_level_id, parent_user_id, is_active")
     .eq("community_id", communityId)
     .eq("id", studentId)
     .maybeSingle();
@@ -69,7 +69,7 @@ async function StudentProfileContent({
         communityId={communityId}
         communityName={community.name}
         section="Profil Rider"
-        title={student.name}
+        title={student.nickname ? `${student.name} (${student.nickname})` : student.name}
         description={student.is_active ? "Rider aktif" : "Rider nonaktif"}
         backHref={`/communities/${communityId}/students`}
         backLabel="Kembali ke daftar Rider"
@@ -80,6 +80,7 @@ async function StudentProfileContent({
       <section aria-label="Informasi Rider" className="rounded-2xl border border-border bg-card p-5 sm:p-6">
         <h2 className="text-lg font-bold">Informasi Rider</h2>
         <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+          <ProfileField label="Panggilan Rider" value={student.nickname || "Belum diisi"} />
           <ProfileField label="Tanggal lahir" value={birthDate} />
           <ProfileField label="Jenis kelamin" value={genderLabel} />
           <ProfileField label="Nomor plat" value={student.plate_number || "Belum diisi"} />

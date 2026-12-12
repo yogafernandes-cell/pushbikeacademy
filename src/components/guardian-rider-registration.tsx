@@ -20,6 +20,7 @@ type CommunityRider = {
   student_id: string;
   child_id: string | null;
   name: string;
+  nickname: string | null;
   birth_date: string;
   is_active: boolean;
 };
@@ -44,13 +45,14 @@ export function GuardianRiderRegistration({
   const [fullName, setFullName] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [gender, setGender] = useState("undisclosed");
+  const [nickname, setNickname] = useState("");
   const [requestId, setRequestId] = useState<string | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const photoPreviewRef = useRef<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmation, setConfirmation] = useState<{ childName: string; birthDate: string } | null>(null);
+  const [confirmation, setConfirmation] = useState<{ childName: string; birthDate: string; nickname: string | null } | null>(null);
   const [photoCleanupWarning, setPhotoCleanupWarning] = useState<string | null>(null);
   const router = useRouter();
 
@@ -77,6 +79,7 @@ export function GuardianRiderRegistration({
     setFullName("");
     setBirthDate("");
     setGender("undisclosed");
+    setNickname("");
     setRequestId(null);
     updatePhoto(null);
     setError(null);
@@ -99,13 +102,14 @@ export function GuardianRiderRegistration({
     if (!selectedChildId) setRequestId(currentRequestId);
     let uploadedPath: string | null = null;
     try {
-      const { data: result, error: registrationError } = await supabase.rpc("register_guardian_rider", {
+      const { data: result, error: registrationError } = await supabase.rpc("register_guardian_rider_with_nickname", {
         p_community_id: communityId,
         p_child_id: selectedChildId || null,
         p_request_id: currentRequestId,
         p_full_name: selectedChildId ? null : fullName.trim(),
         p_birth_date: selectedChildId ? null : birthDate,
         p_gender: selectedChildId ? null : gender,
+        p_nickname: nickname.trim() || null,
       });
       if (registrationError) throw registrationError;
       const registration = Array.isArray(result) ? result[0] : result;
@@ -151,10 +155,22 @@ export function GuardianRiderRegistration({
       setConfirmation({
         childName: registration.child_name,
         birthDate: selectedChild?.birth_date ?? birthDate,
+        nickname: nickname.trim() || null,
       });
       router.refresh();
     } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "Pendaftaran Rider gagal. Coba lagi.");
+      const isErrorObject = typeof caughtError === "object" && caughtError !== null;
+      const errorCode = isErrorObject && "code" in caughtError && typeof caughtError.code === "string"
+        ? caughtError.code
+        : null;
+      const errorMessage = caughtError instanceof Error
+        ? caughtError.message
+        : isErrorObject && "message" in caughtError && typeof caughtError.message === "string"
+          ? caughtError.message
+          : "Pendaftaran Rider gagal. Coba lagi.";
+      setError(errorCode === "PGRST202" && errorMessage.includes("register_guardian_rider_with_nickname")
+        ? "Migrasi fitur panggilan Rider belum tersedia di Supabase. Terapkan migrasi terbaru, lalu coba lagi."
+        : errorMessage);
     } finally {
       setSaving(false);
     }
@@ -187,7 +203,8 @@ export function GuardianRiderRegistration({
         <ul className="grid gap-2 sm:grid-cols-2">
           {riders.map((rider) => (
             <li className="rounded-xl border border-border p-3" key={rider.student_id}>
-              <p className="font-semibold">{rider.name}</p>
+              <p className="font-semibold">{rider.nickname || rider.name}</p>
+              {rider.nickname && <p className="text-xs text-muted-foreground">{rider.name}</p>}
               <p className="mt-1 text-xs text-muted-foreground">
                 {rider.is_active ? "Terdaftar di komunitas" : "Rider nonaktif · hubungi admin komunitas"}
               </p>
@@ -213,6 +230,7 @@ export function GuardianRiderRegistration({
             <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
               <p className="text-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-200">Data tersimpan</p>
               <p className="mt-1 text-lg font-bold">{confirmation.childName}</p>
+              {confirmation.nickname && <p className="mt-1 text-sm text-muted-foreground">Panggilan: {confirmation.nickname}</p>}
               <p className="mt-1 text-sm text-muted-foreground">
                 Tanggal lahir: {new Date(`${confirmation.birthDate}T00:00:00`).toLocaleDateString("id-ID")}
               </p>
@@ -291,6 +309,18 @@ export function GuardianRiderRegistration({
                 </label>
               </div>
             )}
+
+            <label className="block space-y-1.5 text-sm font-medium">
+              <span>Panggilan Rider <span className="font-normal text-muted-foreground">(opsional)</span></span>
+              <input
+                autoComplete="off"
+                className="min-h-11 w-full rounded-xl border border-input bg-background px-3"
+                maxLength={80}
+                onChange={(event) => setNickname(event.target.value)}
+                placeholder="Contoh: Bima"
+                value={nickname}
+              />
+            </label>
 
             <label className="block space-y-1.5 text-sm font-medium">
               <span>Foto Rider (opsional)</span>

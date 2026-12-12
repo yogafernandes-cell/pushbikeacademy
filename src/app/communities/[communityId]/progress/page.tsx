@@ -71,7 +71,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
 
   const studentQuery = supabase
     .from("students")
-    .select("id, name, is_active, current_level_id")
+    .select("id, name, nickname, is_active, current_level_id")
     .eq("community_id", communityId)
     .order("name");
   const { data: studentRows, error: studentsError } = isStaff
@@ -83,6 +83,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
   const students: ProgressStudent[] = (studentRows ?? []).map((student) => ({
     id: student.id,
     name: student.name,
+    nickname: student.nickname,
     isActive: student.is_active,
     currentLevelId: student.current_level_id,
   }));

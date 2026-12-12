@@ -49,7 +49,7 @@ async function StudentsContent({
     supabase
       .from("students")
       .select(
-        "id, name, birth_date, gender, photo_path, emergency_contact_name, emergency_contact_phone, medical_notes, plate_number, current_level_id, parent_user_id, is_active",
+        "id, name, nickname, birth_date, gender, photo_path, emergency_contact_name, emergency_contact_phone, medical_notes, plate_number, current_level_id, parent_user_id, is_active",
       )
       .eq("community_id", communityId)
       .order("name"),
@@ -213,6 +213,7 @@ async function StudentsContent({
     return {
       id: String(row.id),
       name: String(row.name ?? ""),
+      nickname: typeof row.nickname === "string" ? row.nickname : null,
       birth_date: typeof row.birth_date === "string" ? row.birth_date : null,
       gender: typeof row.gender === "string" ? row.gender : null,
       photo_path: photoPath,

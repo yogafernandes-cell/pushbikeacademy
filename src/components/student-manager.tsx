@@ -14,6 +14,7 @@ import { downloadCsv } from "@/lib/csv";
 export type StudentRecord = {
   id: string;
   name: string;
+  nickname: string | null;
   birth_date: string | null;
   gender: string | null;
   photo_path: string | null;
@@ -198,6 +199,7 @@ function StudentForm({
   onSaved,
 }: StudentFormProps) {
   const [name, setName] = useState(student?.name ?? "");
+  const [nickname, setNickname] = useState(student?.nickname ?? "");
   const [birthDate, setBirthDate] = useState(student?.birth_date ?? "");
   const [gender, setGender] = useState(student?.gender ?? "");
   const [currentLevelId, setCurrentLevelId] = useState(student?.current_level_id ?? "");
@@ -252,6 +254,7 @@ function StudentForm({
 
   function resetCreateFields() {
     setName("");
+    setNickname("");
     setBirthDate("");
     setGender("");
     setCurrentLevelId("");
@@ -284,6 +287,7 @@ function StudentForm({
     const supabase = createClient();
     const values = {
       name: name.trim(),
+      nickname: nickname.trim() || null,
       birth_date: birthDate || null,
       gender: gender || null,
       current_level_id: currentLevelId || null,
@@ -453,6 +457,19 @@ function StudentForm({
             onChange={(event) => setName(event.target.value)}
             required
             value={name}
+          />
+        </label>
+
+        <label className="block space-y-2 text-sm font-medium">
+          Panggilan Rider <span className="font-normal text-muted-foreground">(opsional)</span>
+          <input
+            autoComplete="off"
+            className="h-11 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+            disabled={!canWrite || isSubmitting}
+            maxLength={80}
+            onChange={(event) => setNickname(event.target.value)}
+            placeholder="Contoh: Bima"
+            value={nickname}
           />
         </label>
 
@@ -796,7 +813,8 @@ export function StudentManager({
     if (levelFilter !== "all" && student.current_level_id !== levelFilter) return false;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
-    const matchName = student.name.toLowerCase().includes(q);
+    const matchName = student.name.toLowerCase().includes(q)
+      || (student.nickname ?? "").toLowerCase().includes(q);
     const matchPlate = (student.plate_number ?? "").toLowerCase().includes(q);
     return matchName || matchPlate;
   });
@@ -819,6 +837,7 @@ export function StudentManager({
       `data-rider-${exportDate}.csv`,
       [
         "Nama Rider",
+        "Panggilan Rider",
         "Status",
         "Tanggal Lahir",
         "Jenis Kelamin",
@@ -833,6 +852,7 @@ export function StudentManager({
       ],
       filteredStudents.map((student) => [
         student.name,
+        student.nickname,
         student.is_active ? "Aktif" : "Nonaktif",
         student.birth_date,
         formatGenderLabel(student.gender),
@@ -946,7 +966,7 @@ export function StudentManager({
               aria-label="Cari Rider"
               className="h-11 w-full rounded-xl border border-input bg-white px-3.5 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring dark:bg-background sm:w-56"
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Cari nama atau no. plat…"
+              placeholder="Cari nama, panggilan, atau plat…"
               type="search"
               value={searchQuery}
             />
@@ -1009,7 +1029,8 @@ export function StudentManager({
                       )}
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-extrabold">{student.name}{shortAgeLabel ? ` (${shortAgeLabel})` : ""}</h3>
+                          <h3 className="text-sm font-extrabold">{student.nickname || student.name}{shortAgeLabel ? ` (${shortAgeLabel})` : ""}</h3>
+                          {student.nickname && <p className="text-xs text-muted-foreground">{student.name}</p>}
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                               student.is_active
