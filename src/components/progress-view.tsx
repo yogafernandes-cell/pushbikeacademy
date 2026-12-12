@@ -377,35 +377,48 @@ export function ProgressView({ communityId, communityName, students, selectedStu
         latestResult={latestStudentResult}
         studentId={selectedStudent.id}
       />}
-      <section aria-labelledby="level-progress-heading" className="rounded-2xl border border-[#d6e3d8] bg-[#e9f1e8] p-2 shadow-sm dark:border-[#28352e] dark:bg-[#1c2822] dark:shadow-none">
-        <div className="rounded-xl bg-white p-3 dark:bg-card sm:p-5">
-        <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <div className="min-w-0">
-            <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-muted-foreground">Komunitas Anda</p>
-            <p className="mt-1 truncate text-sm font-extrabold">{communityName}</p>
+      <section aria-labelledby="level-progress-heading" className="space-y-4">
+        <div className="rounded-3xl bg-[#203c30] p-5 text-white shadow-[0_20px_50px_-30px_rgba(35,57,45,.5)] dark:border dark:border-[#2f5242] dark:shadow-none sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#b6d6a6]">
+                Ringkasan progres · {communityName}
+              </p>
+              <h2 className="mt-1.5 truncate text-2xl font-black tracking-tight sm:text-3xl" id="level-progress-heading">
+                {selectedStudent.nickname || selectedStudent.name}
+              </h2>
+              {!selectedStudent.isActive && (
+                <p className="mt-1 text-xs text-white/75">Rider nonaktif · riwayat tetap tersedia.</p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {currentLevel && (
+                <span className="rounded-full bg-[#f4c66f] px-3 py-1 text-xs font-extrabold text-[#26382c]">
+                  {currentLevel.name}
+                </span>
+              )}
+              <span className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ${selectedStudent.isActive ? "bg-white/15 text-[#b6d6a6]" : "bg-white/10 text-white/70"}`}>
+                {selectedStudent.isActive ? "Rider aktif" : "Riwayat Rider"}
+              </span>
+            </div>
           </div>
-          <span className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold ${selectedStudent.isActive ? "bg-[#e8f3e7] text-[#3d7042] dark:bg-[#1f3423] dark:text-[#8fd18b]" : "bg-muted text-muted-foreground"}`}>
-            {selectedStudent.isActive ? "Rider aktif" : "Riwayat Rider"}
-          </span>
-        </header>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-primary">Ringkasan progres</p>
-            <h2 className="mt-1 text-2xl font-semibold" id="level-progress-heading">{selectedStudent.nickname || selectedStudent.name}</h2>
-            {!selectedStudent.isActive && <p className="mt-1 text-sm text-muted-foreground">Rider nonaktif · riwayat tetap tersedia.</p>}
-          </div>
-          {currentLevel && <span className="rounded-full bg-muted px-3 py-1.5 text-sm font-medium">Level saat ini: {currentLevel.name}</span>}
+          {currentLevel && (
+            <div className="mt-4">
+              <div className="flex items-center justify-between gap-3 text-xs text-white/85">
+                <span className="font-semibold">Progres level</span>
+                <span className="font-bold tabular-nums">{achievedCount}/{currentLevelIndicators.length} indikator · {currentLevelProgress}%</span>
+              </div>
+              <div aria-label={`Progres level ${currentLevelProgress}%`} className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuemax={100} aria-valuemin={0} aria-valuenow={currentLevelProgress}>
+                <div className="h-full rounded-full bg-[#f4c66f] transition-all" style={{ width: `${currentLevelProgress}%` }} />
+              </div>
+            </div>
+          )}
         </div>
+
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
 
         {currentLevel ? (
           <>
-            <div className="mt-6 flex items-center justify-between gap-3 text-sm">
-              <span className="font-medium">Progres level</span>
-              <span className="text-muted-foreground">{achievedCount} dari {currentLevelIndicators.length} indikator tercapai · {currentLevelProgress}%</span>
-            </div>
-            <div aria-label={`Progres level ${currentLevelProgress}%`} className="mt-2 h-3 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemax={100} aria-valuemin={0} aria-valuenow={currentLevelProgress}>
-              <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${currentLevelProgress}%` }} />
-            </div>
             {currentLevelIndicators.length === 0 ? (
               <p className="mt-3 text-sm text-muted-foreground">{currentLevelArchivedCount > 0 ? "Semua indikator level ini sudah diarsipkan." : "Level ini belum memiliki indikator."}</p>
             ) : (
