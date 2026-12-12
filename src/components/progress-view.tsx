@@ -1,7 +1,6 @@
 import { ProgressAutoRefresh } from "@/components/progress-auto-refresh";
-import { ProgressReportButton } from "@/components/progress-report-button";
+import { ProgressReportButton, type ProgressCsvExportData } from "@/components/progress-report-button";
 import { Heart } from "lucide-react";
-import { downloadCsv } from "@/lib/csv";
 
 export type ProgressResult = {
   id: string;
@@ -190,6 +189,126 @@ function formatDate(value: string) {
   });
 }
 
+function buildProgressCsvExport(
+  reportStudent: ProgressStudent,
+  levels: ProgressLevel[],
+  results: ProgressResult[],
+  notes: ProgressNote[],
+  recommendations: ProgressRecommendation[],
+  races: ProgressRace[],
+  raceEvents: ProgressRaceEvent[],
+  startDate: string,
+  endDate: string,
+): ProgressCsvExportData {
+  const indicatorDetails = new Map<string, {
+    levelName: string;
+    skillName: string;
+    indicator: ProgressIndicator;
+  }>();
+  for (const level of levels) {
+    for (const skill of level.skills) {
+      for (const indicator of skill.indicators) {
+        indicatorDetails.set(indicator.id, {
+          levelName: level.name,
+          skillName: skill.name,
+          indicator,
+        });
+      }
+    }
+  }
+
+  const otherRow = (
+    type: string,
+    date: string,
+    activity: string,
+    category: string,
+    notes: string | null | undefined,
+    link = "",
+  ) => [
+    type,
+    reportStudent.name,
+    date,
+    "",
+    "",
+    activity,
+    "",
+    "",
+    "",
+    "",
+    "",
+    category,
+    notes ?? "",
+    link,
+  ];
+
+  const rows: Array<Array<string | number | null>> = results.map((result) => {
+    const detail = indicatorDetails.get(result.indicatorId);
+    const indicatorStatus = detail
+      ? statusLabel(statusFor(detail.indicator, latestResult(indicatorResults(detail.indicator, results))))
+      : "";
+    return [
+      "Penilaian",
+      reportStudent.name,
+      formatDate(result.assessedAt),
+      detail?.levelName ?? "",
+      detail?.skillName ?? "",
+      detail?.indicator.name ?? "",
+      detail ? resultLabel(result, detail.indicator) : result.valueText ?? result.valueNum ?? "",
+      detail?.indicator.unit ?? "",
+      detail?.indicator.target ?? "",
+      detail ? (detail.indicator.direction === "higher_better" ? "Makin besar lebih baik" : "Makin kecil lebih baik") : "",
+      indicatorStatus,
+      "",
+      result.conditionNote,
+      "",
+    ];
+  });
+
+  rows.push(...notes.map((note) =>
+    otherRow("Catatan coach", formatDate(note.createdAt), "", "", note.body),
+  ));
+  rows.push(...recommendations.map((recommendation) =>
+    otherRow(
+      "Latihan di rumah",
+      formatDate(recommendation.createdAt),
+      recommendation.exercise?.name ?? recommendation.customText ?? "Latihan",
+      "",
+      [
+        recommendation.exercise?.description,
+        recommendation.exercise?.dosage ? `Dosis: ${recommendation.exercise.dosage}` : "",
+        recommendation.note,
+      ].filter(Boolean).join("; "),
+    ),
+  ));
+  rows.push(...races.map((race) =>
+    otherRow(
+      "Lomba",
+      race.eventDate,
+      race.eventName,
+      [race.category, race.position].filter(Boolean).join(" / "),
+      race.notes,
+    ),
+  ));
+  rows.push(...raceEvents.map((event) =>
+    otherRow(
+      "Agenda lomba",
+      event.eventDate,
+      event.title,
+      [event.location, event.categoryInfo].filter(Boolean).join(" / "),
+      event.notes,
+      event.registrationUrl,
+    ),
+  ));
+
+  const studentSlug = reportStudent.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "rider";
+  const period = startDate || endDate ? `${startDate || "awal"}-${endDate || "akhir"}` : "semua-periode";
+  return {
+    filename: `rapor-progres-${studentSlug}-${period}.csv`,
+    headers: ["Jenis Data", "Nama Rider", "Tanggal", "Level", "Skill", "Indikator / Kegiatan", "Nilai", "Satuan", "Target", "Arah target", "Status", "Kategori / Posisi", "Catatan / Keterangan", "Tautan"],
+    rows,
+  };
+}
+
 export function ProgressView({ communityId, communityName, students, selectedStudent, levels, results, notes, recommendations, races = [], raceEvents = [], startDate, endDate, dateRangeError, profileMode = false, lockStudentSelection = false }: ProgressViewProps) {
   const isDateFiltered = !dateRangeError && Boolean(startDate || endDate);
   const currentLevel = levels.find((level) => level.id === selectedStudent?.currentLevelId) ?? null;
@@ -236,116 +355,17 @@ export function ProgressView({ communityId, communityName, students, selectedStu
   }
 
   const reportStudent = selectedStudent;
-
-  function handleExportCsv() {
-    const indicatorDetails = new Map<string, {
-      levelName: string;
-      skillName: string;
-      indicator: ProgressIndicator;
-    }>();
-    for (const level of levels) {
-      for (const skill of level.skills) {
-        for (const indicator of skill.indicators) {
-          indicatorDetails.set(indicator.id, {
-            levelName: level.name,
-            skillName: skill.name,
-            indicator,
-          });
-        }
-      }
-    }
-
-    const otherRow = (
-      type: string,
-      date: string,
-      activity: string,
-      category: string,
-      notes: string | null | undefined,
-      link = "",
-    ) => [
-      type,
-      reportStudent.name,
-      date,
-      "",
-      "",
-      activity,
-      "",
-      "",
-      "",
-      "",
-      "",
-      category,
-      notes ?? "",
-      link,
-    ];
-
-    const rows: Array<Array<string | number | null>> = results.map((result) => {
-      const detail = indicatorDetails.get(result.indicatorId);
-      const indicatorStatus = detail
-        ? statusLabel(statusFor(detail.indicator, latestResult(indicatorResults(detail.indicator, results))))
-        : "";
-      return [
-        "Penilaian",
-        reportStudent.name,
-        formatDate(result.assessedAt),
-        detail?.levelName ?? "",
-        detail?.skillName ?? "",
-        detail?.indicator.name ?? "",
-        detail ? resultLabel(result, detail.indicator) : result.valueText ?? result.valueNum ?? "",
-        detail?.indicator.unit ?? "",
-        detail?.indicator.target ?? "",
-        detail ? (detail.indicator.direction === "higher_better" ? "Makin besar lebih baik" : "Makin kecil lebih baik") : "",
-        indicatorStatus,
-        "",
-        result.conditionNote,
-        "",
-      ];
-    });
-
-    rows.push(...notes.map((note) =>
-      otherRow("Catatan coach", formatDate(note.createdAt), "", "", note.body),
-    ));
-    rows.push(...recommendations.map((recommendation) =>
-      otherRow(
-        "Latihan di rumah",
-        formatDate(recommendation.createdAt),
-        recommendation.exercise?.name ?? recommendation.customText ?? "Latihan",
-        "",
-        [
-        recommendation.exercise?.description,
-        recommendation.exercise?.dosage ? `Dosis: ${recommendation.exercise.dosage}` : "",
-        recommendation.note,
-        ].filter(Boolean).join("; "),
-      ),
-    ));
-    rows.push(...races.map((race) =>
-      otherRow(
-        "Lomba",
-        race.eventDate,
-        race.eventName,
-        [race.category, race.position].filter(Boolean).join(" / "),
-        race.notes,
-      ),
-    ));
-    rows.push(...raceEvents.map((event) =>
-      otherRow(
-        "Agenda lomba",
-        event.eventDate,
-        event.title,
-        [event.location, event.categoryInfo].filter(Boolean).join(" / "),
-        event.notes,
-        event.registrationUrl,
-      ),
-    ));
-
-    const studentSlug = reportStudent.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "rider";
-    const period = startDate || endDate ? `${startDate || "awal"}-${endDate || "akhir"}` : "semua-periode";
-    downloadCsv(
-      `rapor-progres-${studentSlug}-${period}.csv`,
-      ["Jenis Data", "Nama Rider", "Tanggal", "Level", "Skill", "Indikator / Kegiatan", "Nilai", "Satuan", "Target", "Arah target", "Status", "Kategori / Posisi", "Catatan / Keterangan", "Tautan"],
-      rows,
-    );
-  }
+  const exportData = buildProgressCsvExport(
+    reportStudent,
+    levels,
+    results,
+    notes,
+    recommendations,
+    races,
+    raceEvents,
+    startDate,
+    endDate,
+  );
 
   return (
     <div className="space-y-4">
@@ -385,7 +405,7 @@ export function ProgressView({ communityId, communityName, students, selectedStu
       </form>
       {dateRangeError && <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">Rentang tanggal tidak valid. Periksa tanggal mulai dan akhir.</p>}
       <p className="text-xs text-muted-foreground">Periode rapor: {dateRangeError ? "rentang tidak diterapkan" : formatDateRange(startDate, endDate)}.{!isDateFiltered ? " Progres diperbarui otomatis secara berkala setelah penilaian baru masuk." : " Status dan riwayat dihitung dari periode ini."}</p>
-      <ProgressReportButton onExportCsv={handleExportCsv} />
+      <ProgressReportButton exportData={exportData} />
 
       <section aria-labelledby="level-progress-heading" className="rounded-2xl border border-[#d6e3d8] bg-[#e9f1e8] p-2 shadow-sm dark:border-[#28352e] dark:bg-[#1c2822] dark:shadow-none">
         <div className="rounded-xl bg-white p-3 dark:bg-card sm:p-5">
