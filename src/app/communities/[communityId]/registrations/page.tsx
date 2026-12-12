@@ -38,7 +38,7 @@ async function CommunityRegistrationsContent({
   const { supabase, community, userId, canWrite } = await requireCommunityAdmin(communityId);
   const isOwner = await isCommunityOwner(supabase, communityId, userId);
 
-  const { data: regRows } = await supabase
+  const { data: regRows, error: regError } = await supabase
     .from("registrations")
     .select(
       "id, registration_type, status, payment_proof_path, rejected_reason, created_at, classes(name), children(full_name), profiles!registrations_registered_by_fkey(full_name, phone)"
@@ -76,6 +76,12 @@ async function CommunityRegistrationsContent({
           action={<Link className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#f4c66d] px-3 text-xs font-extrabold text-[#352711] transition hover:bg-[#ffda8c]" href={`/communities/${communityId}/register`}><ExternalLink aria-hidden="true" size={14} />Lihat Halaman Daftar</Link>}
           stickyBrand
         />
+
+        {regError && (
+          <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            Data pendaftaran masuk belum dapat dimuat. Coba muat ulang halaman.
+          </p>
+        )}
 
         <RegistrationAdminManager
           canWrite={canWrite}

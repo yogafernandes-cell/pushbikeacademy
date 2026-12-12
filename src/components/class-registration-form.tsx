@@ -139,60 +139,8 @@ export function ClassRegistrationForm({
       )}
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-[#4a5550] dark:text-[#c7d4cb]">
-          Pilih Anak *
-        </label>
-        <select
-          value={selectedChildId}
-          onChange={(e) => setSelectedChildId(e.target.value)}
-          className="w-full rounded-xl border border-[#dcd8cf] bg-white px-3 py-2.5 text-sm text-[#17211e] outline-none focus:border-[#17211e] dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee] dark:focus:border-[#e76245]"
-        >
-          {childrenList.map((child) => (
-            <option key={child.id} value={child.id}>
-              {child.full_name} (Lahir: {child.birth_date})
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div>
-        <label className="mb-1 block text-xs font-medium text-[#4a5550] dark:text-[#c7d4cb]">
-          Pilih Kelas *
-        </label>
-        <select
-          value={selectedClassId}
-          onChange={(e) => setSelectedClassId(e.target.value)}
-          className="w-full rounded-xl border border-[#dcd8cf] bg-white px-3 py-2.5 text-sm text-[#17211e] outline-none focus:border-[#17211e] dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee] dark:focus:border-[#e76245]"
-        >
-          {classes.map((cls) => (
-            <option key={cls.id} value={cls.id}>
-              {cls.name}
-              {cls.schedule ? ` — ${cls.schedule}` : ""}
-            </option>
-          ))}
-        </select>
-        {selectedClass && (
-          <div className="mt-2 rounded-xl bg-[#fbfaf7] p-3 text-xs text-[#4a5550] dark:bg-[#0f1512] dark:text-[#c7d4cb]">
-            <p>Lokasi: {selectedClass.location || "Belum ditentukan"}</p>
-            <p>
-              Rentang usia:{" "}
-              {selectedClass.min_age !== null || selectedClass.max_age !== null
-                ? `${selectedClass.min_age ?? 0} – ${selectedClass.max_age ?? "∞"} tahun`
-                : "Semua usia"}
-            </p>
-            <p>
-              {isTrial ? "Biaya sesi Free Trial: Gratis" : "Biaya pendaftaran reguler: "}
-              {!isTrial && (selectedClass.registration_fee > 0
-                ? `Rp ${selectedClass.registration_fee.toLocaleString("id-ID")}`
-                : "Gratis")}
-            </p>
-          </div>
-        )}
-      </div>
-
-      <div>
-        <label className="mb-1 block text-xs font-medium text-[#4a5550] dark:text-[#c7d4cb]">
-          Jenis Pendaftaran
+        <label className="mb-1.5 block text-xs font-semibold text-[#17211e] dark:text-[#edf2ee]">
+          1. Pilih Jenis Pendaftaran *
         </label>
         <div className="grid gap-2 sm:grid-cols-2">
           <button
@@ -224,6 +172,58 @@ export function ClassRegistrationForm({
             </div>
           </button>
         </div>
+      </div>
+
+      <div>
+        <label className="mb-1 block text-xs font-medium text-[#4a5550] dark:text-[#c7d4cb]">
+          2. Pilih Anak *
+        </label>
+        <select
+          value={selectedChildId}
+          onChange={(e) => setSelectedChildId(e.target.value)}
+          className="w-full rounded-xl border border-[#dcd8cf] bg-white px-3 py-2.5 text-sm text-[#17211e] outline-none focus:border-[#17211e] dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee] dark:focus:border-[#e76245]"
+        >
+          {childrenList.map((child) => (
+            <option key={child.id} value={child.id}>
+              {child.full_name} (Lahir: {child.birth_date})
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label className="mb-1 block text-xs font-medium text-[#4a5550] dark:text-[#c7d4cb]">
+          3. Pilih Kelas *
+        </label>
+        <select
+          value={selectedClassId}
+          onChange={(e) => setSelectedClassId(e.target.value)}
+          className="w-full rounded-xl border border-[#dcd8cf] bg-white px-3 py-2.5 text-sm text-[#17211e] outline-none focus:border-[#17211e] dark:border-[#2e3d35] dark:bg-[#0f1512] dark:text-[#edf2ee] dark:focus:border-[#e76245]"
+        >
+          {classes.map((cls) => (
+            <option key={cls.id} value={cls.id}>
+              {cls.name}
+              {cls.schedule ? ` — ${cls.schedule}` : ""}
+            </option>
+          ))}
+        </select>
+        {selectedClass && (
+          <div className="mt-2 rounded-xl bg-[#fbfaf7] p-3 text-xs text-[#4a5550] dark:bg-[#0f1512] dark:text-[#c7d4cb]">
+            <p>Lokasi: {selectedClass.location || "Belum ditentukan"}</p>
+            <p>
+              Rentang usia:{" "}
+              {selectedClass.min_age !== null || selectedClass.max_age !== null
+                ? `${selectedClass.min_age ?? 0} – ${selectedClass.max_age ?? "∞"} tahun`
+                : "Semua usia"}
+            </p>
+            <p>
+              {isTrial ? "Biaya sesi Free Trial: Gratis" : "Biaya pendaftaran reguler: "}
+              {!isTrial && (selectedClass.registration_fee > 0
+                ? `Rp ${selectedClass.registration_fee.toLocaleString("id-ID")}`
+                : "Gratis")}
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="space-y-2 rounded-xl border border-[#e5e2db] bg-[#fbfaf7] p-4 dark:border-[#28352e] dark:bg-[#0f1512]">
