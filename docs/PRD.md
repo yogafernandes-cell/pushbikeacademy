@@ -94,7 +94,7 @@ Catatan implementasi MVP:
 - Check-in QR memerlukan koneksi internet aktif. Penyimpanan luring dan sinkronisasi otomatis belum termasuk.
 - Rekomendasi dapat memakai pustaka latihan komunitas atau teks bebas. Pustaka dapat membatasi usia Rider.
 - Rapor dapat memfilter penilaian, catatan, dan rekomendasi berdasarkan rentang tanggal. Pengguna memilih “Simpan sebagai PDF” pada dialog cetak browser.
-- Rapor progres dapat diekspor ke CSV. Penilaian, catatan, dan rekomendasi mengikuti Rider serta rentang tanggal; data lomba mengikuti isi rapor.
+- Admin dan Coach dapat mengekspor rapor progres ke CSV. Penilaian, catatan, dan rekomendasi mengikuti Rider serta rentang tanggal; data lomba mengikuti isi rapor.
 - Indikator berpenilaian dapat diarsipkan; riwayat tetap tampil dan indikator tidak menerima penilaian baru.
 - Admin dapat menduplikasi level beserta skill dan indikator aktifnya, atau menduplikasi skill/indikator pada halaman kurikulum. Hasil salinan dapat diedit mandiri.
 

@@ -308,7 +308,7 @@ async function ProgressContent({ params, searchParams }: PageProps) {
           </p>
         ) : (
           <section className="mt-4">
-            <ProgressView communityId={communityId} communityName={community.name} dateRangeError={invalidDateRange} endDate={parsedEndDate ?? ""} levels={levels} lockStudentSelection={activeRole === "parent" && hasExplicitStudent} notes={notes} profileMode={profileMode} raceEvents={raceEvents} races={races} recommendations={recommendations} results={results} selectedStudent={selectedStudent} startDate={parsedStartDate ?? ""} students={profileMode && selectedStudent ? [selectedStudent] : students} />
+            <ProgressView communityId={communityId} communityName={community.name} dateRangeError={invalidDateRange} endDate={parsedEndDate ?? ""} levels={levels} lockStudentSelection={activeRole === "parent" && hasExplicitStudent} notes={notes} profileMode={profileMode} raceEvents={raceEvents} races={races} recommendations={recommendations} results={results} selectedStudent={selectedStudent} showCsvExport={isStaff} startDate={parsedStartDate ?? ""} students={profileMode && selectedStudent ? [selectedStudent] : students} />
             {isStaff && selectedStudent && <SharedClinicReports communityId={communityId} studentId={selectedStudent.id} />}
           </section>
         )}

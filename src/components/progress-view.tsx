@@ -96,6 +96,7 @@ type ProgressViewProps = {
   startDate: string;
   endDate: string;
   dateRangeError: boolean;
+  showCsvExport?: boolean;
   profileMode?: boolean;
   lockStudentSelection?: boolean;
 };
@@ -309,7 +310,7 @@ function buildProgressCsvExport(
   };
 }
 
-export function ProgressView({ communityId, communityName, students, selectedStudent, levels, results, notes, recommendations, races = [], raceEvents = [], startDate, endDate, dateRangeError, profileMode = false, lockStudentSelection = false }: ProgressViewProps) {
+export function ProgressView({ communityId, communityName, students, selectedStudent, levels, results, notes, recommendations, races = [], raceEvents = [], startDate, endDate, dateRangeError, showCsvExport = true, profileMode = false, lockStudentSelection = false }: ProgressViewProps) {
   const isDateFiltered = !dateRangeError && Boolean(startDate || endDate);
   const currentLevel = levels.find((level) => level.id === selectedStudent?.currentLevelId) ?? null;
   const currentLevelIndicators = currentLevel?.skills.flatMap((skill) => skill.indicators).filter((indicator) => !indicator.isArchived) ?? [];
@@ -355,17 +356,19 @@ export function ProgressView({ communityId, communityName, students, selectedStu
   }
 
   const reportStudent = selectedStudent;
-  const exportData = buildProgressCsvExport(
-    reportStudent,
-    levels,
-    results,
-    notes,
-    recommendations,
-    races,
-    raceEvents,
-    startDate,
-    endDate,
-  );
+  const exportData = showCsvExport
+    ? buildProgressCsvExport(
+      reportStudent,
+      levels,
+      results,
+      notes,
+      recommendations,
+      races,
+      raceEvents,
+      startDate,
+      endDate,
+    )
+    : null;
 
   return (
     <div className="space-y-4">

@@ -9,7 +9,7 @@ export type ProgressCsvExportData = {
   rows: Array<Array<string | number | null>>;
 };
 
-export function ProgressReportButton({ exportData }: { exportData: ProgressCsvExportData }) {
+export function ProgressReportButton({ exportData }: { exportData: ProgressCsvExportData | null }) {
   function printReport() {
     const details = [...document.querySelectorAll("details")];
     const closedDetails = details.filter((item) => !item.open);
@@ -30,9 +30,11 @@ export function ProgressReportButton({ exportData }: { exportData: ProgressCsvEx
       <button className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" onClick={printReport} type="button">
         Cetak / Simpan PDF
       </button>
-      <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => downloadCsv(exportData.filename, exportData.headers, exportData.rows)} type="button">
-        <Download aria-hidden="true" size={16} /> Unduh CSV
-      </button>
+      {exportData && (
+        <button className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium transition hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => downloadCsv(exportData.filename, exportData.headers, exportData.rows)} type="button">
+          <Download aria-hidden="true" size={16} /> Unduh CSV
+        </button>
+      )}
       <span className="text-xs text-muted-foreground">Tombol cetak membuka dialog browser. Pilih “Simpan sebagai PDF” untuk mengunduh.</span>
     </div>
   );
