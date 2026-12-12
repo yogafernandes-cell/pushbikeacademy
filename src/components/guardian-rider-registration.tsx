@@ -30,6 +30,7 @@ export function GuardianRiderRegistration({
   communityName,
   canSelfRegister,
   childProfiles,
+  guardianPhone,
   riders,
   userId,
 }: {
@@ -37,6 +38,7 @@ export function GuardianRiderRegistration({
   communityName: string;
   canSelfRegister: boolean;
   childProfiles: ChildProfile[];
+  guardianPhone: string;
   riders: CommunityRider[];
   userId: string;
 }) {
@@ -44,8 +46,9 @@ export function GuardianRiderRegistration({
   const [selectedChildId, setSelectedChildId] = useState("");
   const [fullName, setFullName] = useState("");
   const [birthDate, setBirthDate] = useState("");
-  const [gender, setGender] = useState("undisclosed");
+  const [gender, setGender] = useState("");
   const [nickname, setNickname] = useState("");
+  const [medicalNotes, setMedicalNotes] = useState("");
   const [requestId, setRequestId] = useState<string | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -78,8 +81,9 @@ export function GuardianRiderRegistration({
     setSelectedChildId("");
     setFullName("");
     setBirthDate("");
-    setGender("undisclosed");
+    setGender("");
     setNickname("");
+    setMedicalNotes("");
     setRequestId(null);
     updatePhoto(null);
     setError(null);
@@ -94,6 +98,10 @@ export function GuardianRiderRegistration({
       setError("Isi nama dan tanggal lahir Rider.");
       return;
     }
+    if (gender !== "male" && gender !== "female") {
+      setError("Pilih jenis kelamin Rider.");
+      return;
+    }
 
     setSaving(true);
     setError(null);
@@ -102,14 +110,15 @@ export function GuardianRiderRegistration({
     if (!selectedChildId) setRequestId(currentRequestId);
     let uploadedPath: string | null = null;
     try {
-      const { data: result, error: registrationError } = await supabase.rpc("register_guardian_rider_with_nickname", {
+      const { data: result, error: registrationError } = await supabase.rpc("register_guardian_rider_with_details", {
         p_community_id: communityId,
         p_child_id: selectedChildId || null,
         p_request_id: currentRequestId,
         p_full_name: selectedChildId ? null : fullName.trim(),
         p_birth_date: selectedChildId ? null : birthDate,
-        p_gender: selectedChildId ? null : gender,
+        p_gender: gender,
         p_nickname: nickname.trim() || null,
+        p_medical_notes: medicalNotes.trim() || null,
       });
       if (registrationError) throw registrationError;
       const registration = Array.isArray(result) ? result[0] : result;
@@ -168,8 +177,10 @@ export function GuardianRiderRegistration({
         : isErrorObject && "message" in caughtError && typeof caughtError.message === "string"
           ? caughtError.message
           : "Pendaftaran Rider gagal. Coba lagi.";
-      setError(errorCode === "PGRST202" && errorMessage.includes("register_guardian_rider_with_nickname")
-        ? "Migrasi fitur panggilan Rider belum tersedia di Supabase. Terapkan migrasi terbaru, lalu coba lagi."
+      setError(errorCode === "PGRST202"
+        && (errorMessage.includes("register_guardian_rider_with_details")
+          || errorMessage.includes("register_guardian_rider_with_nickname"))
+        ? "Migrasi pendaftaran Rider terbaru belum tersedia di Supabase. Terapkan migrasi terbaru, lalu coba lagi."
         : errorMessage);
     } finally {
       setSaving(false);
@@ -252,7 +263,12 @@ export function GuardianRiderRegistration({
                 <span>Profil anak</span>
                 <select
                   className="min-h-11 w-full rounded-xl border border-input bg-background px-3"
-                  onChange={(event) => setSelectedChildId(event.target.value)}
+                  onChange={(event) => {
+                    const childId = event.target.value;
+                    const child = availableChildren.find((item) => item.id === childId);
+                    setSelectedChildId(childId);
+                    setGender(child?.gender === "male" || child?.gender === "female" ? child.gender : "");
+                  }}
                   value={selectedChildId}
                 >
                   <option value="">Buat profil anak baru</option>
@@ -294,21 +310,22 @@ export function GuardianRiderRegistration({
                     value={birthDate}
                   />
                 </label>
-                <label className="space-y-1.5 text-sm font-medium">
-                  <span>Jenis kelamin</span>
-                  <select
-                    className="min-h-11 w-full rounded-xl border border-input bg-background px-3"
-                    onChange={(event) => setGender(event.target.value)}
-                    value={gender}
-                  >
-                    <option value="undisclosed">Tidak disebutkan</option>
-                    <option value="male">Laki-laki</option>
-                    <option value="female">Perempuan</option>
-                    <option value="other">Lainnya</option>
-                  </select>
-                </label>
               </div>
             )}
+
+            <label className="block space-y-1.5 text-sm font-medium">
+              <span>Jenis kelamin</span>
+              <select
+                className="min-h-11 w-full rounded-xl border border-input bg-background px-3"
+                onChange={(event) => setGender(event.target.value)}
+                required
+                value={gender}
+              >
+                <option value="">Pilih jenis kelamin</option>
+                <option value="male">Laki-laki</option>
+                <option value="female">Perempuan</option>
+              </select>
+            </label>
 
             <label className="block space-y-1.5 text-sm font-medium">
               <span>Panggilan Rider <span className="font-normal text-muted-foreground">(opsional)</span></span>
@@ -320,6 +337,31 @@ export function GuardianRiderRegistration({
                 placeholder="Contoh: Bima"
                 value={nickname}
               />
+            </label>
+
+            <label className="block space-y-1.5 text-sm font-medium">
+              <span>Catatan medis / alergi <span className="font-normal text-muted-foreground">(opsional)</span></span>
+              <textarea
+                className="min-h-20 w-full rounded-xl border border-input bg-background px-3 py-2.5 text-sm"
+                maxLength={500}
+                onChange={(event) => setMedicalNotes(event.target.value)}
+                placeholder="Contoh: alergi atau kondisi yang perlu diketahui"
+                value={medicalNotes}
+              />
+            </label>
+
+            <label className="block space-y-1.5 text-sm font-medium">
+              <span>Kontak darurat (nomor wali)</span>
+              <input
+                autoComplete="tel"
+                className="min-h-11 w-full rounded-xl border border-input bg-muted px-3"
+                readOnly
+                type="tel"
+                value={guardianPhone}
+              />
+              <span className="block text-xs font-normal text-muted-foreground">
+                Otomatis memakai nomor WhatsApp akun wali.
+              </span>
             </label>
 
             <label className="block space-y-1.5 text-sm font-medium">

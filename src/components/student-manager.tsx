@@ -32,6 +32,7 @@ export type StudentRecord = {
 export type ParentOption = {
   id: string;
   name: string;
+  phone?: string | null;
 };
 
 export type GuardianLink = ParentOption & {
@@ -67,11 +68,9 @@ type StudentFormProps = {
 };
 
 const GENDER_OPTIONS = [
-  { value: "", label: "Belum diisi" },
+  { value: "", label: "Pilih jenis kelamin" },
   { value: "male", label: "Laki-laki" },
   { value: "female", label: "Perempuan" },
-  { value: "other", label: "Lainnya" },
-  { value: "undisclosed", label: "Tidak disebutkan" },
 ] as const;
 
 function formatGenderLabel(gender: string | null): string | null {
@@ -198,16 +197,28 @@ function StudentForm({
   onCancel,
   onSaved,
 }: StudentFormProps) {
+  const studentGuardianIds = student?.guardians.map((guardian) => guardian.id) ?? [];
+  const initialParentUserIds = student
+    ? [...new Set([
+      ...(student.parent_user_id && studentGuardianIds.includes(student.parent_user_id) ? [student.parent_user_id] : []),
+      ...studentGuardianIds,
+    ])]
+    : [];
+  const initialPrimaryGuardianPhone = parents.find((parent) => parent.id === initialParentUserIds[0])?.phone ?? "";
   const [name, setName] = useState(student?.name ?? "");
   const [nickname, setNickname] = useState(student?.nickname ?? "");
   const [birthDate, setBirthDate] = useState(student?.birth_date ?? "");
-  const [gender, setGender] = useState(student?.gender ?? "");
+  const [gender, setGender] = useState(
+    student?.gender === "male" || student?.gender === "female" ? student.gender : "",
+  );
   const [currentLevelId, setCurrentLevelId] = useState(student?.current_level_id ?? "");
   const [plateNumber, setPlateNumber] = useState(student?.plate_number ?? "");
   const [emergencyName, setEmergencyName] = useState(student?.emergency_contact_name ?? "");
-  const [emergencyPhone, setEmergencyPhone] = useState(student?.emergency_contact_phone ?? "");
+  const [emergencyPhone, setEmergencyPhone] = useState(
+    student?.emergency_contact_phone || initialPrimaryGuardianPhone,
+  );
   const [medicalNotes, setMedicalNotes] = useState(student?.medical_notes ?? "");
-  const [parentUserIds, setParentUserIds] = useState(student?.guardians.map((guardian) => guardian.id) ?? []);
+  const [parentUserIds, setParentUserIds] = useState(initialParentUserIds);
   const [inviteParent, setInviteParent] = useState(false);
   const [parentName, setParentName] = useState("");
   const [parentEmail, setParentEmail] = useState("");
@@ -221,6 +232,7 @@ function StudentForm({
   const [whatsappShareUrl, setWhatsappShareUrl] = useState<string | null>(null);
   const isEditing = Boolean(student);
   const todayIso = new Date().toISOString().split("T")[0];
+  const primaryGuardianPhone = parents.find((parent) => parent.id === parentUserIds[0])?.phone?.trim() ?? "";
 
   useEffect(() => {
     return () => {
@@ -277,6 +289,11 @@ function StudentForm({
     setErrorMessage("");
     setSuccessMessage("");
     setWhatsappShareUrl(null);
+    if (gender !== "male" && gender !== "female") {
+      setErrorMessage("Pilih jenis kelamin Rider.");
+      notifyActionFeedback({ kind: "error", message: "Pilih jenis kelamin Rider." });
+      return;
+    }
     if (emergencyPhone.trim() && emergencyPhone.replace(/\D/g, "").length < 8) {
       setErrorMessage("Nomor kontak darurat minimal berisi 8 digit angka.");
       notifyActionFeedback({ kind: "error", message: "Nomor kontak darurat minimal berisi 8 digit angka." });
@@ -289,11 +306,13 @@ function StudentForm({
       name: name.trim(),
       nickname: nickname.trim() || null,
       birth_date: birthDate || null,
-      gender: gender || null,
+      gender,
       current_level_id: currentLevelId || null,
       plate_number: plateNumber.trim() || null,
       emergency_contact_name: emergencyName.trim() || null,
-      emergency_contact_phone: emergencyPhone.trim() || null,
+      emergency_contact_phone: student?.emergency_contact_phone
+        ? emergencyPhone.trim() || null
+        : primaryGuardianPhone || emergencyPhone.trim() || null,
       medical_notes: medicalNotes.trim() || null,
     };
 
@@ -486,11 +505,12 @@ function StudentForm({
         </label>
 
         <label className="block space-y-2 text-sm font-medium">
-          Jenis kelamin <span className="font-normal text-muted-foreground">(opsional)</span>
+          Jenis kelamin
           <select
             className="h-11 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
             disabled={!canWrite || isSubmitting}
             onChange={(event) => setGender(event.target.value)}
+            required
             value={gender}
           >
             {GENDER_OPTIONS.map((option) => (
@@ -555,9 +575,17 @@ function StudentForm({
               maxLength={32}
               onChange={(event) => setEmergencyPhone(event.target.value)}
               placeholder="Contoh: 081234567890"
+              readOnly={Boolean(primaryGuardianPhone) && !student?.emergency_contact_phone}
               type="tel"
               value={emergencyPhone}
             />
+            <span className="block text-xs font-normal text-muted-foreground">
+              {student?.emergency_contact_phone
+                ? "Nomor tersimpan tetap dapat diubah."
+                : primaryGuardianPhone
+                  ? "Diambil otomatis dari nomor wali utama."
+                  : "Pilih wali yang sudah terdaftar untuk mengisi otomatis."}
+            </span>
           </label>
           <label className="block space-y-2 text-sm font-medium sm:col-span-2">
             Catatan medis / alergi
@@ -585,9 +613,15 @@ function StudentForm({
                     checked={parentUserIds.includes(parent.id)}
                     className="size-4 accent-primary"
                     disabled={!canWrite || isSubmitting}
-                    onChange={(event) => setParentUserIds((current) => event.target.checked
-                      ? [...current, parent.id]
-                      : current.filter((id) => id !== parent.id))}
+                    onChange={(event) => {
+                      const nextParentUserIds = event.target.checked
+                        ? [...parentUserIds, parent.id]
+                        : parentUserIds.filter((id) => id !== parent.id);
+                      setParentUserIds(nextParentUserIds);
+                      if (!student?.emergency_contact_phone) {
+                        setEmergencyPhone(parents.find((option) => option.id === nextParentUserIds[0])?.phone ?? "");
+                      }
+                    }}
                     type="checkbox"
                   />
                   <span>{parent.name}</span>

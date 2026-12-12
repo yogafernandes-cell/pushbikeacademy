@@ -119,7 +119,7 @@ async function StudentsContent({
   const { data: parentProfiles } = parentIds.length > 0
     ? await supabase
       .from("profiles")
-      .select("id, full_name")
+      .select("id, full_name, phone")
       .in("id", parentIds)
       .order("full_name")
     : { data: [] };
@@ -127,6 +127,7 @@ async function StudentsContent({
   const parentOptions: ParentOption[] = (parentProfiles ?? []).map((profile) => ({
     id: profile.id,
     name: profile.full_name || "Orang tua",
+    phone: profile.phone,
   }));
 
   const studentIds = rawStudents.map((row) => String(row.id)).filter(Boolean);

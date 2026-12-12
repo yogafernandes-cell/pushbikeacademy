@@ -146,6 +146,7 @@ async function CommunityRegisterContent({
           childProfiles={childProfiles}
           communityId={community.id}
           communityName={community.name}
+          guardianPhone={profile?.phone ?? ""}
           riders={riderRows ?? []}
           userId={userId}
         />
