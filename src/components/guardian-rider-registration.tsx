@@ -72,8 +72,18 @@ export function GuardianRiderRegistration({
   riders: CommunityRider[];
   userId: string;
 }) {
-  const [open, setOpen] = useState(canSelfRegister && riders.length === 0 && openClasses.length > 0);
+  const [open, setOpen] = useState(false);
   const [isTrial, setIsTrial] = useState(false);
+  const hasAutoOpened = useRef(false);
+
+  useEffect(() => {
+    if (hasAutoOpened.current) return;
+    const shouldOpen = canSelfRegister && riders.length === 0 && openClasses.length > 0;
+    if (shouldOpen) {
+      setOpen(true);
+    }
+    hasAutoOpened.current = true;
+  }, [canSelfRegister, riders.length, openClasses.length]);
   const [selectedClassId, setSelectedClassId] = useState(openClasses[0]?.id ?? "");
   const [selectedChildId, setSelectedChildId] = useState("");
   const [fullName, setFullName] = useState("");
