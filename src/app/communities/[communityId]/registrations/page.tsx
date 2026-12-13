@@ -41,7 +41,7 @@ async function CommunityRegistrationsContent({
   const { data: regRows, error: regError } = await supabase
     .from("registrations")
     .select(
-      "id, registration_type, status, payment_proof_path, rejected_reason, created_at, classes(name), children(full_name), profiles!registrations_registered_by_fkey(full_name, phone)"
+      "id, registration_type, status, payment_proof_path, rejected_reason, created_at, classes(name), children(full_name)"
     )
     .eq("community_id", communityId)
     .order("created_at", { ascending: false });
@@ -49,12 +49,11 @@ async function CommunityRegistrationsContent({
   const registrations: AdminRegistrationItem[] = (regRows ?? []).map((row) => {
     const cls = Array.isArray(row.classes) ? row.classes[0] : row.classes;
     const ch = Array.isArray(row.children) ? row.children[0] : row.children;
-    const prof = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
     return {
       id: row.id,
       child_name: ch?.full_name ?? "Anak",
-      parent_name: prof?.full_name ?? "Wali",
-      parent_phone: prof?.phone ?? "",
+      parent_name: "Wali",
+      parent_phone: "",
       class_name: cls?.name ?? "Kelas",
       registration_type: (row.registration_type as "regular" | "trial") ?? "regular",
       status: row.status,
