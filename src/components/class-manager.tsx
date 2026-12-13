@@ -48,17 +48,19 @@ type ClassFormProps = {
   communityId: string;
   coaches: CoachOption[];
   canWrite: boolean;
+  classRecord?: ClassRecord | null;
   onCreated: () => void;
 };
 
-function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps) {
-  const [name, setName] = useState("");
-  const [schedule, setSchedule] = useState("");
-  const [location, setLocation] = useState("");
-  const [capacity, setCapacity] = useState("");
-  const [registrationFee, setRegistrationFee] = useState("0");
-  const [registrationOpen, setRegistrationOpen] = useState(true);
-  const [coachUserId, setCoachUserId] = useState("");
+function ClassForm({ communityId, coaches, canWrite, classRecord, onCreated }: ClassFormProps) {
+  const isEditMode = !!classRecord;
+  const [name, setName] = useState(classRecord?.name ?? "");
+  const [schedule, setSchedule] = useState(classRecord?.schedule ?? "");
+  const [location, setLocation] = useState(classRecord?.location ?? "");
+  const [capacity, setCapacity] = useState(classRecord?.capacity?.toString() ?? "");
+  const [registrationFee, setRegistrationFee] = useState(classRecord?.registration_fee?.toString() ?? "0");
+  const [registrationOpen, setRegistrationOpen] = useState(classRecord?.registration_open ?? true);
+  const [coachUserId, setCoachUserId] = useState(classRecord?.coach_user_id ?? "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -68,33 +70,58 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
     setIsSubmitting(true);
 
     try {
-      const { error } = await createClient()
-        .from("classes")
-        .insert({
-          community_id: communityId,
-          name: name.trim(),
-          schedule: schedule.trim() || null,
-          location: location.trim() || null,
-          capacity: capacity ? Number(capacity) : null,
-          registration_fee: registrationFee ? Number(registrationFee) : 0,
-          registration_open: registrationOpen,
-          coach_user_id: coachUserId || null,
-        });
+      if (isEditMode && classRecord) {
+        const { error } = await createClient()
+          .from("classes")
+          .update({
+            name: name.trim(),
+            schedule: schedule.trim() || null,
+            location: location.trim() || null,
+            capacity: capacity ? Number(capacity) : null,
+            registration_fee: registrationFee ? Number(registrationFee) : 0,
+            registration_open: registrationOpen,
+            coach_user_id: coachUserId || null,
+          })
+          .eq("id", classRecord.id)
+          .eq("community_id", communityId);
 
-      if (error) {
-        setErrorMessage("Kelas belum berhasil dibuat. Periksa kembali data kelas dan coach.");
-        notifyActionFeedback({ kind: "error", message: "Kelas belum berhasil dibuat. Periksa kembali data kelas dan coach." });
-        return;
+        if (error) {
+          setErrorMessage("Kelas belum berhasil diubah. Periksa kembali data kelas dan coach.");
+          notifyActionFeedback({ kind: "error", message: "Kelas belum berhasil diubah. Periksa kembali data kelas dan coach." });
+          return;
+        }
+
+        notifyActionFeedback({ kind: "success", message: "Kelas berhasil diubah." });
+      } else {
+        const { error } = await createClient()
+          .from("classes")
+          .insert({
+            community_id: communityId,
+            name: name.trim(),
+            schedule: schedule.trim() || null,
+            location: location.trim() || null,
+            capacity: capacity ? Number(capacity) : null,
+            registration_fee: registrationFee ? Number(registrationFee) : 0,
+            registration_open: registrationOpen,
+            coach_user_id: coachUserId || null,
+          });
+
+        if (error) {
+          setErrorMessage("Kelas belum berhasil dibuat. Periksa kembali data kelas dan coach.");
+          notifyActionFeedback({ kind: "error", message: "Kelas belum berhasil dibuat. Periksa kembali data kelas dan coach." });
+          return;
+        }
+
+        setName("");
+        setSchedule("");
+        setLocation("");
+        setCapacity("");
+        setRegistrationFee("0");
+        setRegistrationOpen(true);
+        setCoachUserId("");
+        notifyActionFeedback({ kind: "success", message: "Kelas berhasil dibuat." });
       }
 
-      setName("");
-      setSchedule("");
-      setLocation("");
-      setCapacity("");
-      setRegistrationFee("0");
-      setRegistrationOpen(true);
-      setCoachUserId("");
-      notifyActionFeedback({ kind: "success", message: "Kelas berhasil dibuat." });
       onCreated();
     } catch {
       setErrorMessage("Koneksi belum siap. Periksa pengaturan Supabase, lalu coba lagi.");
@@ -106,7 +133,7 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
 
   return (
     <form className="rounded-2xl border border-border bg-card p-5 sm:p-6" onSubmit={handleSubmit}>
-      <h2 className="font-semibold">Buat kelas</h2>
+      <h2 className="font-semibold">{isEditMode ? "Ubah kelas" : "Buat kelas"}</h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="block space-y-2 text-sm font-medium">
           Nama kelas
@@ -212,7 +239,7 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
         disabled={!canWrite || isSubmitting || coaches.length === 0}
         type="submit"
       >
-        {isSubmitting ? "Menyimpan…" : "Buat kelas"}
+        {isSubmitting ? "Menyimpan…" : isEditMode ? "Simpan perubahan" : "Buat kelas"}
       </button>
     </form>
   );
@@ -322,6 +349,8 @@ export function ClassManager({
 }: ClassManagerProps) {
   const router = useRouter();
   const [createOpen, setCreateOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editingClass, setEditingClass] = useState<ClassRecord | null>(null);
   const [showInactive, setShowInactive] = useState(false);
   const [classActionId, setClassActionId] = useState<string | null>(null);
   const [classActionError, setClassActionError] = useState<string | null>(null);
@@ -362,6 +391,15 @@ export function ClassManager({
               coaches={coaches}
               communityId={communityId}
               onCreated={() => { setCreateOpen(false); router.refresh(); }}
+            />
+          </FormModal>
+          <FormModal open={editOpen} onClose={() => { setEditOpen(false); setEditingClass(null); }} title="Ubah kelas" description="Ubah nama, coach, jadwal, lokasi, kapasitas, dan pengaturan pendaftaran kelas.">
+            <ClassForm
+              canWrite={canWrite}
+              coaches={coaches}
+              communityId={communityId}
+              classRecord={editingClass ?? undefined}
+              onCreated={() => { setEditOpen(false); setEditingClass(null); router.refresh(); }}
             />
           </FormModal>
         </>
@@ -407,14 +445,27 @@ export function ClassManager({
                     </div>
                   </div>
                   {canWrite && (
-                    <button
-                      className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm"
-                      disabled={classActionId === classRecord.id}
-                      onClick={() => void setClassActive(classRecord, !classRecord.is_active)}
-                      type="button"
-                    >
-                      {classActionId === classRecord.id ? "Menyimpan…" : classRecord.is_active ? "Nonaktifkan" : "Aktifkan kembali"}
-                    </button>
+                    <>
+                      <button
+                        className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted disabled:opacity-50 pba-uiverse-btn pba-uiverse-btn-sm"
+                        disabled={classActionId === classRecord.id}
+                        onClick={() => void setClassActive(classRecord, !classRecord.is_active)}
+                        type="button"
+                      >
+                        {classActionId === classRecord.id ? "Menyimpan…" : classRecord.is_active ? "Nonaktifkan" : "Aktifkan kembali"}
+                      </button>
+                      <button
+                        className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm"
+                        disabled={classActionId === classRecord.id}
+                        onClick={() => {
+                          setEditingClass(classRecord);
+                          setEditOpen(true);
+                        }}
+                        type="button"
+                      >
+                        Ubah
+                      </button>
+                    </>
                   )}
                 </div>
                 <ClassRoster
