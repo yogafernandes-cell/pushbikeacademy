@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { FormModal } from "@/components/form-modal";
+import { RupiahInput } from "@/components/rupiah-input";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
 
 export type CoachOption = {
@@ -53,6 +54,8 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
   const [schedule, setSchedule] = useState("");
   const [location, setLocation] = useState("");
   const [capacity, setCapacity] = useState("");
+  const [registrationFee, setRegistrationFee] = useState("0");
+  const [registrationOpen, setRegistrationOpen] = useState(true);
   const [coachUserId, setCoachUserId] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -71,6 +74,8 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
           schedule: schedule.trim() || null,
           location: location.trim() || null,
           capacity: capacity ? Number(capacity) : null,
+          registration_fee: registrationFee ? Number(registrationFee) : 0,
+          registration_open: registrationOpen,
           coach_user_id: coachUserId || null,
         });
 
@@ -84,6 +89,8 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
       setSchedule("");
       setLocation("");
       setCapacity("");
+      setRegistrationFee("0");
+      setRegistrationOpen(true);
       setCoachUserId("");
       notifyActionFeedback({ kind: "success", message: "Kelas berhasil dibuat." });
       onCreated();
@@ -151,7 +158,7 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
           />
         </label>
 
-        <label className="block space-y-2 text-sm font-medium sm:col-span-2">
+        <label className="block space-y-2 text-sm font-medium">
           Kapasitas <span className="font-normal text-muted-foreground">(opsional)</span>
           <input
             className="h-11 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
@@ -162,6 +169,28 @@ function ClassForm({ communityId, coaches, canWrite, onCreated }: ClassFormProps
             type="number"
             value={capacity}
           />
+        </label>
+
+        <label className="block space-y-2 text-sm font-medium">
+          Biaya pendaftaran Member (Rp)
+          <RupiahInput
+            className="h-11 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+            disabled={!canWrite || isSubmitting}
+            onValueChange={setRegistrationFee}
+            value={registrationFee}
+          />
+          <span className="block text-xs font-normal text-muted-foreground">Isi 0 jika gratis, atau nominal biaya pendaftaran reguler.</span>
+        </label>
+
+        <label className="flex items-center gap-2.5 text-sm font-medium sm:col-span-2">
+          <input
+            checked={registrationOpen}
+            className="size-4 rounded border-input"
+            disabled={!canWrite || isSubmitting}
+            onChange={(event) => setRegistrationOpen(event.target.checked)}
+            type="checkbox"
+          />
+          <span>Buka pendaftaran mandiri (tampilkan kelas ini di formulir pendaftaran wali)</span>
         </label>
       </div>
 
