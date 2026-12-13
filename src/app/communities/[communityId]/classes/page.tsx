@@ -37,7 +37,7 @@ async function ClassesContent({
   ] = await Promise.all([
     supabase
       .from("classes")
-      .select("id, name, schedule, location, capacity, coach_user_id, is_active")
+      .select("id, name, schedule, location, capacity, coach_user_id, is_active, registration_fee, registration_open")
       .eq("community_id", communityId)
       .order("name"),
     supabase

@@ -26,6 +26,8 @@ export type ClassRecord = {
   capacity: number | null;
   coach_user_id: string | null;
   is_active: boolean;
+  registration_fee: number;
+  registration_open: boolean;
 };
 
 export type EnrollmentRecord = {
@@ -396,6 +398,12 @@ export function ClassManager({
                       {classRecord.schedule && <span>{classRecord.schedule}</span>}
                       {classRecord.location && <span>{classRecord.location}</span>}
                       {classRecord.capacity && <span>Kapasitas {classRecord.capacity}</span>}
+                      {classRecord.registration_fee && classRecord.registration_fee > 0 && (
+                        <span>Biaya pendaftaran Rp {classRecord.registration_fee}</span>
+                      )}
+                      {!classRecord.registration_open && (
+                        <span>Pendaftaran tertutup</span>
+                      )}
                     </div>
                   </div>
                   {canWrite && (
