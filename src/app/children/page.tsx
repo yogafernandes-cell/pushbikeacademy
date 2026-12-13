@@ -13,6 +13,7 @@ import {
   type ParentRegistrationItem,
 } from "@/components/children-manager";
 import { GuardianClinicHub } from "@/components/guardian-clinic-hub";
+import { GuardianRaceResults } from "@/components/guardian-race-results";
 
 export const metadata: Metadata = {
   title: "Profil Anak & Pendaftaran | Pushbike Academy Indonesia",
@@ -53,19 +54,24 @@ async function ChildrenContent({
     redirect("/login" + nextQuery);
   }
 
-  const [{ data: childrenRows }, { data: regRows }] = await Promise.all([
-    supabase
-      .from("children")
-      .select("id, full_name, birth_date, gender, child_health_info(emergency_contact_name, emergency_contact_phone, medical_notes)")
-      .eq("owner_user_id", userId)
-      .is("archived_at", null)
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("registrations")
-      .select("id, community_id, registration_type, status, payment_proof_path, rejected_reason, created_at, communities(name), classes(name, registration_fee), children(full_name)")
-      .eq("registered_by", userId)
-      .order("created_at", { ascending: false }),
-  ]);
+  const [{ data: childrenRows }, { data: regRows }, { data: parentCommunities }] =
+    await Promise.all([
+      supabase
+        .from("children")
+        .select("id, full_name, birth_date, gender, child_health_info(emergency_contact_name, emergency_contact_phone, medical_notes)")
+        .eq("owner_user_id", userId)
+        .is("archived_at", null)
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("registrations")
+        .select("id, community_id, registration_type, status, payment_proof_path, rejected_reason, created_at, communities(name), classes(name, registration_fee), children(full_name)")
+        .eq("registered_by", userId)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("student_guardians")
+        .select("student_id, students(community_id, communities(name))")
+        .eq("parent_user_id", userId),
+    ]);
 
   const initialChildren: ChildWithHealth[] = (childrenRows ?? []).map((row) => {
     const healthRaw = Array.isArray(row.child_health_info)
@@ -99,6 +105,21 @@ async function ChildrenContent({
     };
   });
 
+  const guardianChildren: { id: string; full_name: string }[] = (initialChildren ?? []).map((c) => ({
+    id: c.id,
+    full_name: c.full_name,
+  }));
+
+  const communityMap = new Map<string, string>();
+  (parentCommunities ?? []).forEach((pc) => {
+    const stu = Array.isArray(pc.students) ? pc.students[0] : pc.students;
+    const comm = Array.isArray(stu?.communities) ? stu.communities[0] : stu?.communities;
+    if (stu?.community_id && comm?.name) {
+      communityMap.set(stu.community_id, comm.name);
+    }
+  });
+  const guardianCommunityId = communityMap.keys().next().value ?? null;
+
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
       <div className="mx-auto max-w-4xl space-y-6">
@@ -126,6 +147,13 @@ async function ChildrenContent({
         <GuardianClinicHub
           childProfiles={initialChildren.map(({ id, full_name }) => ({ id, full_name }))}
         />
+        {guardianCommunityId && guardianChildren.length > 0 && (
+          <GuardianRaceResults
+            communityId={guardianCommunityId}
+            userId={userId}
+            childOptions={guardianChildren}
+          />
+        )}
       </div>
     </main>
   );
