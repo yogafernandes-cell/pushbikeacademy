@@ -565,19 +565,28 @@ export function GuardianRiderRegistration({
             </div>
 
             <label className="block space-y-1.5 text-sm font-medium">
-              <span>2. Pilih Kelas *</span>
+              <span>2. Pilih Kelas (bisa disesuaikan admin nanti) *</span>
               <select
                 className="min-h-11 w-full rounded-xl border border-input bg-background px-3"
                 onChange={(event) => setSelectedClassId(event.target.value)}
                 required
                 value={selectedClassId}
               >
-                {openClasses.map((cls) => (
-                  <option key={cls.id} value={cls.id}>
-                    {cls.name}{cls.schedule ? ` — ${cls.schedule}` : ""}
-                  </option>
-                ))}
+                {openClasses.map((cls) => {
+                  const ageText =
+                    cls.min_age !== null || cls.max_age !== null
+                      ? ` (${cls.min_age ?? 0}–${cls.max_age ?? "∞"} thn)`
+                      : "";
+                  return (
+                    <option key={cls.id} value={cls.id}>
+                      {cls.name}{ageText}{cls.schedule ? ` — ${cls.schedule}` : ""}
+                    </option>
+                  );
+                })}
               </select>
+              <span className="block text-xs font-normal text-muted-foreground">
+                Belum yakin kelas anak? Pilih saja yang paling sesuai usia atau jadwal — admin dan coach dapat menyesuaikan kelasnya nanti.
+              </span>
               {selectedClass && (
                 <div className="mt-2 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
                   <p>Lokasi: {selectedClass.location || "Belum ditentukan"}</p>
@@ -639,6 +648,16 @@ export function GuardianRiderRegistration({
                     onChange={(event) => setFullName(event.target.value)}
                     required
                     value={fullName}
+                  />
+                </label>
+                <label className="space-y-1.5 text-sm font-medium sm:col-span-2">
+                  <span>Nama panggilan (opsional)</span>
+                  <input
+                    className="min-h-11 w-full rounded-xl border border-input bg-background px-3"
+                    maxLength={60}
+                    onChange={(event) => setNickname(event.target.value)}
+                    placeholder="Contoh: Bima"
+                    value={nickname}
                   />
                 </label>
                 <label className="space-y-1.5 text-sm font-medium">
