@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { consumePendingAuthNext } from "@/lib/auth/pending-next";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 
 export default function AuthCallbackPage() {
@@ -16,7 +17,9 @@ export default function AuthCallbackPage() {
 
     async function completeSignIn() {
       const url = new URL(window.location.href);
-      const nextPath = getSafeNextPath(url.searchParams.get("next"));
+      const queryNext = url.searchParams.get("next");
+      const pendingNext = consumePendingAuthNext();
+      const nextPath = getSafeNextPath(queryNext ?? pendingNext);
       const supabase = createClient();
       let authenticated = false;
       const flow = url.searchParams.get("flow");

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { savePendingAuthNext } from "@/lib/auth/pending-next";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 
 export function GoogleAuthButton({ nextPath, mode }: { nextPath: string; mode: "login" | "register" }) {
@@ -14,8 +15,10 @@ export function GoogleAuthButton({ nextPath, mode }: { nextPath: string; mode: "
     setErrorMessage("");
 
     try {
+      const safeNext = getSafeNextPath(nextPath);
+      savePendingAuthNext(safeNext);
       const callback = new URL("/auth/callback", window.location.origin);
-      callback.searchParams.set("next", getSafeNextPath(nextPath));
+      callback.searchParams.set("next", safeNext);
       callback.searchParams.set("flow", "google");
       const { error } = await createClient().auth.signInWithOAuth({
         provider: "google",

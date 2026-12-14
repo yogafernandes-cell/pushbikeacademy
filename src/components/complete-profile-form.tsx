@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { clearPendingAuthNext, consumePendingAuthNext } from "@/lib/auth/pending-next";
 import { getSafeNextPath } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/client";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
@@ -50,7 +51,10 @@ export function CompleteProfileForm({ initialName, initialPhone, nextPath, userI
       return;
     }
 
-    window.location.replace(getSafeNextPath(nextPath));
+    const safeNext = getSafeNextPath(nextPath);
+    const pendingNext = safeNext === "/dashboard" ? consumePendingAuthNext() : null;
+    clearPendingAuthNext();
+    window.location.replace(pendingNext ?? safeNext);
   }
 
   return (
