@@ -36,6 +36,7 @@ export function CommunitySettingsForm({
   logoUrl,
   contactPhone,
   trainingLocation,
+  paymentInfo,
   instagramUrl,
   leadCoachName,
   activeRidersCount,
@@ -52,6 +53,7 @@ export function CommunitySettingsForm({
   logoUrl: string;
   contactPhone: string;
   trainingLocation: string;
+  paymentInfo: string;
   instagramUrl: string;
   leadCoachName: string | null;
   activeRidersCount: number;
@@ -409,6 +411,17 @@ export function CommunitySettingsForm({
           <label className="block space-y-2 text-sm font-medium">
             Lokasi latihan
             <input autoComplete="street-address" className={inputClass} disabled={!canWrite || isSaving} maxLength={200} name="trainingLocation" defaultValue={trainingLocation} />
+          </label>
+          <label className="block space-y-2 text-sm font-medium">
+            Info rekening / pembayaran pendaftaran <span className="font-normal text-muted-foreground">(opsional)</span>
+            <textarea
+              className="min-h-20 w-full rounded-xl border border-input bg-background p-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
+              disabled={!canWrite || isSaving}
+              maxLength={500}
+              name="paymentInfo"
+              placeholder="Contoh: Bank BCA 1234567890 a.n. Pushbike Club"
+              defaultValue={paymentInfo}
+            />
           </label>
           <label className="block space-y-2 text-sm font-medium">
             Instagram komunitas (opsional)

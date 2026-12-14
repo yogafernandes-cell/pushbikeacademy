@@ -50,6 +50,7 @@ async function CommunitySettingsContent({ params }: { params: Promise<{ communit
 
   const availableRoles = [...new Set((myMemberships ?? []).map((m) => m.role))];
   const trainingLocation = typeof settings.training_location === "string" ? settings.training_location : "";
+  const paymentInfo = typeof settings.payment_info === "string" ? settings.payment_info : "";
   const monthlyFeeIdr = typeof settings.monthly_fee_idr === "number" && Number.isFinite(settings.monthly_fee_idr)
     ? settings.monthly_fee_idr
     : 150000;
@@ -85,6 +86,7 @@ async function CommunitySettingsContent({ params }: { params: Promise<{ communit
           logoUrl={data?.logo_url ?? ""}
           monthlyFeeIdr={monthlyFeeIdr}
           name={data?.name ?? community.name}
+          paymentInfo={paymentInfo}
           serverProjectRef={serverProjectRef}
           trainingLocation={trainingLocation}
         />

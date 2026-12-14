@@ -30,9 +30,10 @@ export async function saveCommunitySettings(
   const logoUrl = String(formData.get("logoUrl") ?? "").trim();
   const contactPhone = String(formData.get("contactPhone") ?? "").trim();
   const trainingLocation = String(formData.get("trainingLocation") ?? "").trim();
+  const paymentInfo = String(formData.get("paymentInfo") ?? "").trim();
   const rawInstagramUrl = String(formData.get("instagramUrl") ?? "").trim();
 
-  if (!isUuid(communityId) || name.length < 1 || name.length > 100 || logoUrl.length > 500 || contactPhone.length > 40 || trainingLocation.length > 200 || rawInstagramUrl.length > 250) {
+  if (!isUuid(communityId) || name.length < 1 || name.length > 100 || logoUrl.length > 500 || contactPhone.length > 40 || trainingLocation.length > 200 || paymentInfo.length > 500 || rawInstagramUrl.length > 250) {
     return { ok: false, message: "Periksa nama, nomor WhatsApp, lokasi, dan tautan Instagram." };
   }
   if (logoUrl && !isHttpUrl(logoUrl)) return { ok: false, message: "URL logo harus memakai alamat http atau https yang valid." };
@@ -66,6 +67,7 @@ export async function saveCommunitySettings(
         ...currentSettings,
         contact_phone: contactPhone || null,
         training_location: trainingLocation || null,
+        payment_info: paymentInfo || null,
         instagram_url: instagramUrl || null,
       },
     })

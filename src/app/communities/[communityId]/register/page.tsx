@@ -108,6 +108,7 @@ async function CommunityRegisterContent({
     { data: riderRows, error: ridersError },
     { data: openClassRows },
     { data: registrationRows },
+    { data: paymentInfo },
   ] = await Promise.all([
     supabase.rpc("get_public_registration_riders", {
       p_community_id: community.id,
@@ -121,6 +122,9 @@ async function CommunityRegisterContent({
       .eq("community_id", community.id)
       .eq("registered_by", userId)
       .order("created_at", { ascending: false }),
+    supabase.rpc("get_public_community_payment_info", {
+      p_community_id: community.id,
+    }),
   ]);
   if (ridersError) {
     return (
@@ -199,6 +203,7 @@ async function CommunityRegisterContent({
           communityId={community.id}
           communityName={community.name}
           openClasses={openClasses}
+          paymentInfo={typeof paymentInfo === "string" ? paymentInfo : null}
           registrations={registrations}
           riders={riderRows ?? []}
           userId={userId}

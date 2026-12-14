@@ -86,6 +86,7 @@ export function GuardianRiderRegistration({
   canSelfRegister,
   childProfiles,
   openClasses,
+  paymentInfo = null,
   registrations = [],
   riders,
   userId,
@@ -95,6 +96,7 @@ export function GuardianRiderRegistration({
   canSelfRegister: boolean;
   childProfiles: ChildProfile[];
   openClasses: OpenClassOption[];
+  paymentInfo?: string | null;
   registrations?: GuardianCommunityRegistration[];
   riders: CommunityRider[];
   userId: string;
@@ -370,18 +372,32 @@ export function GuardianRiderRegistration({
             Pilih pendaftaran Member (Reguler) atau Free Trial, lalu pilih kelas yang tersedia.
           </p>
         </div>
-        {canSelfRegister && openClasses.length > 0 && (
-          <button
-            className="pba-uiverse-btn pba-uiverse-btn-sm"
-            onClick={() => {
-              resetForm();
-              setOpen(true);
-            }}
-            type="button"
-          >
-            {riders.length ? "Tambah Pendaftaran" : "Daftarkan Rider"}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {riders.some((r) => r.is_active) && (
+            <form action={selectWorkspace}>
+              <input name="mode" type="hidden" value="parent" />
+              <input name="communityId" type="hidden" value={communityId} />
+              <button
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#21452f] px-4 text-xs font-extrabold text-white transition hover:bg-[#2b5a3d] dark:bg-[#e76245] dark:hover:bg-[#d65337]"
+                type="submit"
+              >
+                Masuk ke dashboard wali
+              </button>
+            </form>
+          )}
+          {canSelfRegister && openClasses.length > 0 && (
+            <button
+              className="pba-uiverse-btn pba-uiverse-btn-sm"
+              onClick={() => {
+                resetForm();
+                setOpen(true);
+              }}
+              type="button"
+            >
+              {riders.length ? "Tambah Pendaftaran" : "Daftarkan Rider"}
+            </button>
+          )}
+        </div>
       </div>
 
       {canSelfRegister && openClasses.length === 0 && (
@@ -449,6 +465,11 @@ export function GuardianRiderRegistration({
                           Alasan ditolak: {reg.rejected_reason}
                         </p>
                       )}
+                      {canUploadProof && paymentInfo && (
+                        <p className="mt-1.5 whitespace-pre-line rounded-lg bg-muted/60 px-2.5 py-2 text-xs text-foreground">
+                          <span className="font-semibold">Info transfer:</span> {paymentInfo}
+                        </p>
+                      )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {canUploadProof && (
@@ -509,9 +530,16 @@ export function GuardianRiderRegistration({
                 Tanggal lahir: {new Date(`${confirmation.birthDate}T00:00:00`).toLocaleDateString("id-ID")}
               </p>
               {confirmation.needsPaymentProof && (
-                <p className="mt-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
-                  Biaya pendaftaran: Rp {confirmation.registrationFee.toLocaleString("id-ID")} · Menunggu unggah bukti pembayaran.
-                </p>
+                <div className="mt-2 space-y-1.5">
+                  <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                    Biaya pendaftaran: Rp {confirmation.registrationFee.toLocaleString("id-ID")} · Menunggu unggah bukti pembayaran.
+                  </p>
+                  {paymentInfo && (
+                    <p className="whitespace-pre-line rounded-lg bg-white/80 px-3 py-2 text-xs text-foreground dark:bg-black/20">
+                      <span className="font-semibold">Rekening / Info Transfer:</span>{"\n"}{paymentInfo}
+                    </p>
+                  )}
+                </div>
               )}
               <p className="mt-2 text-sm text-emerald-900 dark:text-emerald-100">
                 {confirmation.needsPaymentProof
