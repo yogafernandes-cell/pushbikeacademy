@@ -17,6 +17,7 @@ import {
   Megaphone,
   MoreHorizontal,
   Settings,
+  UsersRound,
 } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { InlineLoader } from "@/components/page-loader";
@@ -34,6 +35,7 @@ const settingsMenuItems = [
   { href: "/platform/announcements", label: "Pengumuman", icon: Megaphone },
   { href: "/platform/exercises", label: "Bank latihan", icon: ClipboardList },
   { href: "/platform/templates", label: "Template kurikulum", icon: BookOpen },
+  { href: "/platform/guardians", label: "Wali & Rider", icon: UsersRound },
   { href: "/platform/audit-logs", label: "Log audit", icon: MoreHorizontal },
   { href: "/dashboard?stay=1", label: "Komunitas saya", icon: Bike },
 ] as const;

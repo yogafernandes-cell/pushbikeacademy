@@ -133,10 +133,7 @@ export function GuardianRiderRegistration({
   } | null>(null);
   const router = useRouter();
 
-  const availableChildren = useMemo(() => {
-    const linkedChildIds = new Set(riders.map((rider) => rider.child_id).filter((childId): childId is string => Boolean(childId)));
-    return childProfiles.filter((child) => !linkedChildIds.has(child.id));
-  }, [childProfiles, riders]);
+  const availableChildren = childProfiles;
   const selectedChild = availableChildren.find((child) => child.id === selectedChildId);
   const selectedClass = openClasses.find((c) => c.id === selectedClassId);
   const selectedClassGuide = selectedClass ? getClassLevelGuide(selectedClass.name) : null;
