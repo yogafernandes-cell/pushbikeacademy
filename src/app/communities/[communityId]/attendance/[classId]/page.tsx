@@ -140,6 +140,7 @@ async function ClassAttendanceContent({ params, searchParams }: PageProps) {
         {studentErrors || attendanceError ? (
           <p className="mt-6 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
             Data absensi belum dapat dimuat. Coba muat ulang halaman.
+            {(studentErrors || attendanceError)?.message ? ` (${(studentErrors || attendanceError)?.message})` : ""}
           </p>
         ) : (
           <>
