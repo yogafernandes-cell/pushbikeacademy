@@ -38,13 +38,23 @@ async function CommunityRegistrationsContent({
   const { supabase, community, userId, canWrite } = await requireCommunityAdmin(communityId);
   const isOwner = await isCommunityOwner(supabase, communityId, userId);
 
-  const { data: regRows, error: regError } = await supabase
-    .from("registrations")
-    .select(
-      "id, registration_type, status, payment_proof_path, rejected_reason, created_at, classes(name), children(full_name)"
-    )
-    .eq("community_id", communityId)
-    .order("created_at", { ascending: false });
+  const [{ data: regRows, error: regError }, { data: applicantRows }] = await Promise.all([
+    supabase
+      .from("registrations")
+      .select(
+        "id, registered_by, registration_type, status, payment_proof_path, rejected_reason, created_at, classes(name), children(full_name)"
+      )
+      .eq("community_id", communityId)
+      .order("created_at", { ascending: false }),
+    supabase.rpc("get_registration_applicant_profiles", {
+      p_community_id: communityId,
+    }),
+  ]);
+
+  const applicantById = new Map<string, { full_name: string | null; phone: string | null }>();
+  for (const row of (applicantRows ?? []) as { user_id: string; full_name: string | null; phone: string | null }[]) {
+    applicantById.set(row.user_id, { full_name: row.full_name, phone: row.phone });
+  }
 
   const proofPaths = (regRows ?? [])
     .map((row) => row.payment_proof_path)
@@ -64,11 +74,12 @@ async function CommunityRegistrationsContent({
   const registrations: AdminRegistrationItem[] = (regRows ?? []).map((row) => {
     const cls = Array.isArray(row.classes) ? row.classes[0] : row.classes;
     const ch = Array.isArray(row.children) ? row.children[0] : row.children;
+    const applicant = row.registered_by ? applicantById.get(row.registered_by) : undefined;
     return {
       id: row.id,
       child_name: ch?.full_name ?? "Anak",
-      parent_name: "Wali",
-      parent_phone: "",
+      parent_name: applicant?.full_name?.trim() || "Wali",
+      parent_phone: applicant?.phone?.trim() || "",
       class_name: cls?.name ?? "Kelas",
       registration_type: (row.registration_type as "regular" | "trial") ?? "regular",
       status: row.status,
