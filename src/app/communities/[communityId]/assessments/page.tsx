@@ -1,6 +1,6 @@
 import { PageLoader } from "@/components/page-loader";
 import type { Metadata } from "next";
-import Link from "next/link";
+
 import { Suspense } from "react";
 import { CommunityPageHeader } from "@/components/community-page-header";
 import { AssessmentManager, type AssessmentClass, type AssessmentIndicator } from "@/components/assessment-manager";

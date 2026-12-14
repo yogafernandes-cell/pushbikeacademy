@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState, type FormEvent, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
@@ -50,7 +51,7 @@ export function GuardianRaceResults({
 
   useEffect(() => {
     loadResults();
-  }, [communityId, selectedChildId]);
+  }, [communityId, selectedChildId, loadResults]);
 
   async function loadResults() {
     if (!selectedChildId) return;
@@ -400,7 +401,7 @@ export function GuardianRaceResults({
                         <div className="mt-3">
                           <label className="cursor-pointer block">
                             <img
-                              src=""
+                              src={r.photo_proof_path}
                               alt="Bukti foto"
                               className="rounded-lg border border-[#dcd8cf] max-w-xs max-h-40 object-cover cursor-pointer dark:border-[#28352e]"
                               loading="lazy"
