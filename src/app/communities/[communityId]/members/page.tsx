@@ -6,6 +6,7 @@ import { CommunityMemberLinkForm } from "@/components/community-member-link-form
 import { requireCommunityAdmin } from "@/lib/communities/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { CommunityPageHeader } from "@/components/community-page-header";
+import { CollapsibleGroup } from "@/components/collapsible-group";
 import { ShieldCheck, UserRound, UsersRound } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -113,11 +114,12 @@ async function CommunityMembersContent({ params }: { params: Promise<{ community
               { title: "Wali", description: "Akun orang tua yang ditautkan ke Rider. Atur tautannya dari menu Rider.", entries: guardians },
               { title: "Admin komunitas", description: "Pengelola yang memiliki akses administrasi komunitas.", entries: admins },
             ].map((group) => (
-              <section aria-label={group.title} className="rounded-2xl border border-[#eee7db] bg-white p-3.5 shadow-sm dark:border-border dark:bg-card sm:p-4" key={group.title}>
-                <div className="mb-3 flex items-start justify-between gap-3">
-                  <div><h2 className="text-base font-extrabold">{group.title}</h2><p className="mt-0.5 text-[11px] text-muted-foreground">{group.description}</p></div>
-                  <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold">{group.entries.length}</span>
-                </div>
+              <CollapsibleGroup
+                count={group.entries.length}
+                description={group.description}
+                key={group.title}
+                title={group.title}
+              >
                 {group.entries.length > 0 ? group.entries.map((member) => (
                   <MemberControls
                     canRevoke={member.userId !== userId && (member.role !== "admin" || adminCount > 1)}
@@ -128,7 +130,7 @@ async function CommunityMembersContent({ params }: { params: Promise<{ community
                     serviceKeyAvailable={Boolean(adminClient)}
                   />
                 )) : <p className="rounded-xl border border-dashed border-border bg-[#faf9f6] px-4 py-3 text-xs text-muted-foreground dark:bg-muted/30">Belum ada {group.title.toLowerCase()} terdaftar.</p>}
-              </section>
+              </CollapsibleGroup>
             ))}
           </section>
         )}
