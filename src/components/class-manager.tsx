@@ -352,6 +352,7 @@ export function ClassManager({
   const [editOpen, setEditOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassRecord | null>(null);
   const [showInactive, setShowInactive] = useState(false);
+  const [showClassList, setShowClassList] = useState(true);
   const [classActionId, setClassActionId] = useState<string | null>(null);
   const [classActionError, setClassActionError] = useState<string | null>(null);
   const coachNames = new Map(coaches.map((coach) => [coach.id, coach.name]));
@@ -412,15 +413,30 @@ export function ClassManager({
             <h2 className="text-lg font-semibold" id="class-list-heading">Kelompok kelas</h2>
             <p className="mt-1 text-sm text-muted-foreground">{activeClasses.length} kelompok aktif</p>
           </div>
-          {inactiveClasses.length > 0 && (
-            <button className="min-h-10 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setShowInactive((value) => !value)} type="button">
-              {showInactive ? "Sembunyikan kelompok nonaktif" : `Tampilkan kelompok nonaktif (${inactiveClasses.length})`}
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {visibleClasses.length > 1 && (
+              <button
+                className="min-h-10 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
+                onClick={() => setShowClassList((value) => !value)}
+                type="button"
+              >
+                {showClassList ? "Sembunyikan" : `Tampilkan (${visibleClasses.length})`}
+              </button>
+            )}
+            {inactiveClasses.length > 0 && (
+              <button className="min-h-10 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted pba-uiverse-btn pba-uiverse-btn-sm" onClick={() => setShowInactive((value) => !value)} type="button">
+                {showInactive ? "Sembunyikan kelompok nonaktif" : `Tampilkan kelompok nonaktif (${inactiveClasses.length})`}
+              </button>
+            )}
+          </div>
         </div>
         {classActionError && <p aria-live="assertive" className="mt-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{classActionError}</p>}
 
-        {visibleClasses.length > 0 ? (
+        {!showClassList ? (
+          <p className="mt-4 rounded-2xl border border-dashed border-border bg-card/50 p-4 text-sm text-muted-foreground">
+            Daftar kelas disembunyikan ({visibleClasses.length} kelas).
+          </p>
+        ) : visibleClasses.length > 0 ? (
           <div className="mt-4 space-y-3">
             {visibleClasses.map((classRecord) => (
               <article className="rounded-2xl border border-border bg-card p-5 sm:p-6" key={classRecord.id}>

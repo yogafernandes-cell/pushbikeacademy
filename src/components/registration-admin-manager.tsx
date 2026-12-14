@@ -55,6 +55,7 @@ export function RegistrationAdminManager({
   const [toggling, setToggling] = useState(false);
   const [requestingApproval, setRequestingApproval] = useState(false);
   const [filterType, setFilterType] = useState<"all" | "trial" | "regular">("all");
+  const [showList, setShowList] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
@@ -288,30 +289,45 @@ export function RegistrationAdminManager({
         {copyMessage && <p aria-live="polite" className="mt-3 text-xs text-white/80">{copyMessage}</p>}
       </section>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {(
-          [
-            ["all", "Semua"],
-            ["trial", "Free Trial"],
-            ["regular", "Reguler"],
-          ] as const
-        ).map(([key, label]) => (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              ["all", "Semua"],
+              ["trial", "Free Trial"],
+              ["regular", "Reguler"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilterType(key)}
+              className={`inline-flex min-h-10 items-center rounded-full px-4 text-xs font-bold transition ${
+                filterType === key
+                  ? "bg-[#21452f] text-white dark:bg-[#e76245]"
+                  : "border border-[#eae4d9] bg-white text-[#4a5550] hover:bg-[#f4f1eb] dark:border-border dark:bg-card dark:text-[#c7d4cb] dark:hover:bg-muted"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {filtered.length > 1 && (
           <button
-            key={key}
             type="button"
-            onClick={() => setFilterType(key)}
-            className={`inline-flex min-h-10 items-center rounded-full px-4 text-xs font-bold transition ${
-              filterType === key
-                ? "bg-[#21452f] text-white dark:bg-[#e76245]"
-                : "border border-[#eae4d9] bg-white text-[#4a5550] hover:bg-[#f4f1eb] dark:border-border dark:bg-card dark:text-[#c7d4cb] dark:hover:bg-muted"
-            }`}
+            onClick={() => setShowList((v) => !v)}
+            className="inline-flex min-h-10 items-center rounded-xl border border-[#eae4d9] bg-white px-3 text-xs font-bold text-[#4a5550] hover:bg-[#f4f1eb] dark:border-border dark:bg-card dark:text-[#c7d4cb] dark:hover:bg-muted"
           >
-            {label}
+            {showList ? "Sembunyikan" : `Tampilkan (${filtered.length})`}
           </button>
-        ))}
+        )}
       </div>
 
-      {filtered.length === 0 ? (
+      {!showList ? (
+        <p className="rounded-2xl border border-dashed border-[#d8d1c5] bg-[#faf9f6] p-4 text-center text-sm text-[#748078] dark:border-border dark:bg-muted/30 dark:text-[#9aa89e]">
+          Daftar pendaftaran disembunyikan ({filtered.length} data).
+        </p>
+      ) : filtered.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-[#d8d1c5] bg-[#faf9f6] p-6 text-center text-sm text-[#748078] dark:border-border dark:bg-muted/30 dark:text-[#9aa89e]">
           Belum ada pendaftaran masuk.
         </p>
