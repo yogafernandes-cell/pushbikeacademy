@@ -121,17 +121,17 @@ async function ChildrenContent({
   const guardianCommunityId = communityMap.keys().next().value ?? null;
 
   return (
-    <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
-      <div className="mx-auto max-w-4xl space-y-6">
-        <div className="flex items-start justify-between gap-3">
+    <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
+      <div className="mx-auto max-w-5xl space-y-4 pb-6">
+        <div className="flex items-start justify-between gap-3 rounded-2xl border border-[#eee8de] bg-white px-4 py-3.5 shadow-sm dark:border-border dark:bg-card sm:px-5">
           <div>
             <BackLink href={guardianCommunityId ? "/dashboard" : (returnToRegistration ?? "/dashboard")}>
               {guardianCommunityId || !returnToRegistration ? "Kembali ke dashboard" : "Kembali ke pendaftaran komunitas"}
             </BackLink>
-            <h1 className="mt-1 text-2xl font-bold text-[#17211e] dark:text-[#edf2ee]">
+            <h1 className="mt-1 text-xl font-bold text-[#17211e] dark:text-[#edf2ee] sm:text-2xl">
               Profil Anak & Pendaftaran
             </h1>
-            <p className="text-sm text-[#748078] dark:text-[#9aa89e]">
+            <p className="text-xs text-[#748078] dark:text-[#9aa89e] sm:text-sm">
               Atur data anak, kontak darurat, catatan medis, dan status pendaftaran kelas atau trial.
             </p>
           </div>
