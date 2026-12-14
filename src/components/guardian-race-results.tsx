@@ -59,7 +59,7 @@ export function GuardianRaceResults({
     const { data, error: err } = await supabase
       .from("race_results")
       .select(
-        "id, student_id, event_name, event_date, category, position, notes, photo_proof_path, source, created_at, students(full_name)"
+        "id, student_id, event_name, event_date, category, position, notes, photo_proof_path, source, created_at, students(name)"
       )
       .eq("community_id", communityId)
       .eq("student_id", selectedChildId)
@@ -76,7 +76,7 @@ export function GuardianRaceResults({
         return {
           id: row.id,
           student_id: row.student_id,
-          student_name: stu?.full_name ?? "Rider",
+          student_name: (stu as { name?: string } | null)?.name ?? "Rider",
           event_name: row.event_name,
           event_date: row.event_date,
           category: row.category,
