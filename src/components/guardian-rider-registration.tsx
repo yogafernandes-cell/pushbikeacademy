@@ -203,7 +203,6 @@ export function GuardianRiderRegistration({
             full_name: fullName.trim(),
             birth_date: birthDate,
             gender,
-            medical_notes: medicalNotes.trim() || null,
           })
           .select("id, full_name, birth_date")
           .single();
@@ -214,6 +213,19 @@ export function GuardianRiderRegistration({
         childId = createdChild.id;
         childName = createdChild.full_name;
         childBirthDate = createdChild.birth_date;
+
+        if (medicalNotes.trim()) {
+          await supabase
+            .from("child_health_info")
+            .upsert(
+              {
+                child_id: childId,
+                medical_notes: medicalNotes.trim(),
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: "child_id" }
+            );
+        }
 
         if (photo) {
           const compressedPhoto = await compressImage(photo, { maxBytes: 512 * 1024, maxDimension: 800 });
