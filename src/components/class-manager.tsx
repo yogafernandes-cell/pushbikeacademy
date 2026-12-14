@@ -86,8 +86,9 @@ function ClassForm({ communityId, coaches, canWrite, classRecord, onCreated }: C
           .eq("community_id", communityId);
 
         if (error) {
-          setErrorMessage("Kelas belum berhasil diubah. Periksa kembali data kelas dan coach.");
-          notifyActionFeedback({ kind: "error", message: "Kelas belum berhasil diubah. Periksa kembali data kelas dan coach." });
+          const detail = error.message ? ` (${error.message})` : "";
+          setErrorMessage(`Kelas belum berhasil diubah. Periksa kembali data kelas dan coach.${detail}`);
+          notifyActionFeedback({ kind: "error", message: `Kelas belum berhasil diubah.${detail}` });
           return;
         }
 
@@ -149,15 +150,14 @@ function ClassForm({ communityId, coaches, canWrite, classRecord, onCreated }: C
         </label>
 
         <label className="block space-y-2 text-sm font-medium">
-          coach
+          Coach <span className="font-normal text-muted-foreground">(opsional)</span>
           <select
             className="h-11 w-full rounded-xl border border-input bg-background px-4 outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
-            disabled={!canWrite || isSubmitting || coaches.length === 0}
+            disabled={!canWrite || isSubmitting}
             onChange={(event) => setCoachUserId(event.target.value)}
-            required
             value={coachUserId}
           >
-            <option value="">Pilih coach</option>
+            <option value="">Belum ditentukan</option>
             {coaches.map((coach) => (
               <option key={coach.id} value={coach.id}>{coach.name}</option>
             ))}
@@ -225,7 +225,7 @@ function ClassForm({ communityId, coaches, canWrite, classRecord, onCreated }: C
 
       {coaches.length === 0 && (
         <p className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-6 text-muted-foreground">
-          Tautkan akun coach yang sudah terdaftar di formulir di atas sebelum membuat kelas.
+          Belum ada coach terdaftar. Kelas tetap bisa dibuat/diubah tanpa coach, lalu coach dapat diatur di jadwal latihan atau nanti di sini.
         </p>
       )}
       {errorMessage && (
@@ -236,7 +236,7 @@ function ClassForm({ communityId, coaches, canWrite, classRecord, onCreated }: C
 
       <button
         className="mt-5 inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-primary/85 disabled:cursor-not-allowed disabled:opacity-60 pba-uiverse-btn pba-uiverse-btn-sm"
-        disabled={!canWrite || isSubmitting || coaches.length === 0}
+        disabled={!canWrite || isSubmitting}
         type="submit"
       >
         {isSubmitting ? "Menyimpan…" : isEditMode ? "Simpan perubahan" : "Buat kelas"}
