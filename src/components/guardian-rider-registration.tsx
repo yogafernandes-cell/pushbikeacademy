@@ -137,6 +137,7 @@ export function GuardianRiderRegistration({
   }, [childProfiles, riders]);
   const selectedChild = availableChildren.find((child) => child.id === selectedChildId);
   const selectedClass = openClasses.find((c) => c.id === selectedClassId);
+  const selectedClassGuide = selectedClass ? getClassLevelGuide(selectedClass.name) : null;
 
   useEffect(() => () => {
     if (photoPreviewRef.current) URL.revokeObjectURL(photoPreviewRef.current);
@@ -588,7 +589,12 @@ export function GuardianRiderRegistration({
                 Belum yakin kelas anak? Pilih saja yang paling sesuai usia atau jadwal — admin dan coach dapat menyesuaikan kelasnya nanti.
               </span>
               {selectedClass && (
-                <div className="mt-2 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
+                <div className="mt-2 space-y-1.5 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
+                  {selectedClassGuide && (
+                    <p className="rounded-lg bg-background/80 px-2.5 py-2 text-foreground">
+                      <span className="font-semibold">{selectedClassGuide.title}:</span> {selectedClassGuide.description}
+                    </p>
+                  )}
                   <p>Lokasi: {selectedClass.location || "Belum ditentukan"}</p>
                   <p>
                     Rentang usia:{" "}
@@ -740,4 +746,27 @@ export function GuardianRiderRegistration({
       </FormModal>
     </section>
   );
+}
+
+function getClassLevelGuide(className: string): { title: string; description: string } | null {
+  const lower = className.toLowerCase();
+  if (lower.includes("beginner") || lower.includes("pemula")) {
+    return {
+      title: "Pemula (Beginner)",
+      description: "Kenalan dengan sepeda, duduk dan jalan, jaga keseimbangan, berhenti pakai kaki.",
+    };
+  }
+  if (lower.includes("intermediate") || lower.includes("menengah")) {
+    return {
+      title: "Menengah (Intermediate)",
+      description: "Lari sambil mendorong, meluncur dengan kaki diangkat, belok, zig-zag lewat cone.",
+    };
+  }
+  if (lower.includes("advance") || lower.includes("lanjutan") || lower.includes("race")) {
+    return {
+      title: "Lanjutan (Advance/Race)",
+      description: "Latihan start, teknik tikungan, simulasi lintasan, persiapan lomba.",
+    };
+  }
+  return null;
 }
