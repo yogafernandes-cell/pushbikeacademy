@@ -395,6 +395,7 @@ export function ClassManager({
           </FormModal>
           <FormModal open={editOpen} onClose={() => { setEditOpen(false); setEditingClass(null); }} title="Ubah kelas" description="Ubah nama, coach, jadwal, lokasi, kapasitas, dan pengaturan pendaftaran kelas.">
             <ClassForm
+              key={String(editingClass?.id ?? "")}
               canWrite={canWrite}
               coaches={coaches}
               communityId={communityId}
