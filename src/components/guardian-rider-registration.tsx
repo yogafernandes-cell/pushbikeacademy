@@ -548,7 +548,11 @@ export function GuardianRiderRegistration({
               <div className="grid gap-2 sm:grid-cols-2">
                 <button
                   aria-pressed={!isTrial}
-                  className="pba-uiverse-btn pba-uiverse-btn-sm w-full"
+                  className={`inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-xs font-extrabold transition ${
+                    !isTrial
+                      ? "bg-[#21452f] text-white shadow-sm dark:bg-[#e76245]"
+                      : "border border-border bg-background text-foreground hover:bg-muted"
+                  }`}
                   onClick={() => setIsTrial(false)}
                   type="button"
                 >
@@ -556,7 +560,11 @@ export function GuardianRiderRegistration({
                 </button>
                 <button
                   aria-pressed={isTrial}
-                  className="pba-uiverse-btn pba-uiverse-btn-sm w-full"
+                  className={`inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-xs font-extrabold transition ${
+                    isTrial
+                      ? "bg-[#21452f] text-white shadow-sm dark:bg-[#e76245]"
+                      : "border border-border bg-background text-foreground hover:bg-muted"
+                  }`}
                   onClick={() => setIsTrial(true)}
                   type="button"
                 >
@@ -738,7 +746,11 @@ export function GuardianRiderRegistration({
 
             {error && <p aria-live="polite" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
 
-            <button className="pba-uiverse-btn w-full" disabled={saving} type="submit">
+            <button
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#21452f] px-5 text-sm font-extrabold text-white transition hover:bg-[#2b5a3d] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#e76245] dark:hover:bg-[#d65337]"
+              disabled={saving}
+              type="submit"
+            >
               {saving ? "Mengirim pendaftaran…" : "Kirim Pendaftaran"}
             </button>
           </form>
