@@ -138,7 +138,7 @@ async function AssessmentsContent({
     || levelsResult.error || skillResult.error || indicatorResult.error;
 
   return (
-    <main className="community-theme min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
+    <main className="community-theme min-h-screen bg-background px-3 py-2 text-foreground sm:px-6 sm:py-5">
       <div className="mx-auto max-w-5xl">
         <CommunityPageHeader communityId={communityId} communityName={community.name} section="Progres Rider" title="Penilaian" description="Tambah kemampuan Rider berdasarkan indikator kurikulum komunitas." />
 
