@@ -36,6 +36,21 @@ async function BillingContent({
   const { communityId } = await params;
   const { period, startDate: startParam, endDate: endParam } = await searchParams;
   const { supabase, community, userId, isAdmin, canWrite } = await requireCommunityBillingAccess(communityId);
+  const { data: communitySettingsRow } = await supabase
+    .from("communities")
+    .select("settings")
+    .eq("id", communityId)
+    .maybeSingle();
+  const communitySettings =
+    communitySettingsRow?.settings &&
+    typeof communitySettingsRow.settings === "object" &&
+    !Array.isArray(communitySettingsRow.settings)
+      ? (communitySettingsRow.settings as Record<string, unknown>)
+      : {};
+  const paymentInfo =
+    typeof communitySettings.payment_info === "string"
+      ? communitySettings.payment_info.trim()
+      : "";
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
     year: "numeric",
@@ -217,6 +232,15 @@ async function BillingContent({
           <p className="mt-6 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">
             Komunitas dalam mode baca saja. Riwayat tagihan tetap bisa dilihat.
           </p>
+        )}
+
+        {paymentInfo && (
+          <div className="mb-4 rounded-2xl border border-[#eae4d9] bg-white px-4 py-3 text-sm dark:border-border dark:bg-card">
+            <p className="text-xs font-extrabold uppercase tracking-wide text-muted-foreground">
+              Info Rekening / Pembayaran Komunitas
+            </p>
+            <p className="mt-1 whitespace-pre-line text-foreground">{paymentInfo}</p>
+          </div>
         )}
 
         {loadError ? (
