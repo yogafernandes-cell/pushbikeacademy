@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState, type FormEvent, useEffect } from "react";
+import { FormModal } from "@/components/form-modal";
 import { createClient } from "@/lib/supabase/client";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
 import { prepareProofFile } from "@/lib/images/prepare-proof-file";
@@ -45,6 +46,7 @@ export function GuardianRaceResults({
   const [notes, setNotes] = useState("");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -224,11 +226,13 @@ export function GuardianRaceResults({
         </p>
       ) : (
         <>
-          <section>
-            <h2 className="text-lg font-semibold text-[#17211e] dark:text-[#edf2ee]">
-              Tambah Riwayat Lomba
-            </h2>
-            <form onSubmit={handleSubmit} className="mt-4 grid gap-3 sm:grid-cols-2">
+          <FormModal
+            open={modalOpen}
+            onClose={() => setModalOpen(false)}
+            title="Tambah Riwayat Lomba"
+            description="Catat keikutsertaan dan prestasi lomba Rider."
+          >
+            <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#4a5550] dark:text-[#c7d4cb]">
                   Rider *
@@ -349,19 +353,28 @@ export function GuardianRaceResults({
                 <button
                   type="submit"
                   disabled={saving || uploading || !eventName || !eventDate}
-                  className="rounded-xl bg-[#17211e] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337] pba-uiverse-btn pba-uiverse-btn-sm"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#21452f] px-5 text-sm font-bold text-white hover:bg-[#2b5a3d] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337]"
                 >
                   {saving || uploading ? "Menyimpan…" : "Simpan Riwayat Lomba"}
                 </button>
               </div>
             </form>
-          </section>
+          </FormModal>
 
           <section className="space-y-3">
-            <h2 className="text-lg font-semibold text-[#17211e] dark:text-[#edf2ee]">
-              Daftar Riwayat Lomba{" "}
-              {childNames.get(selectedChildId) ? `— ${childNames.get(selectedChildId)}` : ""}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold text-[#17211e] dark:text-[#edf2ee]">
+                Daftar Riwayat Lomba{" "}
+                {childNames.get(selectedChildId) ? `— ${childNames.get(selectedChildId)}` : ""}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(true)}
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#21452f] px-4 text-xs font-extrabold text-white transition hover:bg-[#2b5a3d] dark:bg-[#e76245] dark:hover:bg-[#d65337]"
+              >
+                + Tambah Riwayat Lomba
+              </button>
+            </div>
             {results.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078] dark:border-[#2e3d35] dark:bg-[#161f1b] dark:text-[#9aa89e]">
                 Belum ada riwayat lomba yang dicatat untuk Rider ini.
