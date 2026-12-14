@@ -8,6 +8,7 @@ import { FormModal } from "@/components/form-modal";
 import { selectWorkspace } from "@/app/actions/workspace";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
 import { compressImage } from "@/lib/images/compress-image";
+import { prepareProofFile } from "@/lib/images/prepare-proof-file";
 import { createClient } from "@/lib/supabase/client";
 
 export type OpenClassOption = {
@@ -37,19 +38,43 @@ type CommunityRider = {
   is_active: boolean;
 };
 
+export type GuardianCommunityRegistration = {
+  id: string;
+  child_name: string;
+  class_name: string;
+  registration_type: "regular" | "trial";
+  status: string;
+  registration_fee: number;
+  payment_proof_path: string | null;
+  rejected_reason: string | null;
+  created_at: string;
+};
+
+const REGISTRATION_STATUS_LABELS: Record<string, { label: string; style: string }> = {
+  pending_payment: { label: "Menunggu Pembayaran", style: "bg-[#fff4e5] text-[#9a5b13] dark:bg-[#332717] dark:text-[#f4b860]" },
+  pending_verification: { label: "Menunggu Verifikasi", style: "bg-[#edf4fa] text-[#356389] dark:bg-[#1a2834] dark:text-[#7db3dd]" },
+  active: { label: "Aktif", style: "bg-[#edf5eb] text-[#3c6e41] dark:bg-[#1c2b1e] dark:text-[#8fd18b]" },
+  waitlisted: { label: "Daftar Tunggu", style: "bg-[#f2eef8] text-[#6d4c8a] dark:bg-[#282032] dark:text-[#c5a7df]" },
+  rejected: { label: "Ditolak", style: "bg-[#faedf0] text-[#9e384b] dark:bg-[#2d161b] dark:text-[#f5a3b3]" },
+  cancelled: { label: "Dibatalkan", style: "bg-[#f1f2f0] text-[#6a736e] dark:bg-[#1e2a23] dark:text-[#9aa89e]" },
+};
+
 const CONSENT_ITEMS = [
   {
     consent_type: "activity",
+    accepted: true,
     terms_version: "v1",
     terms_text: "Saya menyetujui anak saya mengikuti kegiatan latihan pushbike di akademi ini.",
   },
   {
     consent_type: "injury_risk",
+    accepted: true,
     terms_version: "v1",
     terms_text: "Saya memahami risiko cedera dalam olahraga dan telah mengisi kontak darurat serta catatan medis dengan benar.",
   },
   {
     consent_type: "media",
+    accepted: true,
     terms_version: "v1",
     terms_text: "Saya mengizinkan dokumentasi foto/video latihan untuk keperluan evaluasi dan publikasi komunitas.",
   },
@@ -61,6 +86,7 @@ export function GuardianRiderRegistration({
   canSelfRegister,
   childProfiles,
   openClasses,
+  registrations = [],
   riders,
   userId,
 }: {
@@ -69,11 +95,12 @@ export function GuardianRiderRegistration({
   canSelfRegister: boolean;
   childProfiles: ChildProfile[];
   openClasses: OpenClassOption[];
+  registrations?: GuardianCommunityRegistration[];
   riders: CommunityRider[];
   userId: string;
 }) {
   const [open, setOpen] = useState(
-    () => canSelfRegister && riders.length === 0 && openClasses.length > 0
+    () => canSelfRegister && riders.length === 0 && registrations.length === 0 && openClasses.length > 0
   );
   const [isTrial, setIsTrial] = useState(false);
   const [selectedClassId, setSelectedClassId] = useState(openClasses[0]?.id ?? "");
@@ -88,14 +115,19 @@ export function GuardianRiderRegistration({
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const photoPreviewRef = useRef<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [busyRegId, setBusyRegId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<{
+    registrationId: string;
     childName: string;
     birthDate: string;
     nickname: string | null;
     className: string;
     isTrial: boolean;
+    registrationFee: number;
+    needsPaymentProof: boolean;
     needsVerification: boolean;
+    proofUploaded?: boolean;
   } | null>(null);
   const router = useRouter();
 
@@ -209,20 +241,26 @@ export function GuardianRiderRegistration({
         throw new Error(submitErr?.message ?? "Gagal mengirim pendaftaran.");
       }
 
-      const needsVerification = isTrial || selectedClass.registration_fee > 0;
+      const needsPaymentProof = !isTrial && selectedClass.registration_fee > 0;
+      const needsVerification = isTrial;
       setConfirmation({
+        registrationId: String(registrationId),
         childName,
         birthDate: childBirthDate,
         nickname: nickname.trim() || null,
         className: selectedClass.name,
         isTrial,
+        registrationFee: selectedClass.registration_fee,
+        needsPaymentProof,
         needsVerification,
       });
       notifyActionFeedback({
         kind: "success",
-        message: needsVerification
-          ? "Pendaftaran terkirim dan menunggu verifikasi Admin."
-          : "Pendaftaran berhasil dan Rider aktif di kelas.",
+        message: needsPaymentProof
+          ? "Pendaftaran tercatat. Silakan unggah bukti pembayaran agar Admin dapat memverifikasi."
+          : needsVerification
+            ? "Pendaftaran Free Trial terkirim dan menunggu persetujuan Admin."
+            : "Pendaftaran berhasil dan Rider aktif di kelas.",
       });
       router.refresh();
     } catch (caughtError) {
@@ -232,6 +270,81 @@ export function GuardianRiderRegistration({
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleUploadProof(registrationId: string, existingProofPath: string | null, file: File) {
+    setBusyRegId(registrationId);
+    setError(null);
+    let prepared: Awaited<ReturnType<typeof prepareProofFile>>;
+    try {
+      prepared = await prepareProofFile(file);
+    } catch (prepErr) {
+      const msg = prepErr instanceof Error ? prepErr.message : "File bukti belum bisa diproses.";
+      setError(msg);
+      notifyActionFeedback({ kind: "error", message: msg });
+      setBusyRegId(null);
+      return;
+    }
+
+    const supabase = createClient();
+    const path = `${communityId}/${registrationId}/${crypto.randomUUID()}.${prepared.ext}`;
+    const { error: uploadErr } = await supabase.storage
+      .from("payment-proofs")
+      .upload(path, prepared.file, { contentType: prepared.contentType, upsert: false });
+
+    if (uploadErr) {
+      setError(uploadErr.message);
+      notifyActionFeedback({ kind: "error", message: "Bukti pembayaran belum berhasil diunggah." });
+      setBusyRegId(null);
+      return;
+    }
+
+    const { error: rpcErr } = await supabase.rpc("attach_payment_proof", {
+      p_registration_id: registrationId,
+      p_path: path,
+    });
+
+    if (rpcErr) {
+      await supabase.storage.from("payment-proofs").remove([path]);
+      setError(rpcErr.message);
+      notifyActionFeedback({ kind: "error", message: "Bukti terunggah, tetapi belum berhasil ditautkan ke pendaftaran." });
+      setBusyRegId(null);
+      return;
+    }
+
+    if (existingProofPath && existingProofPath !== path) {
+      await supabase.storage.from("payment-proofs").remove([existingProofPath]);
+    }
+
+    setConfirmation((prev) =>
+      prev && prev.registrationId === registrationId
+        ? { ...prev, needsPaymentProof: false, needsVerification: true, proofUploaded: true }
+        : prev
+    );
+    notifyActionFeedback({ kind: "success", message: "Bukti pembayaran diunggah dan menunggu verifikasi Admin." });
+    setBusyRegId(null);
+    router.refresh();
+  }
+
+  async function handleCancelRegistration(reg: GuardianCommunityRegistration) {
+    setBusyRegId(reg.id);
+    setError(null);
+    const supabase = createClient();
+    const { error: rpcErr } = await supabase.rpc("cancel_registration", {
+      p_registration_id: reg.id,
+    });
+    if (rpcErr) {
+      setError(rpcErr.message);
+      notifyActionFeedback({ kind: "error", message: "Pendaftaran belum berhasil dibatalkan." });
+      setBusyRegId(null);
+      return;
+    }
+    if (reg.payment_proof_path) {
+      await supabase.storage.from("payment-proofs").remove([reg.payment_proof_path]);
+    }
+    notifyActionFeedback({ kind: "success", message: "Pendaftaran dibatalkan." });
+    setBusyRegId(null);
+    router.refresh();
   }
 
   return (
@@ -281,14 +394,94 @@ export function GuardianRiderRegistration({
         </p>
       )}
 
+      {registrations.length > 0 && (
+        <div className="space-y-3 pt-2">
+          <h3 className="text-sm font-bold">Riwayat Pendaftaran di Komunitas Ini</h3>
+          <ul className="space-y-2.5">
+            {registrations.map((reg) => {
+              const badge = REGISTRATION_STATUS_LABELS[reg.status] ?? {
+                label: reg.status,
+                style: "bg-[#f1f2f0] text-[#6a736e] dark:bg-[#1e2a23] dark:text-[#9aa89e]",
+              };
+              const canUploadProof = reg.status === "pending_payment";
+              const canCancel = ["pending_payment", "pending_verification", "waitlisted"].includes(reg.status);
+              return (
+                <li className="rounded-xl border border-border p-3" key={reg.id}>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold">{reg.child_name}</span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            reg.registration_type === "trial"
+                              ? "bg-[#fff0e7] text-[#c75832] dark:bg-[#311f18] dark:text-[#f08b5c]"
+                              : "bg-[#edf4fa] text-[#356389] dark:bg-[#1a2834] dark:text-[#7db3dd]"
+                          }`}
+                        >
+                          {reg.registration_type === "trial" ? "Free Trial" : "Member (Reguler)"}
+                        </span>
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${badge.style}`}>
+                          {badge.label}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Kelas: {reg.class_name}
+                        {reg.registration_type === "regular" && reg.registration_fee > 0
+                          ? ` • Biaya: Rp ${reg.registration_fee.toLocaleString("id-ID")}`
+                          : ""}
+                      </p>
+                      {reg.rejected_reason && (
+                        <p className="mt-1 text-xs text-[#9e384b] dark:text-[#f5a3b3]">
+                          Alasan ditolak: {reg.rejected_reason}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {canUploadProof && (
+                        <label className="pba-uiverse-btn pba-uiverse-btn-sm cursor-pointer">
+                          {busyRegId === reg.id ? "Mengunggah..." : "Unggah Bukti Bayar"}
+                          <input
+                            accept="image/png,image/jpeg,image/webp,application/pdf"
+                            className="hidden"
+                            disabled={busyRegId === reg.id}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = "";
+                              if (file) handleUploadProof(reg.id, reg.payment_proof_path, file);
+                            }}
+                            type="file"
+                          />
+                        </label>
+                      )}
+                      {canCancel && (
+                        <button
+                          className="rounded-xl border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-50"
+                          disabled={busyRegId === reg.id}
+                          onClick={() => handleCancelRegistration(reg)}
+                          type="button"
+                        >
+                          Batalkan
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
       <FormModal
         open={open}
         onClose={() => setOpen(false)}
         title={confirmation ? "Pendaftaran berhasil dikirim" : "Formulir Pendaftaran Rider"}
         description={confirmation
-          ? confirmation.needsVerification
-            ? "Data pendaftaran Anda sudah masuk ke meja verifikasi Admin komunitas."
-            : "Rider sudah terdaftar dan aktif di kelas."
+          ? confirmation.needsPaymentProof
+            ? "Silakan unggah bukti pembayaran agar pendaftaran dapat diverifikasi Admin komunitas."
+            : confirmation.needsVerification
+              ? "Data pendaftaran Anda sudah masuk ke meja persetujuan Admin komunitas."
+              : "Rider sudah terdaftar dan aktif di kelas."
           : "Pilih Member (Reguler) atau Free Trial, pilih kelas, lalu lengkapi data anak."}
       >
         {confirmation ? (
@@ -301,13 +494,36 @@ export function GuardianRiderRegistration({
               <p className="mt-1 text-sm text-muted-foreground">
                 Tanggal lahir: {new Date(`${confirmation.birthDate}T00:00:00`).toLocaleDateString("id-ID")}
               </p>
+              {confirmation.needsPaymentProof && (
+                <p className="mt-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
+                  Biaya pendaftaran: Rp {confirmation.registrationFee.toLocaleString("id-ID")} · Menunggu unggah bukti pembayaran.
+                </p>
+              )}
               <p className="mt-2 text-sm text-emerald-900 dark:text-emerald-100">
-                {confirmation.needsVerification
-                  ? "Menunggu persetujuan Admin komunitas. Anda dapat memantau statusnya di halaman Profil Anak."
-                  : `Rider sudah aktif di ${communityName}.`}
+                {confirmation.needsPaymentProof
+                  ? "Unggah bukti pembayaran sekarang agar Admin dapat memverifikasi dan menyetujui pendaftaran."
+                  : confirmation.needsVerification
+                    ? "Menunggu persetujuan Admin komunitas. Anda dapat memantau statusnya di halaman ini atau Profil Anak."
+                    : `Rider sudah aktif di ${communityName}.`}
               </p>
             </div>
-            {confirmation.needsVerification ? (
+            {confirmation.needsPaymentProof && (
+              <label className="pba-uiverse-btn w-full cursor-pointer text-center">
+                {busyRegId === confirmation.registrationId ? "Mengunggah bukti..." : "Unggah Bukti Pembayaran"}
+                <input
+                  accept="image/png,image/jpeg,image/webp,application/pdf"
+                  className="hidden"
+                  disabled={busyRegId === confirmation.registrationId}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) handleUploadProof(confirmation.registrationId, null, file);
+                  }}
+                  type="file"
+                />
+              </label>
+            )}
+            {confirmation.needsPaymentProof || confirmation.needsVerification ? (
               <Link
                 className="pba-uiverse-btn w-full"
                 href="/children"

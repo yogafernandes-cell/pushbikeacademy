@@ -15,6 +15,7 @@ export type AdminRegistrationItem = {
   registration_type: "regular" | "trial";
   status: string;
   payment_proof_path: string | null;
+  payment_proof_url?: string | null;
   rejected_reason: string | null;
   created_at: string;
 };
@@ -356,7 +357,18 @@ export function RegistrationAdminManager({
                     </p>
                     {reg.payment_proof_path && (
                       <p className="mt-1 text-xs text-[#356389] dark:text-[#7db3dd]">
-                        Bukti bayar terunggah: {reg.payment_proof_path}
+                        {reg.payment_proof_url ? (
+                          <a
+                            className="font-semibold underline underline-offset-2 hover:opacity-80"
+                            href={reg.payment_proof_url}
+                            rel="noreferrer"
+                            target="_blank"
+                          >
+                            Lihat bukti pembayaran
+                          </a>
+                        ) : (
+                          `Bukti bayar terunggah (${reg.payment_proof_path})`
+                        )}
                       </p>
                     )}
                     {reg.rejected_reason && (

@@ -46,6 +46,21 @@ async function CommunityRegistrationsContent({
     .eq("community_id", communityId)
     .order("created_at", { ascending: false });
 
+  const proofPaths = (regRows ?? [])
+    .map((row) => row.payment_proof_path)
+    .filter((p): p is string => Boolean(p));
+  const signedProofUrlByPath = new Map<string, string>();
+  if (proofPaths.length > 0) {
+    const { data: signedUrls } = await supabase.storage
+      .from("payment-proofs")
+      .createSignedUrls(proofPaths, 60 * 30);
+    for (const entry of signedUrls ?? []) {
+      if (entry.path && entry.signedUrl) {
+        signedProofUrlByPath.set(entry.path, entry.signedUrl);
+      }
+    }
+  }
+
   const registrations: AdminRegistrationItem[] = (regRows ?? []).map((row) => {
     const cls = Array.isArray(row.classes) ? row.classes[0] : row.classes;
     const ch = Array.isArray(row.children) ? row.children[0] : row.children;
@@ -58,6 +73,9 @@ async function CommunityRegistrationsContent({
       registration_type: (row.registration_type as "regular" | "trial") ?? "regular",
       status: row.status,
       payment_proof_path: row.payment_proof_path,
+      payment_proof_url: row.payment_proof_path
+        ? (signedProofUrlByPath.get(row.payment_proof_path) ?? null)
+        : null,
       rejected_reason: row.rejected_reason,
       created_at: row.created_at,
     };

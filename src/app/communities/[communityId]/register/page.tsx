@@ -6,7 +6,11 @@ import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { GuardianRiderRegistration, type OpenClassOption } from "@/components/guardian-rider-registration";
+import {
+  GuardianRiderRegistration,
+  type GuardianCommunityRegistration,
+  type OpenClassOption,
+} from "@/components/guardian-rider-registration";
 
 export const metadata: Metadata = {
   title: "Daftar Rider | Pushbike Academy Indonesia",
@@ -15,6 +19,7 @@ export const metadata: Metadata = {
 type PublicRegistrationCommunity = {
   id: string;
   name: string;
+  classes?: OpenClassOption[];
 };
 
 export default function CommunityRegisterPage({
@@ -46,19 +51,19 @@ async function CommunityRegisterContent({
     redirect("/register?next=" + encodeURIComponent(registrationPath));
   }
 
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(communityId);
   const [
     { data: publicCommunityRows, error: publicCommunityError },
     { data: memberCommunity },
     { data: profile },
     { data: childrenRows, error: childrenError },
-    { data: openClassRows },
   ] =
     await Promise.all([
       supabase.rpc("get_public_community", { p_slug: communityId }),
       supabase
         .from("communities")
         .select("id, name, public_registration_enabled")
-        .eq("id", communityId)
+        .eq(isUuid ? "id" : "slug", communityId)
         .maybeSingle(),
       supabase
         .from("profiles")
@@ -71,13 +76,6 @@ async function CommunityRegisterContent({
         .eq("owner_user_id", userId)
         .is("archived_at", null)
         .order("full_name"),
-      supabase
-        .from("classes")
-        .select("id, name, schedule, location, registration_fee, min_age, max_age")
-        .eq("community_id", communityId)
-        .eq("is_active", true)
-        .eq("registration_open", true)
-        .order("name"),
     ]);
 
   if (publicCommunityError) {
@@ -106,9 +104,24 @@ async function CommunityRegisterContent({
     );
   }
 
-  const { data: riderRows, error: ridersError } = await supabase.rpc("get_public_registration_riders", {
-    p_community_id: community.id,
-  });
+  const [
+    { data: riderRows, error: ridersError },
+    { data: openClassRows },
+    { data: registrationRows },
+  ] = await Promise.all([
+    supabase.rpc("get_public_registration_riders", {
+      p_community_id: community.id,
+    }),
+    supabase.rpc("get_public_registration_classes", {
+      p_community_id: community.id,
+    }),
+    supabase
+      .from("registrations")
+      .select("id, class_id, child_id, registration_type, status, payment_proof_path, rejected_reason, created_at")
+      .eq("community_id", community.id)
+      .eq("registered_by", userId)
+      .order("created_at", { ascending: false }),
+  ]);
   if (ridersError) {
     return (
       <main className="community-theme flex min-h-screen items-center justify-center bg-background px-4 py-8 text-foreground">
@@ -131,7 +144,10 @@ async function CommunityRegisterContent({
     redirect(`/complete-profile?next=${encodeURIComponent(`/communities/${communityId}/register`)}`);
   }
 
-  const openClasses: OpenClassOption[] = (openClassRows ?? []).map((c) => ({
+  const rawOpenClasses = (openClassRows && openClassRows.length > 0
+    ? openClassRows
+    : (publicCommunity?.classes ?? [])) as OpenClassOption[];
+  const openClasses: OpenClassOption[] = rawOpenClasses.map((c) => ({
     id: c.id,
     name: c.name,
     schedule: c.schedule,
@@ -140,6 +156,24 @@ async function CommunityRegisterContent({
     min_age: c.min_age,
     max_age: c.max_age,
   }));
+
+  const classById = new Map(openClasses.map((c) => [c.id, c]));
+  const childById = new Map(childProfiles.map((ch) => [ch.id, ch]));
+  const registrations: GuardianCommunityRegistration[] = (registrationRows ?? []).map((row) => {
+    const cls = classById.get(row.class_id);
+    const child = childById.get(row.child_id);
+    return {
+      id: row.id,
+      child_name: child?.full_name ?? "Anak",
+      class_name: cls?.name ?? "Kelas",
+      registration_type: (row.registration_type as "regular" | "trial") ?? "regular",
+      status: row.status,
+      registration_fee: cls?.registration_fee ?? 0,
+      payment_proof_path: row.payment_proof_path,
+      rejected_reason: row.rejected_reason,
+      created_at: row.created_at,
+    };
+  });
 
   return (
     <main className="community-theme min-h-screen bg-background px-4 py-6 text-foreground sm:px-8 sm:py-8">
@@ -165,6 +199,7 @@ async function CommunityRegisterContent({
           communityId={community.id}
           communityName={community.name}
           openClasses={openClasses}
+          registrations={registrations}
           riders={riderRows ?? []}
           userId={userId}
         />
