@@ -201,6 +201,7 @@ export function GuardianRiderRegistration({
           .insert({
             owner_user_id: userId,
             full_name: fullName.trim(),
+            nickname: nickname.trim() || null,
             birth_date: birthDate,
             gender,
           })
