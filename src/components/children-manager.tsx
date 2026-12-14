@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { FormModal } from "@/components/form-modal";
 import { createClient } from "@/lib/supabase/client";
 import { notifyActionFeedback } from "@/components/action-feedback-provider";
 import { prepareProofFile } from "@/lib/images/prepare-proof-file";
@@ -53,6 +54,7 @@ export function ChildrenManager({
   returnToRegistration: string | null;
 }) {
   const router = useRouter();
+  const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [fullName, setFullName] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -75,6 +77,7 @@ export function ChildrenManager({
     setMedicalNotes(child.health?.medical_notes ?? "");
     setMessage(null);
     setError(null);
+    setModalOpen(true);
   }
 
   function resetForm() {
@@ -164,6 +167,7 @@ export function ChildrenManager({
     setMessage(editingId ? "Profil anak diperbarui." : "Profil anak ditambahkan.");
     notifyActionFeedback({ kind: "success", message: editingId ? "Profil anak berhasil diperbarui." : "Profil anak berhasil ditambahkan." });
     resetForm();
+    setModalOpen(false);
     setSaving(false);
     if (!editingId && returnToRegistration) {
       router.replace(returnToRegistration);
@@ -268,22 +272,15 @@ export function ChildrenManager({
         </p>
       )}
 
-      <section className="rounded-2xl border border-[#e5e2db] bg-white p-5 dark:border-[#28352e] dark:bg-[#161f1b] sm:p-6">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-[#17211e] dark:text-[#edf2ee]">
-            {editingId ? "Ubah Profil Anak" : "Tambah Profil Anak"}
-          </h2>
-          {editingId && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="text-xs font-medium text-[#748078] underline hover:text-[#17211e] dark:text-[#9aa89e] dark:hover:text-[#edf2ee]"
-            >
-              Batal ubah
-            </button>
-          )}
-        </div>
-
+      <FormModal
+        open={modalOpen}
+        onClose={() => {
+          setModalOpen(false);
+          resetForm();
+        }}
+        title={editingId ? "Ubah Profil Anak" : "Tambah Profil Anak"}
+        description="Lengkapi data anak, kontak darurat, dan catatan medis."
+      >
         <form onSubmit={handleSaveChild} className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-medium text-[#4a5550] dark:text-[#c7d4cb]">
@@ -375,16 +372,28 @@ export function ChildrenManager({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-[#17211e] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#2b3a35] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337] pba-uiverse-btn pba-uiverse-btn-sm"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#21452f] px-5 text-sm font-bold text-white hover:bg-[#2b5a3d] disabled:opacity-50 dark:bg-[#e76245] dark:hover:bg-[#d65337]"
             >
               {saving ? "Menyimpan..." : editingId ? "Simpan Perubahan" : "Tambah Anak"}
             </button>
           </div>
         </form>
-      </section>
+      </FormModal>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold text-[#17211e] dark:text-[#edf2ee]">Daftar Profil Anak</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-[#17211e] dark:text-[#edf2ee]">Daftar Profil Anak</h2>
+          <button
+            type="button"
+            onClick={() => {
+              resetForm();
+              setModalOpen(true);
+            }}
+            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#21452f] px-4 text-xs font-extrabold text-white transition hover:bg-[#2b5a3d] dark:bg-[#e76245] dark:hover:bg-[#d65337]"
+          >
+            + Tambah Profil Anak
+          </button>
+        </div>
         {initialChildren.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-[#dcd8cf] bg-white p-6 text-sm text-[#748078] dark:border-[#2e3d35] dark:bg-[#161f1b] dark:text-[#9aa89e]">
             Belum ada profil anak. Tambahkan profil anak di atas sebelum mendaftar kelas atau trial.
